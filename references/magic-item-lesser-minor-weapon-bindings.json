@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "scope": "Review only; no runtime generation, routing repair, or inferred ranges.",
+  "source_url": "https://www.d20pfsrd.com/magic-items/magic-weapons/",
+  "accessed_at_utc": "2026-10-28T18:16:40Z",
+  "access_method": "Live rendered DOM, zero-based document-order tables including nested tables, direct captions, table.rows cell.innerText, and preceding wrapper siblings.",
+  "inventory_path": "references/magic-item-link-inventory.json",
+  "inventory_captured_at_utc": "2026-10-27T18:00:07.333512+00:00",
+  "inventory_file_sha256": "001eb067cb9da1ae982e56be1f43c19a10b2084800de6686856aa490c0b2bc66",
+  "inventory_page_index": 12,
+  "inventory_page_response_sha256": "ec8d85453484ed98e96d7cb3f3b38ef087eaf9df35014f13d6788b1c6e65dd95",
+  "fingerprint_encoding": "SHA-256 of UTF-8 compact JSON array of complete rows of cell text, ensure_ascii=false, separators comma and colon, no newline, including headers and unrolled rows.",
+  "link_fingerprint_encoding": "SHA-256 of compact UTF-8 JSON rows of cells of ordered [link text, literal href] pairs, including empty cells and headers; ensure_ascii=false, comma/colon separators, no newline.",
+  "link_text_href_sha256": ["f804b3c6d22dcda09bf047a9c0660ebd7e5b9dd93550d1ed60474adebb49f3d4", "7560af8185f5bda6ead67f36905842c3d67e32c9a7eff0657cd6ea451e81574b"],
+  "bindings": [
+    {"role":"parent","inventory_table_index":3,"rendered_document_table_index":3,"caption":"Lesser Minor Magic Weapons","preceding_heading":"Magic Weapons","preceding_heading_anchor":"TOC-Magic-Weapons","row_count":3,"row_text_sha256":"2a93a41cd7b3a5e2190d0ace572d58a6b386aefa905818b2162cf12b65813de0"},
+    {"role":"specific","inventory_table_index":19,"rendered_document_table_index":19,"caption":"Lesser Minor Specific Magic Weapons","anchor_name":"table-lesser-minor-specific-weapons","anchor_location":"named anchor inside immediately preceding paragraph sibling of table wrapper","row_count":18,"row_text_sha256":"eb2e79b1c66139854fb3838fa9a4c2ab417fbb0691c8746a59a65d0eefef8300"}
+  ],
+  "parent_specific_href": "#table-lesser-minor-specific-weapons",
+  "limitations_and_discrepancies": [
+    "The parent has a preceding Magic Weapons heading and TOC-Magic-Weapons named anchor, not an independently established dedicated lesser-minor parent anchor.",
+    "The inventory headings Magic Weapons and Table: Specific Weapons are not the live captions.",
+    "The specific table includes the unrolled row [–, Mephit-head arrow, 200 gp, PRG:PA]; its item cell has no link. No roll range is assigned.",
+    "Hushing arrow and Hushing arrow, greater both literally link to the same hushing-arrow target; correctness of this link is not established or repaired.",
+    "Matching full row-text fingerprints do not verify all links, historical response bytes, item descriptions, rules-book parity, or redistribution rights. Captured links and historical statuses remain in the inventory. Other weapon tiers, base weapon choice, item properties and complete generation are outside this review."
+  ]
+}

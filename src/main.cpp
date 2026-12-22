@@ -1,11 +1,52 @@
 #include "pkkm/kingdom.hpp"
 #include "pkkm/buildings.hpp"
+#include "pkkm/magic_item_tables.hpp"
 #include <iostream>
 #include <filesystem>
 #include <stdexcept>
 #include <string>
+#include <sstream>
+#include <cstdlib>
+#ifndef _WIN32
+#include <unistd.h>
+#endif
+#include <nlohmann/json.hpp>
+#ifdef _WIN32
+#define NOMINMAX
+#include <windows.h>
+#endif
 
 namespace {
+std::filesystem::path executable_path(const char* argv0) {
+#ifdef _WIN32
+    std::wstring buffer(32768, L'\\0');
+    const DWORD length = GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
+    if (length == 0 || length >= buffer.size())
+        throw std::runtime_error("Cannot determine executable path");
+    buffer.resize(length);
+    return std::filesystem::path(buffer);
+#else
+    const std::filesystem::path argument(argv0);
+    if (argument.has_parent_path()) return std::filesystem::absolute(argument);
+    const char* path_env = std::getenv("PATH");
+    if (path_env) {
+        const std::string paths(path_env);
+        std::size_t start = 0;
+        while (start <= paths.size()) {
+            const auto end = paths.find(':', start);
+            const std::string directory = paths.substr(start, end == std::string::npos ? end : end - start);
+            const auto candidate = std::filesystem::path(directory.empty() ? "." : directory) / argument;
+            std::error_code error;
+            if (std::filesystem::is_regular_file(candidate, error) && !error && ::access(candidate.c_str(), X_OK) == 0)
+                return std::filesystem::absolute(candidate);
+            if (end == std::string::npos) break;
+            start = end + 1;
+        }
+    }
+    return std::filesystem::absolute(argument);
+#endif
+}
+
 std::string signed_component(int value) {
     return value > 0 ? "+" + std::to_string(value) : std::to_string(value);
 }
@@ -31,6 +72,18 @@ std::string single_line(std::string value) {
             pending_space = false;
             result.push_back(value[index++]);
         }
+    }
+    return result;
+}
+
+// JSON string encoding preserves attribution; escape the audit separator too.
+std::string audit_string(const std::string& value) {
+    const auto encoded = nlohmann::json(value).dump(-1, ' ', true);
+    std::string result;
+    for (const char c : encoded) {
+        if (c == '|') result += "\\u007c";
+        else if (static_cast<unsigned char>(c) == 0x7f) result += "\\u007f";
+        else result += c;
     }
     return result;
 }
@@ -75,8 +128,8 @@ int main(int argc, char** argv) {
         }
         if (argc == 3 && std::string(argv[1]) == "show") {
             const auto kingdom = pkkm::load(argv[2]);
-            const auto executable = std::filesystem::absolute(std::filesystem::path(argv[0]));
-            const auto catalog_path = (executable.parent_path() / "building_catalog.json").string();
+            const auto executable = executable_path(argv[0]);
+            const auto catalog_path = (executable.parent_path() / "building_catalog.json").u8string();
             const auto catalog = pkkm::load_building_catalog(catalog_path);
             const auto summary = pkkm::calculate_kingdom_summary(
                 kingdom.unrest, kingdom.rule_inputs, kingdom.settlements, &catalog, &kingdom.greenbelt_map);
@@ -98,6 +151,20 @@ int main(int argc, char** argv) {
                       << " | Valuable-item sales " << kingdom.valuable_item_sales.size()
                       << " | Kingdom events " << kingdom.kingdom_events.size()
                       << " | Construction transactions " << kingdom.construction_transactions.size() << "\n";
+            for (const auto& commission : kingdom.commissions) {
+                std::cout << " Commission | turn " << commission.turn << " | item " << audit_string(commission.item_name)
+                          << " | recipient " << audit_string(commission.recipient) << " | cost " << commission.cost_bp << " BP";
+                if (commission.source_assertion) {
+                    const auto& s = *commission.source_assertion;
+                    std::cout << " | historical source assertion v" << s.version << " | selected " << audit_string(s.selected_name)
+                              << " | listed " << s.listed_price_gp << " gp (informational) | page " << audit_string(s.page_url)
+                              << " | sha256 " << s.page_sha256 << " | captured " << audit_string(s.captured_at_utc)
+                              << " | table " << s.table_index << " row " << s.row_index
+                              << " | heading " << audit_string(s.table_heading) << " | column " << audit_string(s.table_column)
+                              << " | book " << audit_string(s.book_label);
+                }
+                std::cout << "\n";
+            }
             for (const auto& sale : kingdom.valuable_item_sales) {
                 std::cout << " Valuable item sale | turn " << sale.turn
                           << " | item " << single_line(sale.item_name)
@@ -124,6 +191,8 @@ int main(int argc, char** argv) {
                           << " | size " << event.kingdom_size_delta
                           << " | hex loss " << (event.hex_loss_confirmed ? "yes" : "no")
                           << " | anarchy " << (event.anarchy_confirmed ? "yes" : "no")
+                          << " | consequence state "
+                          << pkkm::event_consequence_state_name(pkkm::event_consequence_state(event))
                           << " | applied " << (event.consequences_applied ? "yes" : "no")
                           << " | notes " << single_line(event.consequence_notes) << "\n";
             }
@@ -219,11 +288,11 @@ int main(int argc, char** argv) {
             const auto seed = std::stoull(argv[3], &parsed);
             if (parsed != std::string(argv[3]).size())
                 throw std::invalid_argument("Random magic-item seed must be an unsigned integer");
-            const auto executable = std::filesystem::absolute(std::filesystem::path(argv[0]));
-            const auto catalog_path = (executable.parent_path() / "building_catalog.json").string();
+            const auto executable = executable_path(argv[0]);
+            const auto catalog_path = (executable.parent_path() / "building_catalog.json").u8string();
             const auto catalog = pkkm::load_building_catalog(catalog_path);
             const auto random_catalog = pkkm::load_random_magic_item_catalog(
-                (executable.parent_path() / "random_magic_item_catalog.json").string());
+                (executable.parent_path() / "random_magic_item_catalog.json").u8string());
             for (const auto& settlement : kingdom.settlements) {
                 const auto slots = pkkm::preview_settlement_magic_items(settlement, catalog);
                 const auto preview = pkkm::preview_settlement_random_magic_items(slots, seed);
@@ -250,16 +319,25 @@ int main(int argc, char** argv) {
             const auto seed = std::stoull(argv[3], &parsed);
             if (parsed != std::string(argv[3]).size())
                 throw std::invalid_argument("Random magic-item seed must be an unsigned integer");
-            const auto executable = std::filesystem::absolute(std::filesystem::path(argv[0]));
+            const auto executable = executable_path(argv[0]);
             const auto catalog = pkkm::load_building_catalog(
-                (executable.parent_path() / "building_catalog.json").string());
-            const auto random_catalog = pkkm::load_random_magic_item_catalog(
-                (executable.parent_path() / "random_magic_item_catalog.json").string());
+                (executable.parent_path() / "building_catalog.json").u8string());
+            pkkm::RandomMagicItemCatalogReference random_catalog{};
+            std::vector<pkkm::MagicItemTable> capture_tables;
+            const bool use_capture_tables = kingdom.magic_item_upkeep_source == "capture-tables";
+            if (use_capture_tables)
+                capture_tables = pkkm::load_magic_item_tables();
+            else
+                random_catalog = pkkm::load_random_magic_item_catalog(
+                    (executable.parent_path() / "random_magic_item_catalog.json").u8string());
             int populated = 0;
-            for (auto& settlement : kingdom.settlements) {
-                const auto slots = pkkm::preview_settlement_magic_items(settlement, catalog);
-                populated += pkkm::apply_random_magic_item_upkeep(
-                    settlement, slots, random_catalog, seed, kingdom.turn);
+            std::vector<std::string> settlement_ids;
+            for (const auto& settlement : kingdom.settlements) settlement_ids.push_back(settlement.id);
+            for (const auto& settlement_id : settlement_ids) {
+                // The CLI is an explicit manual request, not an unlinked-city override.
+                populated += pkkm::generate_city_magic_items_upkeep(
+                    kingdom, settlement_id, catalog, random_catalog, seed, false, false,
+                    use_capture_tables ? &capture_tables : nullptr);
             }
             pkkm::save(kingdom, argv[2]);
             std::cout << "Applied random magic-item upkeep | seed " << seed
@@ -285,7 +363,7 @@ int main(int argc, char** argv) {
                 for (const auto& item : availability)
                     std::cout << " stock | " << item.tier << " slot " << item.slot_index
                               << " | roll " << item.roll << " | available "
-                              << (item.available ? "yes" : "no") << " | " << item.status << "\n";
+                              << (!item.availability_known ? "unknown" : item.available ? "yes" : "no") << " | " << item.status << "\n";
             }
             return 0;
         }

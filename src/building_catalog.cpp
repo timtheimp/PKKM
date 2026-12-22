@@ -1,5 +1,6 @@
 #include "pkkm/buildings.hpp"
 #include "pkkm/kingdom.hpp"
+#include "pkkm/magic_item_tables.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cctype>
@@ -63,7 +64,7 @@ std::string lowercase(std::string value) {
 }
 
 std::vector<BuildingCatalogEntry> load_building_catalog(const std::string& path) {
-    std::ifstream file(path, std::ios::binary);
+    std::ifstream file(std::filesystem::u8path(path), std::ios::binary);
     if (!file) throw std::runtime_error("Cannot open building catalog: " + path);
     const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
     const Json root = Json::parse(text);
@@ -235,7 +236,7 @@ SettlementSize calculate_settlement_size(
     const long long minimum_districts = lots == 0 ? 1 : (lots + 35) / 36;
     const long long occupied_map_districts = map_occupied_district_count(settlement.map);
     const long long districts = std::max({minimum_districts,
-        static_cast<long long>(settlement.districts), occupied_map_districts});
+        static_cast<long long>(effective_settlement_district_count(settlement)), occupied_map_districts});
     const long long minimum_population = lots * 250;
     const long long population = settlement.population >= minimum_population
         ? settlement.population : minimum_population;
@@ -275,6 +276,7 @@ SettlementMarketReference calculate_settlement_market_reference(
     const auto size = calculate_settlement_size(settlement, catalog);
     long long base_value = 0;
     for (const auto& item : settlement.building_inventory) {
+        if (item.custom) continue;
         const auto found = std::find_if(catalog.begin(), catalog.end(), [&item](const BuildingCatalogEntry& entry) {
             return entry.kind == CatalogRowKind::Improvement && entry.name == item.name;
         });
@@ -314,7 +316,7 @@ SettlementMagicItemPreview preview_settlement_magic_items(
     for (const auto& item : settlement.building_inventory) {
         if (item.name.empty() || item.count < 0)
             throw std::invalid_argument("Building inventory requires a name and nonnegative count");
-        if (item.count == 0) continue;
+        if (item.count == 0 || item.custom) continue;
         const auto found = std::find_if(catalog.begin(), catalog.end(), [&item](const BuildingCatalogEntry& entry) {
             return entry.kind == CatalogRowKind::Improvement && entry.name == item.name;
         });
@@ -402,7 +404,7 @@ SettlementRandomMagicItemPreview preview_settlement_random_magic_items(
 }
 
 RandomMagicItemCatalogReference load_random_magic_item_catalog(const std::string& path) {
-    std::ifstream input(path);
+    std::ifstream input(std::filesystem::u8path(path));
     if (!input) throw std::runtime_error("Cannot open random magic-item catalog: " + path);
     Json document;
     input >> document;
@@ -429,7 +431,8 @@ RandomMagicItemCatalogReference load_random_magic_item_catalog(const std::string
         entry.low = record.at("low").get<int>();
         entry.high = record.at("high").get<int>();
         entry.name = record.at("name").get<std::string>();
-        if (record.contains("price_gp") && !record.at("price_gp").is_null())
+        entry.price_known = record.contains("price_gp") && !record.at("price_gp").is_null();
+        if (entry.price_known)
             entry.price_gp = record.at("price_gp").get<int>();
         entry.source_url = record.at("source_url").get<std::string>();
         result.records.push_back(std::move(entry));
@@ -437,11 +440,211 @@ RandomMagicItemCatalogReference load_random_magic_item_catalog(const std::string
     return result;
 }
 
-int apply_random_magic_item_upkeep(Settlement& settlement,
+static const char* acknowledgement_status(CityUpkeepStatus status) {
+    if (status == CityUpkeepStatus::Unlinked) return "unlinked";
+    if (status == CityUpkeepStatus::LegacyAmbiguous) return "legacy_ambiguous";
+    throw std::invalid_argument("Unsupported city upkeep acknowledgement status");
+}
+
+void validate_city_stock_option_change(const Kingdom& current, const Kingdom& candidate) {
+    if (current.magic_item_upkeep_source != candidate.magic_item_upkeep_source &&
+        std::any_of(current.settlements.begin(), current.settlements.end(), [&](const auto& city) {
+            return city.magic_item_upkeep_turn == current.turn ||
+                std::any_of(city.random_magic_item_stock.begin(), city.random_magic_item_stock.end(), [&](const auto& stock) {
+                    return stock.generated_turn == current.turn || stock.last_changed_turn == current.turn;
+                });
+        })) throw std::invalid_argument("Cannot change city stock source after current-turn stock activity.");
+    if (candidate.turn != current.turn && (current.auto_generate_city_magic_items || candidate.auto_generate_city_magic_items))
+        throw std::invalid_argument("Cannot change the turn directly while automatic city stock is enabled. Use Next Turn for forward progress.");
+    const auto status = turn_checklist_status(current, current.turn);
+    const auto target = std::find_if(status.steps.begin(), status.steps.end(),
+        [](const auto& step) { return step.id == "upkeep.magic_items"; });
+    const auto next = std::find_if(status.steps.begin(), status.steps.end(),
+        [&](const auto& step) { return step.id == status.next_step_id; });
+    const auto query = query_city_magic_item_upkeep(current);
+    const bool blocked = std::any_of(query.cities.begin(), query.cities.end(),
+        [](const auto& city) { return city.blocks_progress; });
+    const bool completed_target = std::find(status.completed_step_ids.begin(), status.completed_step_ids.end(), "upkeep.magic_items") != status.completed_step_ids.end();
+    if (current.auto_generate_city_magic_items && candidate.turn == current.turn && blocked && (next >= target || completed_target)) {
+        const auto after = turn_checklist_status(candidate, candidate.turn);
+        const auto after_next = std::find_if(status.steps.begin(), status.steps.end(),
+            [&](const auto& step) { return step.id == after.next_step_id; });
+        const bool after_completed_target = std::find(after.completed_step_ids.begin(), after.completed_step_ids.end(), "upkeep.magic_items") != after.completed_step_ids.end();
+        if ((next >= target && after_next < target) || (completed_target && !after_completed_target))
+            throw std::invalid_argument("Cannot rewind before Upkeep Step 3 while city stock blockers remain. Resolve them first.");
+    }
+    if (!current.auto_generate_city_magic_items || candidate.auto_generate_city_magic_items || (next < target && !completed_target)) return;
+    if (blocked)
+        throw std::invalid_argument("Cannot disable automatic city stock while current Upkeep blockers remain. Resolve the blockers or generate the stock before disabling it.");
+}
+
+CityUpkeepQuery query_city_magic_item_upkeep(const Kingdom& kingdom) {
+    CityUpkeepQuery result;
+    result.enabled = kingdom.auto_generate_city_magic_items;
+    if (!result.enabled) return result;
+    if (std::none_of(kingdom.greenbelt_map.hexes.begin(), kingdom.greenbelt_map.hexes.end(),
+                     [](const GreenbeltHex& hex) { return hex.claimed; })) {
+        result.skipped_for_no_hexes = true;
+        return result;
+    }
+    for (std::size_t i = 0; i < kingdom.settlements.size(); ++i) {
+        const auto& city = kingdom.settlements[i];
+        CityUpkeepClassification classification;
+        if (city.id.empty()) classification = CityUpkeepClassification::BlankId;
+        else if (std::count_if(kingdom.settlements.begin(), kingdom.settlements.end(),
+                     [&](const Settlement& other) { return other.id == city.id; }) != 1)
+            classification = CityUpkeepClassification::DuplicateId;
+        else if (std::none_of(kingdom.greenbelt_map.hexes.begin(), kingdom.greenbelt_map.hexes.end(),
+                     [&](const GreenbeltHex& hex) { return hex.claimed && hex.settlement_id == city.id; }))
+            classification = CityUpkeepClassification::Unlinked;
+        else if (city.magic_item_upkeep_turn == kingdom.turn)
+            classification = CityUpkeepClassification::AlreadyProcessed;
+        else if (city.magic_item_upkeep_turn == 0 && std::any_of(city.random_magic_item_stock.begin(),
+                     city.random_magic_item_stock.end(), [&](const SettlementMagicItemStock& stock) {
+                         return stock.generated_turn == kingdom.turn || stock.last_changed_turn == kingdom.turn;
+                     })) classification = CityUpkeepClassification::LegacyAmbiguous;
+        else classification = CityUpkeepClassification::Ready;
+        // Public mutable state cannot prove an acknowledgement belongs to this occurrence.
+        const bool acknowledged = false;
+        result.cities.push_back({i, city.id, classification, acknowledged,
+            classification != CityUpkeepClassification::AlreadyProcessed && !acknowledged});
+    }
+    return result;
+}
+
+bool city_magic_item_upkeep_acknowledged(const Kingdom& kingdom, const std::string& id, int turn, CityUpkeepStatus status) {
+    validate(kingdom);
+    (void)acknowledgement_status(status);
+    (void)id; (void)turn;
+    return false;
+}
+
+void acknowledge_city_magic_item_upkeep(Kingdom& kingdom, const std::string& id, int turn, CityUpkeepStatus status, const std::string& reason) {
+    validate(kingdom);
+    (void)acknowledgement_status(status);
+    (void)id; (void)turn; (void)reason;
+    throw std::invalid_argument("Cannot safely acknowledge without tracked condition revisions");
+}
+
+KingdomMagicItemUpkeepResult generate_kingdom_magic_items_upkeep(Kingdom& kingdom,
+    const std::vector<BuildingCatalogEntry>& buildings, const RandomMagicItemCatalogReference& catalog,
+    std::uint64_t seed, const std::vector<MagicItemTable>* capture_tables) {
+    KingdomMagicItemUpkeepResult result;
+    if (!kingdom.auto_generate_city_magic_items) return result;
+    validate(kingdom);
+    if (turn_checklist_status(kingdom, kingdom.turn).next_step_id != "upkeep.magic_items")
+        throw std::invalid_argument("City magic-item generation requires Upkeep Step 3");
+    result.enabled = true;
+    // The whole Upkeep phase is skipped when the kingdom has no claimed hexes.
+    // Return no city results, matching the query rather than reporting unlinked cities.
+    if (query_city_magic_item_upkeep(kingdom).skipped_for_no_hexes) return result;
+    if (kingdom.magic_item_upkeep_source == "capture-tables" && !capture_tables)
+        throw std::invalid_argument("Capture tables are required for selected city stock source");
+    std::vector<std::string> ids;
+    for (const auto& city : kingdom.settlements) {
+        if (!city.id.empty()) ids.push_back(city.id);
+    }
+    std::sort(ids.begin(), ids.end());
+    if (std::adjacent_find(ids.begin(), ids.end()) != ids.end())
+        throw std::invalid_argument("Settlement IDs must be unique");
+    // Classify and preflight every eligible city before applying any generation.
+    for (const auto& city : kingdom.settlements) {
+        CityUpkeepResult item;
+        item.settlement_id = city.id;
+        const bool linked = !city.id.empty() && std::any_of(kingdom.greenbelt_map.hexes.begin(),
+            kingdom.greenbelt_map.hexes.end(), [&](const GreenbeltHex& hex) {
+                return hex.claimed && hex.settlement_id == city.id;
+            });
+        if (!linked) item.status = CityUpkeepStatus::Unlinked;
+        else if (city.magic_item_upkeep_turn == kingdom.turn) item.status = CityUpkeepStatus::AlreadyProcessed;
+        else if (city.magic_item_upkeep_turn == 0 && std::any_of(city.random_magic_item_stock.begin(),
+            city.random_magic_item_stock.end(), [&](const SettlementMagicItemStock& stock) {
+                return stock.generated_turn == kingdom.turn || stock.last_changed_turn == kingdom.turn;
+            })) item.status = CityUpkeepStatus::LegacyAmbiguous;
+        else {
+            item.seed = seed + static_cast<std::uint64_t>(std::lower_bound(ids.begin(), ids.end(), city.id) - ids.begin());
+            if (kingdom.magic_item_upkeep_source == "legacy-catalog" &&
+                (catalog.source_profile.empty() || catalog.record_count != static_cast<int>(catalog.records.size())))
+                throw std::invalid_argument("Invalid random magic-item catalog metadata");
+            (void)preview_settlement_magic_items(city, buildings);
+            item.status = CityUpkeepStatus::Processed;
+        }
+        result.cities.push_back(std::move(item));
+    }
+    Kingdom candidate = kingdom;
+    for (auto& item : result.cities) {
+        if (item.status == CityUpkeepStatus::Processed)
+            item.populated = generate_city_magic_items_upkeep(candidate, item.settlement_id, buildings, catalog, item.seed, true, false, capture_tables);
+    }
+    validate(candidate);
+    kingdom = std::move(candidate);
+    return result;
+}
+
+void complete_magic_item_upkeep(Kingdom& kingdom,
+    const std::vector<BuildingCatalogEntry>& buildings, const RandomMagicItemCatalogReference& catalog,
+    std::uint64_t seed, const std::vector<MagicItemTable>* capture_tables) {
+    Kingdom candidate = kingdom;
+    if (turn_checklist_status(candidate, candidate.turn).next_step_id != "upkeep.magic_items")
+        throw std::logic_error("City magic-item completion requires Upkeep Step 3");
+    if (candidate.auto_generate_city_magic_items) {
+        generate_kingdom_magic_items_upkeep(candidate, buildings, catalog, seed, capture_tables);
+        for (const auto& city : query_city_magic_item_upkeep(candidate).cities)
+            if (city.blocks_progress) throw std::logic_error("City upkeep requires resolution before advancing");
+    }
+    if (!complete_current_turn_checklist_step(candidate, candidate.turn, "upkeep.magic_items"))
+        throw std::logic_error("Cannot complete city magic-item upkeep");
+    validate(candidate);
+    kingdom = std::move(candidate);
+}
+
+int generate_city_magic_items_upkeep(Kingdom& kingdom, const std::string& settlement_id,
+    const std::vector<BuildingCatalogEntry>& buildings, const RandomMagicItemCatalogReference& catalog,
+    std::uint64_t seed, bool automatic, bool allow_unlinked,
+    const std::vector<MagicItemTable>* capture_tables) {
+    validate(kingdom);
+    if (automatic && !kingdom.auto_generate_city_magic_items)
+        throw std::invalid_argument("Automatic city magic-item generation is disabled");
+    if (kingdom.magic_item_upkeep_source == "capture-tables" && !capture_tables)
+        throw std::invalid_argument("Capture tables are required for selected city stock source");
+    if (settlement_id.empty()) throw std::invalid_argument("Settlement ID is required");
+    if (turn_checklist_status(kingdom, kingdom.turn).next_step_id != "upkeep.magic_items")
+        throw std::invalid_argument("City magic-item generation requires Upkeep Step 3");
+    const auto count = std::count_if(kingdom.settlements.begin(), kingdom.settlements.end(),
+        [&](const Settlement& s) { return s.id == settlement_id; });
+    if (count != 1) throw std::invalid_argument("Settlement ID must identify exactly one city");
+    const bool linked = std::any_of(kingdom.greenbelt_map.hexes.begin(), kingdom.greenbelt_map.hexes.end(),
+        [&](const GreenbeltHex& hex) { return hex.claimed && hex.settlement_id == settlement_id; });
+    if (!linked && !allow_unlinked)
+        throw std::invalid_argument("City has no claimed linked hex; explicit override required");
+    Kingdom candidate = kingdom;
+    auto city = std::find_if(candidate.settlements.begin(), candidate.settlements.end(),
+        [&](const Settlement& s) { return s.id == settlement_id; });
+    if (city->magic_item_upkeep_turn == candidate.turn) return 0;
+    // A markerless save with current-turn stock may already have run upkeep.
+    if (city->magic_item_upkeep_turn == 0 && std::any_of(
+        city->random_magic_item_stock.begin(), city->random_magic_item_stock.end(),
+        [&](const SettlementMagicItemStock& stock) {
+            return stock.generated_turn == candidate.turn || stock.last_changed_turn == candidate.turn;
+        })) return 0;
+    const auto slots = preview_settlement_magic_items(*city, buildings);
+    const int result = candidate.magic_item_upkeep_source == "capture-tables"
+        ? apply_capture_magic_item_upkeep(*city, slots, *capture_tables, "d20pfsrd-magic-item-tables-v1", seed, candidate.turn)
+        : apply_random_magic_item_upkeep(*city, slots, catalog, seed, candidate.turn);
+    city->magic_item_upkeep_turn = candidate.turn;
+    validate(candidate);
+    kingdom = std::move(candidate);
+    return result;
+}
+
+int apply_random_magic_item_upkeep(Settlement& destination,
     const SettlementMagicItemPreview& slots,
     const RandomMagicItemCatalogReference& catalog,
     std::uint64_t seed, int turn) {
+    Settlement settlement = destination;
     if (turn < 1) throw std::invalid_argument("Random magic-item upkeep turn must be positive");
+    if (catalog.source_profile.empty())
+        throw std::invalid_argument("Random magic-item catalog requires a source profile");
     if (catalog.record_count != static_cast<int>(catalog.records.size()))
         throw std::invalid_argument("Random magic-item catalog record count is inconsistent");
     const auto category_slug = [](const std::string& category) -> std::string {
@@ -456,7 +659,8 @@ int apply_random_magic_item_upkeep(Settlement& settlement,
         if (category == "Wondrous items") return "wondrous-items";
         return {};
     };
-    std::mt19937_64 generator(seed);
+    // A distinct deterministic stream prevents reuse of the category's first roll.
+    std::mt19937_64 generator(seed ^ UINT64_C(0x6974656d5f726e67));
     std::uniform_int_distribution<int> item_roll_distribution(1, 100);
     int populated = 0;
     const auto preview = preview_settlement_random_magic_items(slots, seed);
@@ -468,7 +672,8 @@ int apply_random_magic_item_upkeep(Settlement& settlement,
                 return stock.tier == tier && stock.slot_index == candidate.slot_index;
             });
         if (existing != settlement.random_magic_item_stock.end()
-            && existing->state != "empty" && existing->state != "sold") continue;
+            && ((existing->state != "empty" && existing->state != "sold")
+                || existing->last_changed_turn >= turn)) continue;
         SettlementMagicItemStock stock;
         stock.tier = tier;
         stock.slot_index = candidate.slot_index;
@@ -476,16 +681,30 @@ int apply_random_magic_item_upkeep(Settlement& settlement,
         stock.last_changed_turn = turn;
         const auto slug = category_slug(candidate.category);
         const int item_roll = item_roll_distribution(generator);
+        stock.audit = SettlementMagicItemAudit{seed, candidate.category_roll, candidate.category,
+            candidate.variant, item_roll, catalog.source_profile,
+            "mt19937_64-std-uniform-int-distribution-two-stream-v1"};
         std::vector<const RandomMagicItemCatalogReference::Record*> matches;
         std::set<std::string> tables;
+        bool covered[101] = {};
+        bool valid_ranges = true;
         for (const auto& record : catalog.records) {
             if (record.category == slug && record.tier == tier && record.variant == candidate.variant) {
                 tables.insert(record.table);
+                if (record.low < 1 || record.high > 100 || record.low > record.high) {
+                    valid_ranges = false;
+                } else {
+                    for (int roll = record.low; roll <= record.high; ++roll) {
+                        if (covered[roll]) valid_ranges = false;
+                        covered[roll] = true;
+                    }
+                }
                 if (record.low <= item_roll && item_roll <= record.high) matches.push_back(&record);
             }
         }
-        if ((candidate.category == "Potions" || candidate.category == "Scrolls"
-             || candidate.category == "Wands") || tables.size() != 1 || matches.size() != 1) {
+        for (int roll = 1; roll <= 100; ++roll) if (!covered[roll]) valid_ranges = false;
+        if ((candidate.category != "Rings" && candidate.category != "Rods"
+             && candidate.category != "Staves") || tables.size() != 1 || !valid_ranges || matches.size() != 1) {
             stock.state = "manual_resolution";
             stock.source_table = candidate.category;
         } else {
@@ -493,16 +712,166 @@ int apply_random_magic_item_upkeep(Settlement& settlement,
             stock.state = "generated";
             stock.item_name = record->name;
             stock.price_gp = record->price_gp;
+            stock.price_known = record->price_known;
             stock.source_table = record->table;
             stock.source_url = record->source_url;
         }
         if (existing == settlement.random_magic_item_stock.end())
             settlement.random_magic_item_stock.push_back(std::move(stock));
-        else
+        else {
+            const bool archived = std::any_of(settlement.random_magic_item_history.begin(),
+                settlement.random_magic_item_history.end(), [&](const SettlementMagicItemStock& prior) {
+                    if (prior.tier != existing->tier || prior.slot_index != existing->slot_index) return false;
+                    if (existing->generated_turn != 0 && existing->state == "empty") return prior.generated_turn == existing->generated_turn && prior.removal_turn == existing->last_changed_turn;
+                    if (existing->state != "empty" || !existing->item_name.empty() || !existing->source_table.empty()
+                        || !existing->audit || !prior.audit || prior.generated_turn != 0
+                        || !prior.removal_turn || prior.removal_turn != existing->last_changed_turn) return false;
+                    const auto& a = *existing->audit; const auto& b = *prior.audit;
+                    return a.seed == b.seed && a.category_roll == b.category_roll && a.category == b.category
+                        && a.variant == b.variant && a.item_roll == b.item_roll
+                        && a.source_profile == b.source_profile && a.algorithm == b.algorithm && a.capture == b.capture
+                        && a.metamagic_rod == b.metamagic_rod;
+                });
+            if (!archived && (existing->audit || !existing->item_name.empty() || !existing->source_table.empty()))
+                settlement.random_magic_item_history.push_back(*existing);
             *existing = std::move(stock);
+        }
         ++populated;
     }
+    destination = std::move(settlement);
     return populated;
+}
+
+int apply_capture_magic_item_upkeep(Settlement& destination, const SettlementMagicItemPreview& slots,
+    const std::vector<MagicItemTable>& tables, const std::string& capture_profile,
+    std::uint64_t seed, int turn) {
+    if (capture_profile != "d20pfsrd-magic-item-tables-v1")
+        throw std::invalid_argument("Unsupported magic-item capture profile");
+    Settlement candidate = destination;
+    RandomMagicItemCatalogReference unresolved;
+    unresolved.source_profile = capture_profile;
+    const int populated = apply_random_magic_item_upkeep(candidate, slots, unresolved, seed, turn);
+    for (auto& stock : candidate.random_magic_item_stock) {
+        const auto previous = std::find_if(destination.random_magic_item_stock.begin(), destination.random_magic_item_stock.end(),
+            [&](const auto& item) { return item.tier == stock.tier && item.slot_index == stock.slot_index; });
+        if (previous != destination.random_magic_item_stock.end()
+            && ((previous->state != "empty" && previous->state != "sold") || previous->last_changed_turn >= turn)) continue;
+        if (!stock.audit || stock.state != "manual_resolution") continue;
+        stock.price_known = false;
+        const auto& category = stock.audit->category;
+        const auto& variant = stock.audit->variant;
+        const bool ring = category == "Rings";
+        const bool rod = category == "Rods" && (stock.tier == "medium" || stock.tier == "major");
+        const bool staff = category == "Staves" && (stock.tier == "medium" || stock.tier == "major");
+        if (!ring && !rod && !staff) continue;
+        const auto type = ring ? MagicItemTableType::Ring : rod ? MagicItemTableType::Rod : MagicItemTableType::Staff;
+        const auto tier_label = variant + "-" + stock.tier;
+        const auto match = lookup_source_aware_magic_item_roll(tables, capture_profile,
+            type, tier_label, stock.audit->item_roll);
+        if (!match) continue;
+
+        // A metamagic spell-level family needs another source-backed choice.
+        if (rod && match->entry.name.rfind("Metamagic (+", 0) == 0) {
+            stock.source_table = "rods/" + tier_label;
+            stock.source_url = match->source_url;
+            stock.audit->capture = MagicItemCaptureProvenance{match->capture_profile,
+                match->verification_status, match->entry.source_code, match->source_url};
+            stock.price_known = false;
+            continue;
+        }
+        if (!std::regex_match(match->entry.price_gp, std::regex("([0-9]+|[0-9]{1,3}(,[0-9]{3})+)"))) continue;
+        std::string digits = match->entry.price_gp;
+        digits.erase(std::remove(digits.begin(), digits.end(), ','), digits.end());
+        int price = 0;
+        try { price = std::stoi(digits); } catch (const std::exception&) { continue; }
+        stock.state = "generated";
+        stock.item_name = match->entry.name;
+        stock.price_gp = price;
+        stock.price_known = true;
+        stock.source_table = std::string(ring ? "rings/" : rod ? "rods/" : "staves/") + tier_label;
+        stock.source_url = match->source_url;
+        stock.audit->capture = MagicItemCaptureProvenance{match->capture_profile,
+            match->verification_status, match->entry.source_code, match->source_url};
+    }
+    destination = std::move(candidate);
+    return populated;
+}
+
+void record_metamagic_rod_roll(Kingdom& kingdom, const std::string& settlement_id,
+    const std::string& tier, int slot_index, const std::vector<MagicItemTable>& parents,
+    const std::vector<MetamagicRodTable>& nested, int roll, const std::string& expected_kingdom_snapshot) {
+    validate(kingdom);
+    if (expected_kingdom_snapshot != serialize_kingdom(kingdom))
+        throw std::invalid_argument("Kingdom changed since the metamagic preview");
+    if (settlement_id.empty() || (tier != "medium" && tier != "major") || slot_index < 1)
+        throw std::invalid_argument("Invalid metamagic rod target");
+    const auto city_matches = [&](const Settlement& city) { return city.id == settlement_id; };
+    if (std::count_if(kingdom.settlements.begin(), kingdom.settlements.end(), city_matches) != 1)
+        throw std::invalid_argument("Settlement ID must identify exactly one city");
+    Kingdom candidate = kingdom;
+    auto city = std::find_if(candidate.settlements.begin(), candidate.settlements.end(), city_matches);
+    const auto slot_matches = [&](const SettlementMagicItemStock& stock) {
+        return stock.tier == tier && stock.slot_index == slot_index;
+    };
+    if (std::count_if(city->random_magic_item_stock.begin(), city->random_magic_item_stock.end(), slot_matches) != 1)
+        throw std::invalid_argument("Metamagic rod requires exactly one stock slot");
+    auto stock = std::find_if(city->random_magic_item_stock.begin(), city->random_magic_item_stock.end(), slot_matches);
+    if (stock->state != "manual_resolution" || !stock->item_name.empty() || stock->price_known
+        || !stock->resolution_kind.empty() || !stock->audit || !stock->audit->capture
+        || stock->audit->category != "Rods" || stock->audit->metamagic_rod)
+        throw std::invalid_argument("Stock is not an unrecorded pending metamagic rod");
+    const auto& audit = *stock->audit;
+    const auto& capture = *audit.capture;
+    if (audit.source_profile != capture.profile || stock->source_url != capture.source_url
+        || stock->source_table != "rods/" + audit.variant + "-" + tier)
+        throw std::invalid_argument("Pending rod capture provenance is inconsistent");
+    const auto preview = preview_metamagic_rod(parents, nested, capture.profile,
+        audit.variant + "-" + tier, audit.item_roll, roll);
+    if (!preview || preview->parent.capture_profile != capture.profile
+        || preview->parent.verification_status != capture.verification_status
+        || preview->parent.entry.source_code != capture.source_code
+        || preview->parent.source_url != capture.source_url)
+        throw std::invalid_argument("Pending rod capture does not match a valid nested preview");
+    stock->audit->metamagic_rod = MetamagicRodAudit{preview->spell_level, roll, preview->nested.name,
+        {preview->parent.capture_profile, preview->parent.verification_status,
+         preview->nested.source_code, preview->nested_source_url}};
+    validate(candidate);
+    kingdom = std::move(candidate);
+}
+
+void resolve_manual_magic_item_stock(Kingdom& kingdom, const std::string& settlement_id,
+    const std::string& tier, int slot_index, const std::string& item_name,
+    std::optional<int> price_gp, const std::string& provenance) {
+    validate(kingdom);
+    const auto blank = [](const std::string& value) {
+        return value.find_first_not_of(" \t\r\n\f\v") == std::string::npos;
+    };
+    if (blank(settlement_id) || blank(item_name) || blank(provenance) || (price_gp && *price_gp < 0))
+        throw std::invalid_argument("Manual resolution requires a city, item, nonnegative price and provenance");
+    if (std::count_if(kingdom.settlements.begin(), kingdom.settlements.end(),
+        [&](const Settlement& s) { return s.id == settlement_id; }) != 1)
+        throw std::invalid_argument("Settlement ID must identify exactly one city");
+    Kingdom candidate = kingdom;
+    auto city = std::find_if(candidate.settlements.begin(), candidate.settlements.end(),
+        [&](const Settlement& s) { return s.id == settlement_id; });
+    const auto matches = [&](const SettlementMagicItemStock& stock) {
+        return stock.tier == tier && stock.slot_index == slot_index;
+    };
+    if (std::count_if(city->random_magic_item_stock.begin(), city->random_magic_item_stock.end(), matches) != 1)
+        throw std::invalid_argument("Manual resolution requires exactly one existing slot");
+    auto stock = std::find_if(city->random_magic_item_stock.begin(), city->random_magic_item_stock.end(), matches);
+    if (stock->state != "manual_resolution")
+        throw std::invalid_argument("Only pending manual-resolution stock can be resolved");
+    city->random_magic_item_history.push_back(*stock);
+    stock->state = "generated";
+    stock->item_name = item_name;
+    stock->price_gp = price_gp.value_or(0);
+    stock->price_known = price_gp.has_value();
+    stock->resolution_kind = "manual";
+    stock->resolution_provenance = provenance;
+    stock->last_changed_turn = candidate.turn;
+    validate(candidate);
+    kingdom = std::move(candidate);
 }
 
 void remove_random_magic_item_stock(Settlement& settlement,
@@ -519,9 +888,18 @@ void remove_random_magic_item_stock(Settlement& settlement,
         throw std::out_of_range("Random magic-item stock slot is not recorded");
     if (found->state != "generated")
         throw std::invalid_argument("Only generated random magic-item stock can be removed");
+    if (turn < found->generated_turn || turn < found->last_changed_turn)
+        throw std::invalid_argument("Removal cannot precede stock generation or last change");
+    auto removed = *found;
+    removed.removal_turn = turn;
+    settlement.random_magic_item_history.push_back(std::move(removed));
     found->state = "empty";
     found->item_name.clear();
     found->price_gp = 0;
+    found->price_known = true;
+    found->resolution_kind.clear();
+    found->resolution_provenance.clear();
+    found->armor_resolution.reset();
     found->source_table.clear();
     found->source_url.clear();
     found->last_changed_turn = turn;
@@ -538,7 +916,10 @@ std::vector<RandomMagicItemAvailability> preview_random_magic_item_availability(
         RandomMagicItemAvailability entry;
         entry.tier = stock.tier;
         entry.slot_index = stock.slot_index;
-        if (stock.price_gp > base_value) {
+        if (!stock.price_known) {
+            entry.availability_known = false;
+            entry.status = "price_unknown";
+        } else if (stock.price_gp > base_value) {
             entry.available = true;
             entry.status = "above_base_value_always_available";
         } else {

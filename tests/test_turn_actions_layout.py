@@ -11,6 +11,20 @@ class TurnActionsLayoutTests(unittest.TestCase):
     def setUpClass(cls):
         cls.source = SOURCE.read_text(encoding="utf-8")
 
+    @classmethod
+    def function_body(cls, signature):
+        start = cls.source.index(signature)
+        opening = cls.source.index("{", start)
+        depth = 0
+        for index in range(opening, len(cls.source)):
+            if cls.source[index] == "{":
+                depth += 1
+            elif cls.source[index] == "}":
+                depth -= 1
+                if depth == 0:
+                    return cls.source[opening + 1:index]
+        raise AssertionError(f"unterminated function: {signature}")
+
     @staticmethod
     def column_count(client_width: int) -> int:
         minimum_column_width = 700
@@ -42,6 +56,10 @@ class TurnActionsLayoutTests(unittest.TestCase):
         self.assertIn("target_x[4] = target_x[2];", self.source)
         self.assertIn("target_y[3] = target_y[2] + target_height[2] + section_gap;", self.source)
         self.assertIn("target_y[4] = target_y[3] + target_height[3] + section_gap;", self.source)
+        self.assertIn("PostMessageW(window, kTurnActionsDeferredLayout, 0, 0);", self.source)
+        self.assertIn("case kTurnActionsDeferredLayout:", self.source)
+        self.assertIn("kStabilityFailureBy", self.source)
+        self.assertIn("kStabilityRoll", self.source)
 
     def test_phase_three_subsections_are_ordered_before_sale(self):
         self.assertLess(850, 1120)
@@ -50,6 +68,16 @@ class TurnActionsLayoutTests(unittest.TestCase):
         self.assertIn('target_top = 1120 + (top - 465);', self.source)
         self.assertIn('target_top = 1450 + (top - 3080);', self.source)
         self.assertIn("id == kLoyaltyHistory", self.source)
+
+    def test_category_combos_keep_three_row_dropdown_extent_after_resize(self):
+        layout = self.function_body("void layout_turn_actions_controls(HWND window) {")
+        self.assertIn("kMagicItemCategory", layout)
+        self.assertIn("kSaleCategory", layout)
+        self.assertIn("kTurnActionsCategoryDropdownHeight", layout)
+        self.assertIn(
+            "height = std::max(height, kTurnActionsCategoryDropdownHeight);",
+            layout,
+        )
 
 
 if __name__ == "__main__":

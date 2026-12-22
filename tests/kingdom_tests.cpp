@@ -6,6 +6,9 @@
 #include <iostream>
 #include <stdexcept>
 #include <fstream>
+#include <filesystem>
+#include <thread>
+#include <vector>
 #include <iterator>
 #include <limits>
 #include <string>
@@ -17,6 +20,19 @@ template<class F> static void must_reject(F f){bool rejected=false;try{f();}catc
 int main(int argc, char** argv) {
  try {
  pkkm::Kingdom k; k.name="Test Realm"; k.turn=4; k.treasury_bp=120; k.unrest=2;
+ must(!k.auto_generate_city_magic_items, "automatic city generation defaults off");
+ k.auto_generate_city_magic_items=true;
+ const std::string auto_option_path="pkkm_test_auto_city_option.json";
+ pkkm::save(k, auto_option_path);
+ must(pkkm::load(auto_option_path).auto_generate_city_magic_items, "automatic city generation option persists");
+ auto option_json=nlohmann::json::parse(contents(auto_option_path));
+ option_json.erase("auto_generate_city_magic_items");
+ put(auto_option_path,option_json.dump());
+ must(!pkkm::load(auto_option_path).auto_generate_city_magic_items, "legacy saves default automatic generation off");
+ option_json["auto_generate_city_magic_items"]="yes";
+ put(auto_option_path,option_json.dump());
+ must_reject([&]{ (void)pkkm::load(auto_option_path); });
+ std::remove(auto_option_path.c_str());
  must(k.rule_profile==pkkm::RuleProfile::Pdf,
       "new kingdoms default to the supplied PDF rule profile");
  must(pkkm::resolve_item_deposit_bp(k.rule_profile, 8000)==2,
@@ -35,7 +51,36 @@ int main(int argc, char** argv) {
  k.settlements[0].city_layout.base_value = 500;
  k.settlements[0].random_magic_item_stock.push_back({"minor", 1, "generated",
      "Ring of counterspells", 4000, "Greater Minor Rings",
-     "https://www.d20pfsrd.com/magic-items/rings", 7, 7});
+     "https://www.d20pfsrd.com/magic-items/rings", 4, 4});
+ {
+  const std::string profile_path="pkkm_test_spell_profile.json";
+  must(k.spell_item_source_profile==pkkm::SpellItemProfile::UltimateEquipment, "new profile defaults to Ultimate Equipment");
+  pkkm::save(k, profile_path);
+  auto baseline=nlohmann::json::parse(contents(profile_path));
+  baseline.erase("spell_item_source_profile");
+  put(profile_path, baseline.dump());
+  auto legacy=pkkm::load(profile_path);
+  must(legacy.spell_item_source_profile==pkkm::SpellItemProfile::LegacyUnspecified, "old saves remain unspecified");
+  for (auto profile : {pkkm::SpellItemProfile::D20PFSRD, pkkm::SpellItemProfile::UltimateEquipment}) {
+   legacy.spell_item_source_profile=profile;
+   pkkm::save(legacy, profile_path);
+   auto saved=nlohmann::json::parse(contents(profile_path));
+   must(saved.at("spell_item_source_profile")==pkkm::spell_item_profile_name(profile), "distinct profile persisted");
+   saved.erase("spell_item_source_profile");
+   must(saved==baseline, "profile selection changes no other saved state or stock");
+   const auto reloaded_profile=pkkm::load(profile_path).spell_item_source_profile;
+   if (reloaded_profile!=profile)
+    throw std::runtime_error("profile roundtrip: expected " + pkkm::spell_item_profile_name(profile) +
+                             ", got " + pkkm::spell_item_profile_name(reloaded_profile));
+  }
+  for (auto bad : {nlohmann::json(nullptr), nlohmann::json(3), nlohmann::json("unknown")}) {
+   auto malformed=baseline; malformed["spell_item_source_profile"]=bad; put(profile_path,malformed.dump());
+   must_reject([&]{ (void)pkkm::load(profile_path); });
+  }
+  legacy.spell_item_source_profile=static_cast<pkkm::SpellItemProfile>(99);
+  must_reject([&]{ pkkm::validate(legacy); });
+  std::remove(profile_path.c_str());
+ }
  k.settlements[0].city_layout.item_columns[0] = {"Cloak of Resistance +1"};
  k.settlements[0].city_layout.item_columns[2] = {"Wand of Cure Light Wounds", "Ring of Protection +1"};
  k.greenbelt_map.asset_path="Kingmaker-Greenbelt-Map.jpg";
@@ -52,6 +97,21 @@ int main(int argc, char** argv) {
  k.greenbelt_map.custom_improvements[0].stat_effects={{"Consumption", -1}, {"Economy", 2}};
  const std::string structured_effects_path="pkkm_test_structured_effects.json";
  pkkm::save(k, structured_effects_path);
+ const auto snapshot = pkkm::serialize_kingdom(k);
+ must(snapshot == contents(structured_effects_path), "snapshot exactly matches save bytes");
+ must(snapshot == pkkm::serialize_kingdom(k), "snapshot is deterministic");
+ auto changed_snapshot = k;
+ changed_snapshot.settlements[0].random_magic_item_stock[0].item_name = "Different ring";
+ must(snapshot != pkkm::serialize_kingdom(changed_snapshot), "snapshot detects nested stock change");
+ changed_snapshot = k;
+ changed_snapshot.greenbelt_map.hexes[0].terrain_notes = "Changed notes";
+ must(snapshot != pkkm::serialize_kingdom(changed_snapshot), "snapshot detects nested map change");
+ changed_snapshot = k;
+ changed_snapshot.auto_generate_city_magic_items = false;
+ must(snapshot != pkkm::serialize_kingdom(changed_snapshot), "snapshot detects option change");
+ auto invalid_snapshot = k;
+ invalid_snapshot.turn = -1;
+ must_reject([&]{ (void)pkkm::serialize_kingdom(invalid_snapshot); });
  const auto structured_effects_roundtrip = pkkm::load(structured_effects_path);
  must(structured_effects_roundtrip.greenbelt_map.custom_improvements[0].stat_effects.size() == 2
       && structured_effects_roundtrip.greenbelt_map.custom_improvements[0].stat_effects[0].stat == "Consumption"
@@ -242,7 +302,7 @@ int main(int argc, char** argv) {
       && r.settlements[0].stability==4 && r.settlements[0].defense==7,
       "roundtrip settlement workbook totals");
 
- must(r.schema_version==10 && r.settlements[0].id=="settlement.oak"
+ must(r.schema_version==11 && r.settlements[0].id=="settlement.oak"
       && r.settlements[0].apply_catalog_stat_effects
       && r.settlements[0].building_inventory.size()==1
       && r.settlements[0].building_inventory[0].name=="Academy"
@@ -686,7 +746,7 @@ int main(int argc, char** argv) {
       && abandon_hex.treasury_delta==0 && abandon_hex.kingdom_size_delta==-1 && abandon_hex.unrest_delta==1
       && abandon_city.treasury_delta==0 && abandon_city.kingdom_size_delta==-1 && abandon_city.unrest_delta==4,
       "explicit Turn hex and city actions preserve workbook deltas");
- pkkm::Kingdom advanced=k;
+ pkkm::Kingdom advanced=k; advanced.auto_generate_city_magic_items=false;
  advanced.turn=4;
  advanced.turn_progress={{4,{"upkeep.stability"}}};
  pkkm::advance_turn(advanced);
@@ -718,7 +778,12 @@ int main(int argc, char** argv) {
            && !generated_event.kingdom_events[0].continuous_active
            && !generated_event.kingdom_events[0].consequences_applied,
            "recording an event roll creates an unresolved source-faithful event record");
-      must_reject([&]{ (void)pkkm::record_kingdom_event(generated_event, 0); });
+           must(pkkm::event_consequence_state(generated_event.kingdom_events[0])
+                == pkkm::EventConsequenceState::Recorded
+                && std::string(pkkm::event_consequence_state_name(
+                    pkkm::event_consequence_state(generated_event.kingdom_events[0]))) == "recorded",
+                "new event records are classified as recorded before consequence inputs exist");
+           must_reject([&]{ (void)pkkm::record_kingdom_event(generated_event, 0); });
   k.kingdom_events.push_back({4, 45, pkkm::KingdomEventKind::MonsterAttack,
       false, true, "Warden", "Oak", "Block 3", "q0,r0",
       "GM applied the source consequence manually", -2, 1, -1, true, false});
@@ -732,10 +797,29 @@ int main(int argc, char** argv) {
        && event_roundtrip.kingdom_events[0].treasury_delta==-2
        && event_roundtrip.kingdom_events[0].hex_loss_confirmed,
        "Kingdom event records roundtrip GM-selected affected entities");
+  must(pkkm::event_consequence_state(event_roundtrip.kingdom_events[0])
+       == pkkm::EventConsequenceState::ManualResolutionRequired,
+       "event records with hex intent remain explicitly manual-resolution required");
+  const auto manual_event_preview=pkkm::preview_event_consequence(event_roundtrip, 0);
+  must(manual_event_preview.treasury_delta==-2 && manual_event_preview.unrest_delta==1
+       && manual_event_preview.projected_treasury==118 && manual_event_preview.projected_unrest==3
+       && manual_event_preview.state==pkkm::EventConsequenceState::ManualResolutionRequired
+       && !manual_event_preview.can_apply_numeric,
+       "manual event preview exposes numeric projection without authorizing unresolved consequences");
+  must_reject([&]{ pkkm::apply_manual_event_consequence(event_roundtrip, 0); });
+  event_roundtrip.kingdom_events[0].kingdom_size_delta=0;
+  event_roundtrip.kingdom_events[0].hex_loss_confirmed=false;
+  const auto numeric_event_preview=pkkm::preview_event_consequence(event_roundtrip, 0);
+  must(numeric_event_preview.state==pkkm::EventConsequenceState::NumericPending
+       && numeric_event_preview.can_apply_numeric,
+       "numeric event preview authorizes only the resolved Treasury/Unrest branch");
   pkkm::apply_manual_event_consequence(event_roundtrip, 0);
   must(event_roundtrip.treasury_bp==118 && event_roundtrip.unrest==3
        && event_roundtrip.kingdom_events[0].consequences_applied,
        "Manual event consequence applies only explicit treasury/unrest deltas");
+  must(pkkm::event_consequence_state(event_roundtrip.kingdom_events[0])
+       == pkkm::EventConsequenceState::Applied,
+       "applied event consequences have an auditable applied state");
   must_reject([&]{ pkkm::apply_manual_event_consequence(event_roundtrip, 0); });
   auto invalid_continuous_event=k;
   invalid_continuous_event.kingdom_events.push_back({4, 66, pkkm::KingdomEventKind::PoliticalCalm,
@@ -748,7 +832,7 @@ int main(int argc, char** argv) {
  resolution_request.stability_success=true;
  resolution_request.consumption_bp=5;
  resolution_request.royal_assassin_employed=true;
- auto turn_resolution=k;
+ auto turn_resolution=k; turn_resolution.auto_generate_city_magic_items=false;
  turn_resolution.turn=4;
  turn_resolution.greenbelt_map.hexes.push_back({9,9,"plains",true,1,"",{},""});
  const auto resolution_preview=pkkm::preview_turn_resolution(turn_resolution, resolution_request);
@@ -767,7 +851,7 @@ int main(int argc, char** argv) {
  threshold_request.failure_by=5;
  threshold_request.consumption_bp=1;
  must_reject([&]{ pkkm::apply_turn_resolution(threshold_resolution, threshold_request); });
- auto unpaid_resolution=k;
+ auto unpaid_resolution=k; unpaid_resolution.auto_generate_city_magic_items=false;
  unpaid_resolution.treasury_bp=0;
  pkkm::TurnResolutionRequest unpaid_request;
  unpaid_request.stability_success=true;
@@ -964,6 +1048,11 @@ int main(int argc, char** argv) {
  sale_request.category=pkkm::MagicItemCategory::Medium;
  sale_request.economy_check_result=35;
  pkkm::Kingdom sale_k=k;
+ const auto sale_preview=pkkm::preview_valuable_item_sale(sale_k, sale_request);
+ must(sale_preview.economy_check_dc==35 && sale_preview.sold
+      && sale_preview.bp_received==8 && sale_k.treasury_bp==120
+      && sale_k.valuable_item_sales.empty(),
+      "valuable item sale preview calculates the result without mutation");
  pkkm::apply_valuable_item_sale(sale_k, sale_request);
  must(sale_k.treasury_bp==128 && sale_k.valuable_item_sales.size()==1
       && sale_k.valuable_item_sales[0].item_name=="Recovered Crown"
@@ -996,6 +1085,21 @@ int main(int argc, char** argv) {
  must_reject([&]{ (void)pkkm::load(invalid_sale_path); });
  std::remove(invalid_sale_path.c_str());
  std::remove(sale_path.c_str());
+ pkkm::Kingdom mapped_sale_k = k;
+ mapped_sale_k.settlements[0].districts = 0;
+ mapped_sale_k.settlements[0].map = pkkm::workbook_map_template(pkkm::WorkbookMapTemplate::MultiDistrict);
+ auto mapped_sale_request = sale_request;
+ mapped_sale_request.district = 4;
+ pkkm::apply_valuable_item_sale(mapped_sale_k, mapped_sale_request);
+ const std::string mapped_sale_path="pkkm_test_mapped_sale_roundtrip.json";
+ pkkm::save(mapped_sale_k, mapped_sale_path);
+ const auto mapped_sale_loaded = pkkm::load(mapped_sale_path);
+ must(mapped_sale_loaded.settlements[0].districts == 0
+      && mapped_sale_loaded.settlements[0].map.template_id == "workbook.multi_district"
+      && mapped_sale_loaded.valuable_item_sales.size() == 1
+      && mapped_sale_loaded.valuable_item_sales[0].district == 4,
+      "sale district validation uses map-derived districts while JSON preserves the raw manual count");
+ std::remove(mapped_sale_path.c_str());
  must_reject([&]{ pkkm::apply_valuable_item_sale(sale_k, sale_request); });
  sale_request.district=2;
  sale_request.economy_check_result=34;
@@ -1031,6 +1135,56 @@ int main(int argc, char** argv) {
  std::remove(loyalty_path.c_str());
  pkkm::Kingdom commission_k=k;
  commission_k.treasury_bp=10;
+ const auto commission_preview=pkkm::preview_commission(
+     commission_k, "Minor Commission", "Alyssa", 3, 2);
+ must(commission_preview.cost_bp==3 && commission_preview.remaining_treasury_bp==7
+      && commission_preview.commission_count_after==1
+      && commission_k.treasury_bp==10 && commission_k.commissions.empty(),
+      "commission preview calculates remaining BP without mutation");
+ pkkm::Kingdom selected_commission_k=commission_k;
+ pkkm::apply_commission_selected(selected_commission_k, "Staff of fire", "Alyssa", 3, 2, "Staff of fire");
+ must(selected_commission_k.commissions.back().source_assertion.has_value()
+      && selected_commission_k.commissions.back().source_assertion->selected_name=="Staff of fire"
+      && selected_commission_k.commissions.back().source_assertion->listed_price_gp==18950
+      && selected_commission_k.treasury_bp==7, "explicit commission selection captures informational source");
+ const std::string selected_path="pkkm_test_selected_commission.json";
+ pkkm::save(selected_commission_k, selected_path);
+ auto selected_json=nlohmann::json::parse(contents(selected_path));
+ const auto original_assertion=selected_json["commissions"][0]["source_assertion"];
+ auto selected_loaded=pkkm::load(selected_path);
+ must(selected_loaded.commissions[0].source_assertion->page_sha256==original_assertion["page_sha256"]
+      && selected_loaded.commissions[0].source_assertion->table_index==original_assertion["table_index"], "selected assertion roundtrips");
+ selected_json["commissions"][0]["source_assertion"]["listed_price_gp"]=123;
+ selected_json["commissions"][0]["source_assertion"]["page_sha256"]=std::string(64,'a');
+ put(selected_path,selected_json.dump());
+ selected_loaded=pkkm::load(selected_path);
+ pkkm::save(selected_loaded,selected_path);
+ must(nlohmann::json::parse(contents(selected_path))["commissions"][0]["source_assertion"]==selected_json["commissions"][0]["source_assertion"], "historical assertion independent of current catalog");
+ selected_json["commissions"][0]["item_name"]="Removed historical item";
+ selected_json["commissions"][0]["source_assertion"]["selected_name"]="Removed historical item";
+ put(selected_path,selected_json.dump());
+ selected_loaded=pkkm::load(selected_path);
+ must(selected_loaded.commissions[0].source_assertion->selected_name=="Removed historical item", "removed catalog item remains loadable");
+ selected_json["commissions"][0]["source_assertion"]["page_sha256"]="bad";
+ put(selected_path,selected_json.dump());
+ must_reject([&]{(void)pkkm::load(selected_path);});
+ selected_json["commissions"][0]["source_assertion"]["page_sha256"]=std::string(64,'a');
+ selected_json["commissions"][0]["source_assertion"]["version"]=2;
+ put(selected_path,selected_json.dump());
+ must_reject([&]{(void)pkkm::load(selected_path);});
+ selected_json["commissions"][0]["source_assertion"]=nullptr;
+ put(selected_path,selected_json.dump());
+ must_reject([&]{(void)pkkm::load(selected_path);});
+ selected_json["commissions"][0].erase("source_assertion");
+ put(selected_path,selected_json.dump());
+ selected_loaded=pkkm::load(selected_path);
+ pkkm::save(selected_loaded,selected_path);
+ must(!selected_loaded.commissions[0].source_assertion && !nlohmann::json::parse(contents(selected_path))["commissions"][0].contains("source_assertion"), "legacy missing assertion stays absent");
+ std::remove(selected_path.c_str());
+ const auto selected_before=selected_commission_k;
+ must_reject([&]{pkkm::apply_commission_selected(selected_commission_k,"Staff of acid","A",1,2,"Staff of fire");});
+ must_reject([&]{pkkm::apply_commission_selected(selected_commission_k,"Unknown","A",1,2,"Unknown");});
+ must(selected_commission_k.treasury_bp==selected_before.treasury_bp && selected_commission_k.commissions.size()==selected_before.commissions.size(), "selection rejection atomic");
  pkkm::apply_commission(commission_k, "Minor Commission", "Alyssa", 3, 2);
  pkkm::apply_commission(commission_k, "Medium Commission", "Borin", 2, 2);
  must(commission_k.treasury_bp==5 && commission_k.commissions.size()==2
@@ -1045,6 +1199,62 @@ int main(int argc, char** argv) {
       && commission_r.commissions[1].exotic_crafters_available==2,
       "commission records roundtrip through JSON persistence");
  std::remove(commission_path.c_str());
+ // Market-price policy charges floor(market_gp / 8000), with a 1 BP minimum,
+  // and keeps the market-price facts in the auditable persisted record.
+  pkkm::CommissionSourceAssertion matched_source;
+  matched_source.selected_name="Source item"; matched_source.listed_price_gp=7999;
+  matched_source.page_url="https://example.invalid/item"; matched_source.page_sha256=std::string(64,'a');
+  matched_source.captured_at_utc="2026-01-01T00:00:00Z"; matched_source.table_heading="Items";
+  matched_source.table_column="Name"; matched_source.book_label="Book";
+  pkkm::Kingdom source_bound=k; source_bound.treasury_bp=5;
+  const auto source_preview=pkkm::preview_market_price_commission(source_bound,"Source item","Crafter",7999,1,matched_source);
+  must(source_preview.cost_bp==1 && source_preview.remaining_treasury_bp==4
+       && source_bound.commissions.empty() && source_bound.treasury_bp==5,
+       "market commission preview is pure and applies the 1 BP minimum");
+  pkkm::apply_market_price_commission(source_bound,"Source item","Crafter",7999,1,matched_source);
+  must(source_bound.commissions.back().source_assertion.has_value()
+       && source_bound.commissions.back().cost_bp==1 && source_bound.treasury_bp==4,
+       "source-bound market commission applies the 1 BP minimum");
+  auto bad_source=matched_source; bad_source.selected_name="Other item";
+  const auto source_before=source_bound;
+  must_reject([&]{pkkm::apply_market_price_commission(source_bound,"Source item","Crafter",7999,1,bad_source);});
+  bad_source=matched_source; bad_source.listed_price_gp=8000;
+  must_reject([&]{pkkm::apply_market_price_commission(source_bound,"Source item","Crafter",7999,1,bad_source);});
+  auto malformed_hash=matched_source; malformed_hash.page_sha256="bad";
+  auto malformed_version=matched_source; malformed_version.version=2;
+  for (const auto& malformed : std::vector<pkkm::CommissionSourceAssertion>{malformed_hash, malformed_version}) {
+    must_reject([&]{pkkm::preview_market_price_commission(source_bound,"Source item","Crafter",7999,1,malformed);});
+    must_reject([&]{pkkm::apply_market_price_commission(source_bound,"Source item","Crafter",7999,1,malformed);});
+    must(source_bound.treasury_bp==source_before.treasury_bp
+         && source_bound.commissions.size()==source_before.commissions.size(),"malformed assertion rejection does not mutate kingdom");
+  }
+  must(source_bound.treasury_bp==source_before.treasury_bp
+       && source_bound.commissions.size()==source_before.commissions.size(),"source assertion mismatch is atomic");
+ pkkm::Kingdom market_commission=k;
+ market_commission.treasury_bp=20;
+ for (const auto& boundary : std::vector<std::pair<int,int>>{{1,1},{7999,1},{8000,1},{15999,1},{16000,2}}) {
+   pkkm::apply_market_price_commission(market_commission, "Market Item", "Crafter", boundary.first, 10);
+   must(market_commission.commissions.back().cost_bp==boundary.second
+        && market_commission.commissions.back().market_price_gp==boundary.first
+        && market_commission.unrest==k.unrest,
+        "market commission uses floor pricing without unrest");
+ }
+ const auto market_before=market_commission;
+ must_reject([&]{pkkm::apply_market_price_commission(market_commission,"Over limit","Crafter",8000,5);});
+ must(market_commission.treasury_bp==market_before.treasury_bp
+      && market_commission.commissions.size()==market_before.commissions.size(), "market commission failure rolls back");
+ const std::string market_path="pkkm_test_market_commissions.json";
+ pkkm::save(market_commission,market_path);
+ auto market_json=nlohmann::json::parse(contents(market_path));
+ must(market_json["commissions"][0]["market_price_gp"]==1
+      && market_json["commissions"][0]["cost_bp"]==1, "market commission audit persists price and minimum charge");
+ market_json["commissions"][0]["cost_bp"]=3;
+ market_json["commissions"][0].erase("market_price_gp");
+ put(market_path,market_json.dump());
+ const auto legacy_market=pkkm::load(market_path);
+ must(!legacy_market.commissions[0].market_price_gp.has_value()
+      && legacy_market.commissions[0].cost_bp==3, "legacy commission without market price remains loadable");
+ std::remove(market_path.c_str());
  pkkm::Kingdom unavailable_crafter_k=k;
  must_reject([&]{ pkkm::apply_commission(unavailable_crafter_k, "Unavailable", "Dara", 1, 0); });
  pkkm::Kingdom city_info_profile_k=k;
@@ -1262,7 +1472,7 @@ int main(int argc, char** argv) {
  const std::string map_v7_saved_path="pkkm_map_v7_roundtrip_test.json";
  pkkm::save(labeled_map,map_v7_saved_path);
  const auto labeled_json=nlohmann::json::parse(contents(map_v7_saved_path));
- must(labeled_map.schema_version==10 && labeled_map.turn_progress.empty() && labeled_map.calendar_notes.empty()
+ must(labeled_map.schema_version==11 && labeled_map.turn_progress.empty() && labeled_map.calendar_notes.empty()
       && labeled_json["settlements"][0]["map"]["labels"].size()==3
       && labeled_json["settlements"][0]["map"]["labels"][0]["text"]=="Hill"
       && labeled_json["settlements"][0]["map"]["labels"][1]["row"]==1
@@ -1273,7 +1483,7 @@ int main(int argc, char** argv) {
  legacy_v8.erase("calendar_notes");
  put(path,legacy_v8.dump(2));
  const auto migrated_v8=pkkm::load(path);
- must(migrated_v8.schema_version==10 && migrated_v8.turn_progress.size()==2
+ must(migrated_v8.schema_version==11 && migrated_v8.turn_progress.size()==2
       && migrated_v8.calendar_notes.empty(),
       "schema 8 migrates turn checklist history and defaults calendar notes to empty");
  must(migrated_v8.greenbelt_map.hexes.empty() && migrated_v8.greenbelt_map.asset_path.empty(),
@@ -1367,9 +1577,32 @@ int main(int argc, char** argv) {
       && matches_label(multi_district_map.labels[12],"Water",14,1,6,1)
       && matches_label(multi_district_map.labels[13],"Water",14,8,6,1),
       "Multi-District Map preset preserves all 14 merged annotations without mechanics");
- must(pkkm::map_occupied_district_count(city_layout_map)==0
+ must(pkkm::map_occupied_district_count(city_layout_map)==1
       && pkkm::map_occupied_district_count(capital_map)==1,
-      "a populated single-district template contributes one occupied district");
+      "recognized single-district templates count even before placements");
+ auto occupied_single_layout = city_layout_map;
+ occupied_single_layout.placements.push_back({"Hall", 0, 0, 1, 1});
+ must(pkkm::map_occupied_district_count(occupied_single_layout)==1,
+      "an occupied single-district map remains one effective district");
+ pkkm::SettlementMap empty_single_map = city_layout_map;
+ pkkm::Settlement empty_single_settlement;
+ empty_single_settlement.name = "Empty Single";
+ empty_single_settlement.map = empty_single_map;
+ must(pkkm::effective_settlement_district_count(empty_single_settlement) == 1
+      && pkkm::aggregate_settlements({empty_single_settlement}).districts == 1,
+      "empty recognized single map contributes one effective district without changing manual storage");
+ pkkm::KingdomRuleInputs map_dc_rules; map_dc_rules.kingdom_size = 10;
+ must(pkkm::calculate_kingdom_summary(0, map_dc_rules, {empty_single_settlement}).control_dc == 31,
+      "kingdom control DC includes the empty recognized single-map district");
+ pkkm::Settlement multi_zero_settlement;
+ multi_zero_settlement.name = "Mapped Four";
+ multi_zero_settlement.map = multi_district_map;
+ must(pkkm::effective_settlement_district_count(multi_zero_settlement) == 4,
+      "recognized 2x2 map contributes all four districts even when empty");
+ auto manual_override_settlement = empty_single_settlement;
+ manual_override_settlement.districts = 3;
+ must(pkkm::effective_settlement_district_count(manual_override_settlement) == 3,
+      "persisted manual district count remains the maximum when above map count");
  pkkm::SettlementMap custom_six_by_six{6, 6, {{"Custom Hall", 0, 0, 1, 1}}};
  auto occupied_city_layout = city_layout_map;
  occupied_city_layout.placements.push_back({"Hall", 0, 0, 1, 1});
@@ -1378,7 +1611,8 @@ int main(int argc, char** argv) {
       "only an explicit PDF city-layout template contributes its occupied district");
  auto multi_district_occupancy = multi_district_map;
  multi_district_occupancy.placements = {{"Hall", 1, 1, 1, 1}, {"Shop", 8, 8, 1, 1}};
- must(pkkm::map_occupied_district_count(multi_district_occupancy)==2,
+  must(pkkm::map_occupied_district_count(multi_district_map)==4
+       && pkkm::map_occupied_district_count(multi_district_occupancy)==4,
       "multi-district maps count each occupied six-by-six district once");
  auto template_border_placement = k;
  template_border_placement.settlements[0].map = multi_district_map;
@@ -1396,13 +1630,13 @@ int main(int argc, char** argv) {
  pkkm::save(template_roundtrip,template_map_path);
  const auto loaded_template_map=pkkm::load(template_map_path);
  must(loaded_template_map.settlements[0].map.template_id=="workbook.multi_district"
-      && pkkm::map_occupied_district_count(loaded_template_map.settlements[0].map)==2,
+      && pkkm::map_occupied_district_count(loaded_template_map.settlements[0].map)==4,
       "workbook map template identity roundtrips before deriving district totals");
  std::remove(template_map_path.c_str());
  pkkm::Settlement map_sized_settlement;
  map_sized_settlement.name = "Mapped Town";
  map_sized_settlement.map = multi_district_occupancy;
- must(pkkm::aggregate_settlements({map_sized_settlement}).districts == 2,
+ must(pkkm::aggregate_settlements({map_sized_settlement}).districts == 4,
       "occupied map districts raise settlement district totals automatically");
  must(r.rule_inputs.alignment=="CE" && r.rule_inputs.economy.events==1
       && r.rule_inputs.leadership.spymaster.bonus==4 && r.rule_inputs.kingdom_size==24,
@@ -1456,22 +1690,48 @@ int main(int argc, char** argv) {
  custom_building_kingdom.settlements[0].building_inventory.clear();
  custom_building_kingdom.settlements[0].building_inventory.push_back({
      "Custom Foundry", 2, "A forge built to the gamemaster's specification.", 4, true,
-     {{"Economy", 2}, {"Consumption", -1}}});
+     {{"Economy", 2}, {"Consumption", -1}, {"Loyalty", 1},
+      {"Stability", -2}, {"Defense", 3}}});
  const auto custom_building_totals = pkkm::calculate_settlement_building_totals(
      custom_building_kingdom.settlements[0], catalog);
  must(custom_building_totals.lots == 2 && custom_building_totals.economy == 4
-      && custom_building_totals.consumption == -2,
+      && custom_building_totals.consumption == -2 && custom_building_totals.loyalty == 2
+      && custom_building_totals.stability == -4 && custom_building_totals.defense == 6,
       "custom settlement buildings contribute their automatic structured effects");
  custom_building_kingdom.settlements[0].apply_catalog_stat_effects = false;
+ const auto custom_no_catalog_aggregate = pkkm::aggregate_settlements(
+     custom_building_kingdom.settlements);
+ must(custom_no_catalog_aggregate.economy == custom_building_kingdom.settlements[0].economy + 4
+      && custom_no_catalog_aggregate.loyalty == custom_building_kingdom.settlements[0].loyalty + 2
+      && custom_no_catalog_aggregate.stability == custom_building_kingdom.settlements[0].stability - 4
+      && custom_no_catalog_aggregate.defense == custom_building_kingdom.settlements[0].defense + 6,
+      "custom building effects contribute to settlement totals without a catalog");
  const auto custom_aggregate = pkkm::aggregate_settlements(custom_building_kingdom.settlements, catalog);
- must(custom_aggregate.economy == custom_building_kingdom.settlements[0].economy + 4,
+ must(custom_aggregate.economy == custom_building_kingdom.settlements[0].economy + 4
+      && custom_aggregate.loyalty == custom_building_kingdom.settlements[0].loyalty + 2
+      && custom_aggregate.stability == custom_building_kingdom.settlements[0].stability - 4,
       "custom building effects remain automatic when catalog effects are opt-in and disabled");
+ must(custom_aggregate.defense == custom_building_kingdom.settlements[0].defense + 6,
+      "custom Defense effects contribute to settlement totals while catalog effects are disabled");
+ pkkm::GreenbeltMap misleading_labels;
+ misleading_labels.hexes = {
+     {0,0,"plains",true,1,"",{"Jasmine Garden"}},
+     {1,0,"plains",true,1,"",{}}, {2,0,"plains",true,1,"",{}},
+     {3,0,"plains",true,1,"",{}}, {4,0,"plains",true,1,"",{}},
+     {5,0,"nonresource",true,1,"",{}}};
+ misleading_labels.special_terrain = {{1,0,"Offroad","", ""},
+     {2,0,"Riverfront","", ""}, {3,0,"Highwayman","", ""},
+     {4,0,"Crossroads","", ""}};
+ const auto misleading_label_summary = pkkm::calculate_kingdom_summary(
+     0, k.rule_inputs, {}, nullptr, &misleading_labels);
+ must(misleading_label_summary.economy_terrain == 0,
+      "partial Mine, Resource, Road, River, and Highway labels do not trigger Greenbelt bonuses");
  const std::string custom_building_path="pkkm_test_custom_building.json";
  pkkm::save(custom_building_kingdom, custom_building_path);
  const auto custom_building_roundtrip = pkkm::load(custom_building_path);
  must(custom_building_roundtrip.settlements[0].building_inventory.back().custom
       && custom_building_roundtrip.settlements[0].building_inventory.back().bp_cost == 4
-      && custom_building_roundtrip.settlements[0].building_inventory.back().stat_effects.size() == 2,
+      && custom_building_roundtrip.settlements[0].building_inventory.back().stat_effects.size() == 5,
       "custom settlement building fields roundtrip through JSON persistence");
  std::remove(custom_building_path.c_str());
  int improvement_count=0;
@@ -1525,6 +1785,675 @@ int main(int argc, char** argv) {
  upkeep_catalog.record_count=1;
  upkeep_catalog.records.push_back({"rings", "minor", "lesser", "Lesser Minor Rings",
      1, 100, "Ring of counterspells", 4000, "https://www.d20pfsrd.com/magic-items/rings"});
+ pkkm::Kingdom batch_city;
+ batch_city.auto_generate_city_magic_items=true;
+ auto batch_a=tiered_magic; batch_a.id="batch.a";
+ auto batch_b=tiered_magic; batch_b.id="batch.b";
+ batch_city.settlements={batch_a,batch_b};
+ pkkm::GreenbeltHex batch_hex_a; batch_hex_a.claimed=true; batch_hex_a.claim_turn=1; batch_hex_a.settlement_id="batch.a";
+ pkkm::GreenbeltHex batch_hex_b; batch_hex_b.q=1; batch_hex_b.claimed=true; batch_hex_b.claim_turn=1; batch_hex_b.settlement_id="batch.b";
+ batch_city.greenbelt_map.hexes={batch_hex_a,batch_hex_b};
+ pkkm::set_turn_checklist_step(batch_city,1,"upkeep.stability",true);
+ pkkm::set_turn_checklist_step(batch_city,1,"upkeep.consumption",true);
+ pkkm::Kingdom batch_initial=batch_city;
+ {
+  auto blocked=batch_initial; blocked.greenbelt_map.hexes[0].settlement_id.clear();
+  auto direct=blocked; direct.turn=2;
+  must_reject([&]{ pkkm::validate_city_stock_option_change(blocked,direct); });
+  auto direct_disabled=blocked; direct_disabled.auto_generate_city_magic_items=false; direct_disabled.turn=2;
+  must_reject([&]{ pkkm::validate_city_stock_option_change(blocked,direct_disabled); });
+  auto off=blocked; off.auto_generate_city_magic_items=false;
+  auto off_direct=off; off_direct.turn=2;
+  pkkm::validate_city_stock_option_change(off,off_direct);
+  auto enabling=off_direct; enabling.auto_generate_city_magic_items=true;
+  must_reject([&]{ pkkm::validate_city_stock_option_change(off,enabling); });
+  auto past_step=blocked; pkkm::set_turn_checklist_step(past_step,1,"upkeep.magic_items",true);
+  auto rewound=past_step; pkkm::set_turn_checklist_step(rewound,1,"upkeep.consumption",false);
+  must_reject([&]{ pkkm::validate_city_stock_option_change(past_step,rewound); });
+  auto candidate=blocked; candidate.auto_generate_city_magic_items=false;
+  must_reject([&]{ pkkm::validate_city_stock_option_change(blocked,candidate); });
+  try { pkkm::validate_city_stock_option_change(blocked,candidate); must(false, "blocked disable must throw"); }
+  catch (const std::invalid_argument& e) { must(std::string(e.what()).find("Cannot disable automatic city stock") != std::string::npos, "blocker error explains rejected disable"); }
+  const std::string before="pkkm_disable_before.json", after="pkkm_disable_after.json";
+  pkkm::save(blocked,before); auto trial=blocked;
+  try { auto staged=trial; staged.auto_generate_city_magic_items=false; staged.treasury_bp += 1; pkkm::validate_city_stock_option_change(trial,staged); trial=std::move(staged); } catch (const std::invalid_argument&) {}
+  pkkm::save(trial,after); must(contents(before)==contents(after), "failed candidate transition is atomic");
+  std::remove(before.c_str()); std::remove(after.c_str());
+  must(blocked.auto_generate_city_magic_items && !candidate.auto_generate_city_magic_items, "rejection leaves both states unchanged");
+  auto early=blocked; pkkm::set_turn_checklist_step(early,1,"upkeep.consumption",false);
+  auto early_candidate=early; early_candidate.auto_generate_city_magic_items=false;
+  pkkm::validate_city_stock_option_change(early,early_candidate);
+  auto inconsistent=early; pkkm::set_turn_checklist_step(inconsistent,1,"upkeep.magic_items",true);
+  auto inconsistent_candidate=inconsistent; inconsistent_candidate.auto_generate_city_magic_items=false;
+  must_reject([&]{ pkkm::validate_city_stock_option_change(inconsistent,inconsistent_candidate); });
+  auto later=blocked; pkkm::set_turn_checklist_step(later,1,"upkeep.magic_items",true);
+  auto later_candidate=later; later_candidate.auto_generate_city_magic_items=false;
+  must_reject([&]{ pkkm::validate_city_stock_option_change(later,later_candidate); });
+  auto resolved=batch_city; for (auto& city : resolved.settlements) city.magic_item_upkeep_turn=1;
+  auto resolved_candidate=resolved; resolved_candidate.auto_generate_city_magic_items=false;
+  pkkm::validate_city_stock_option_change(resolved,resolved_candidate);
+  auto resolved_rewind=resolved; pkkm::set_turn_checklist_step(resolved_rewind,1,"upkeep.consumption",false);
+  pkkm::validate_city_stock_option_change(resolved,resolved_rewind);
+ }
+ {
+  auto q=pkkm::query_city_magic_item_upkeep(batch_initial);
+  must(q.enabled && !q.skipped_for_no_hexes && q.cities.size()==2
+       && q.cities[0].classification==pkkm::CityUpkeepClassification::Ready
+       && q.cities[0].blocks_progress, "linked unprocessed cities require generation");
+ }
+ auto disabled=batch_initial; disabled.auto_generate_city_magic_items=false;
+ const std::string disabled_before="pkkm_test_disabled_before.json", disabled_after="pkkm_test_disabled_after.json";
+ pkkm::save(disabled,disabled_before);
+ const auto disabled_result=pkkm::generate_kingdom_magic_items_upkeep(disabled,catalog,upkeep_catalog,42);
+ pkkm::save(disabled,disabled_after);
+ must(!disabled_result.enabled && disabled_result.cities.empty()
+      && contents(disabled_before)==contents(disabled_after), "disabled batch is fully inert");
+ std::remove(disabled_before.c_str()); std::remove(disabled_after.c_str());
+ auto wrong_step=batch_initial;
+ pkkm::set_turn_checklist_step(wrong_step,1,"upkeep.magic_items",true);
+ must_reject([&]{ pkkm::generate_kingdom_magic_items_upkeep(wrong_step,catalog,upkeep_catalog,42); });
+ auto failure=batch_initial;
+ failure.settlements[1].building_inventory[0].name="unknown-building-for-batch";
+ must_reject([&]{ pkkm::generate_kingdom_magic_items_upkeep(failure,catalog,upkeep_catalog,42); });
+ must(failure.settlements[0].magic_item_upkeep_turn==0 && failure.settlements[0].random_magic_item_stock.empty(),
+      "later city failure rolls back earlier city");
+ // The malformed row passes batch preflight but fails validation only if selected
+ // during the later city's generation. Find a deterministic distinguishing stream.
+ {
+     std::uint64_t seed=0;
+     pkkm::SettlementRandomMagicItemCandidate selected;
+     bool found=false;
+     for (; seed<10000 && !found; ++seed) {
+         const auto first=pkkm::preview_settlement_random_magic_items(tiered_preview,seed);
+         const auto second=pkkm::preview_settlement_random_magic_items(tiered_preview,seed+1);
+         for (const auto& c : second.candidates) {
+             if (c.category!="Rings") continue;
+             const bool first_matches=std::any_of(first.candidates.begin(),first.candidates.end(),
+                 [&](const auto& a) { return a.category==c.category && a.tier==c.tier && a.variant==c.variant; });
+             if (!first_matches) { selected=c; found=true; break; }
+         }
+     }
+     must(found,"found distinct later-city generation stream");
+     --seed;
+     const std::string tier=selected.tier==pkkm::RandomMagicItemTier::Minor ? "minor"
+         : selected.tier==pkkm::RandomMagicItemTier::Medium ? "medium" : "major";
+     pkkm::RandomMagicItemCatalogReference late_catalog;
+     late_catalog.source_profile="test-profile";
+     late_catalog.records.push_back({"rings",tier,selected.variant,"test rings",1,100,"",0,"source"});
+     late_catalog.record_count=1;
+     auto staged=batch_initial;
+     must(pkkm::generate_city_magic_items_upkeep(staged,"batch.a",catalog,late_catalog,seed,true,false)>0
+          && staged.settlements[0].magic_item_upkeep_turn==1,
+          "first city actually generates before later-city failure");
+     must_reject([&]{ pkkm::generate_city_magic_items_upkeep(staged,"batch.b",catalog,late_catalog,seed+1,true,false); });
+     auto rollback=batch_initial;
+     const std::string before_path="pkkm_test_batch_before.json";
+     const std::string after_path="pkkm_test_batch_after.json";
+     pkkm::save(rollback,before_path);
+     must_reject([&]{ pkkm::generate_kingdom_magic_items_upkeep(rollback,catalog,late_catalog,seed); });
+     pkkm::save(rollback,after_path);
+     must(nlohmann::json::parse(contents(before_path))==nlohmann::json::parse(contents(after_path)),
+          "generation-stage failure rolls back the entire kingdom");
+     std::remove(before_path.c_str());
+     std::remove(after_path.c_str());
+ }
+ auto batch_result=pkkm::generate_kingdom_magic_items_upkeep(batch_city,catalog,upkeep_catalog,42);
+ must(batch_result.cities.size()==2 && batch_result.cities[0].status==pkkm::CityUpkeepStatus::Processed
+      && batch_result.cities[1].status==pkkm::CityUpkeepStatus::Processed, "batch processes both cities");
+ must(batch_city.settlements[0].random_magic_item_stock[0].audit->seed
+      !=batch_city.settlements[1].random_magic_item_stock[0].audit->seed, "batch city seeds differ");
+ auto retry=pkkm::generate_kingdom_magic_items_upkeep(batch_city,catalog,upkeep_catalog,99);
+ must(retry.cities[0].status==pkkm::CityUpkeepStatus::AlreadyProcessed
+      && retry.cities[1].status==pkkm::CityUpkeepStatus::AlreadyProcessed, "batch retry skips processed cities");
+ const std::string batch_path="pkkm_test_batch_upkeep.json";
+ pkkm::save(batch_city,batch_path);
+ auto batch_saved=pkkm::load(batch_path);
+ auto saved_retry=pkkm::generate_kingdom_magic_items_upkeep(batch_saved,catalog,upkeep_catalog,99);
+ must(saved_retry.cities[0].status==pkkm::CityUpkeepStatus::AlreadyProcessed
+      && batch_saved.settlements[0].random_magic_item_stock[0].audit->seed
+      ==batch_city.settlements[0].random_magic_item_stock[0].audit->seed, "batch reload retains markers and audit");
+ std::remove(batch_path.c_str());
+ auto legacy_batch=batch_city;
+ legacy_batch.settlements[0].magic_item_upkeep_turn=0;
+ legacy_batch.settlements[0].random_magic_item_stock.resize(1);
+ auto legacy_result=pkkm::generate_kingdom_magic_items_upkeep(legacy_batch,catalog,upkeep_catalog,42);
+ {
+  auto candidate=legacy_batch; candidate.auto_generate_city_magic_items=false;
+  must_reject([&]{ pkkm::validate_city_stock_option_change(legacy_batch,candidate); });
+  auto unclaimed=legacy_batch; for (auto& hex : unclaimed.greenbelt_map.hexes) { hex.claimed=false; hex.claim_turn=0; }
+  candidate=unclaimed; candidate.auto_generate_city_magic_items=false;
+  pkkm::validate_city_stock_option_change(unclaimed,candidate);
+ }
+ must(legacy_result.cities[0].status==pkkm::CityUpkeepStatus::LegacyAmbiguous
+      && legacy_batch.settlements[0].random_magic_item_stock.size()==1, "legacy ambiguity skips entire city");
+ {
+  auto recurrent=batch_initial;
+  recurrent.greenbelt_map.hexes[0].settlement_id.clear();
+  recurrent.settlements[0].magic_item_upkeep_acknowledgements.push_back({"batch.a",1,"unlinked","old review"});
+  recurrent.greenbelt_map.hexes[0].settlement_id="batch.a";
+  recurrent.greenbelt_map.hexes[0].settlement_id.clear();
+  must(pkkm::query_city_magic_item_upkeep(recurrent).cities[0].blocks_progress,
+       "old unlinked review cannot cover an untracked recurrence");
+ }
+ {
+  auto current=batch_initial;
+  current.greenbelt_map.hexes[0].settlement_id.clear();
+  current.settlements[1].magic_item_upkeep_turn=1;
+  must_reject([&]{ pkkm::advance_turn(current); });
+  pkkm::advance_turn(current, {{"batch.a",1,"unlinked","reviewed"}});
+  must(current.turn==2 && current.settlements[0].magic_item_upkeep_acknowledgements.size()==1,
+       "explicit current review advances atomically");
+  const std::string review_path="pkkm_test_atomic_review.json";
+  pkkm::save(current,review_path);
+  const auto json=nlohmann::json::parse(contents(review_path));
+  must(json.at("settlements").at(0).at("magic_item_upkeep_acknowledgements").at(0).at("reason")=="reviewed",
+       "explicit review is stored in JSON");
+  auto loaded=pkkm::load(review_path);
+  std::remove(review_path.c_str());
+  must(loaded.settlements[0].magic_item_upkeep_acknowledgements[0].status=="unlinked", "review survives JSON reload");
+  loaded.turn=1;
+  loaded.greenbelt_map.hexes[0].settlement_id="batch.a";
+  loaded.greenbelt_map.hexes[0].settlement_id.clear();
+  must_reject([&]{ pkkm::advance_turn(loaded); });
+  must(loaded.turn==1, "same-turn recurrence is not authorized by history");
+  pkkm::advance_turn(loaded, {{"batch.a",1,"unlinked","reviewed again"}});
+  must(loaded.turn==2 && loaded.settlements[0].magic_item_upkeep_acknowledgements.size()==2,
+       "a new explicit action can review a same-turn recurrence");
+  auto failed=batch_initial;
+  failed.greenbelt_map.hexes[0].settlement_id.clear();
+  failed.greenbelt_map.hexes[1].settlement_id.clear();
+  const std::string before="pkkm_test_review_before.json", after="pkkm_test_review_after.json";
+  pkkm::save(failed,before);
+  must_reject([&]{ pkkm::advance_turn(failed, {{"batch.a",1,"unlinked","reviewed"}}); });
+  pkkm::save(failed,after);
+  must(contents(before)==contents(after), "partial acknowledgement failure rolls back everything");
+  std::remove(before.c_str()); std::remove(after.c_str());
+  must_reject([&]{ pkkm::advance_turn(failed, {{"batch.a",1,"unlinked"," "},{"batch.b",1,"unlinked","reviewed"}}); });
+  pkkm::TurnResolutionRequest request; request.stability_success=true;
+  must_reject([&]{ pkkm::apply_turn_resolution(failed,request); });
+  pkkm::apply_turn_resolution(failed,request, {{"batch.a",1,"unlinked","reviewed"},{"batch.b",1,"unlinked","reviewed"}});
+  must(failed.turn==2 && failed.settlements[0].magic_item_upkeep_acknowledgements.size()==1,
+       "turn resolution consumes current reviews atomically");
+ }
+ auto no_hex=batch_initial; no_hex.greenbelt_map.hexes.clear();
+ {
+  pkkm::TurnResolutionRequest request; request.stability_success=true;
+  const std::string before="pkkm_atomic_matrix_before.json", after="pkkm_atomic_matrix_after.json";
+  const auto snapshot=[&](const pkkm::Kingdom& k, const std::string& path) { pkkm::save(k,path); return contents(path); };
+  const auto invoke=[&](pkkm::Kingdom& k, bool resolution, const std::vector<pkkm::CityUpkeepAcknowledgement>& a) {
+   if (resolution) pkkm::apply_turn_resolution(k,request,a); else pkkm::advance_turn(k,a);
+  };
+  for (bool resolution : {false,true}) {
+   auto blocked=batch_initial; blocked.greenbelt_map.hexes[0].settlement_id.clear();
+   blocked.settlements[1].magic_item_upkeep_turn=1;
+   const std::vector<pkkm::CityUpkeepAcknowledgement> valid={{"batch.a",1,"unlinked","reviewed"}};
+   const std::vector<std::vector<pkkm::CityUpkeepAcknowledgement>> invalid={
+    {{"batch.b",1,"unlinked","reviewed"}}, {{"batch.a",1,"legacy_ambiguous","reviewed"}},
+    {{"batch.a",2,"unlinked","reviewed"}},
+    {{"batch.a",1,"unlinked","reviewed"},{"batch.a",1,"unlinked","again"}},
+    {{"batch.a",1,"unlinked","reviewed"},{"batch.b",1,"unlinked","extra"}},
+    {{"batch.a",1,"unlinked","   "}}, {}};
+   for (const auto& a : invalid) {
+    auto trial=blocked; const auto original=snapshot(trial,before);
+    must_reject([&]{ invoke(trial,resolution,a); });
+    must(snapshot(trial,after)==original,"invalid review leaves full kingdom unchanged");
+   }
+   auto legacy=legacy_batch; legacy.settlements[1].magic_item_upkeep_turn=1;
+   must(pkkm::query_city_magic_item_upkeep(legacy).cities[0].classification==pkkm::CityUpkeepClassification::LegacyAmbiguous,
+        "current legacy stock is explicitly ambiguous");
+   invoke(legacy,resolution,{{"batch.a",1,"legacy_ambiguous","reviewed now"}});
+   must(legacy.turn==2 && legacy.settlements[0].magic_item_upkeep_acknowledgements.back().reason=="reviewed now",
+        "current legacy ambiguity accepts explicit atomic review");
+   for (bool disabled_path : {false,true}) {
+    auto skipped=batch_initial;
+    if (disabled_path) skipped.auto_generate_city_magic_items=false;
+    else for (auto& hex : skipped.greenbelt_map.hexes) { hex.claimed=false; hex.claim_turn=0; }
+    const auto original=snapshot(skipped,before);
+    must_reject([&]{ invoke(skipped,resolution,valid); });
+    must(snapshot(skipped,after)==original,"extra review in skipped path is rejected atomically");
+    auto expected=skipped;
+    if (resolution && disabled_path) pkkm::apply_turn_resolution(expected,request);
+    else ++expected.turn;
+    invoke(skipped,resolution,{});
+    must(snapshot(skipped,after)==snapshot(expected,before),"skip path advances without city mutation");
+   }
+  }
+  std::remove(before.c_str()); std::remove(after.c_str());
+ }
+ const std::string no_hex_before="pkkm_test_no_hex_before.json", no_hex_after="pkkm_test_no_hex_after.json";
+ pkkm::save(no_hex,no_hex_before);
+ auto no_hex_result=pkkm::generate_kingdom_magic_items_upkeep(no_hex,catalog,upkeep_catalog,42);
+ pkkm::save(no_hex,no_hex_after);
+ must(no_hex_result.enabled && no_hex_result.cities.empty()
+      && contents(no_hex_before)==contents(no_hex_after), "no claimed hex skips batch without any state mutation");
+ std::remove(no_hex_before.c_str()); std::remove(no_hex_after.c_str());
+ {
+  auto unclaimed=batch_initial;
+  for (auto& hex : unclaimed.greenbelt_map.hexes) { hex.claimed=false; hex.claim_turn=0; }
+  pkkm::save(unclaimed,no_hex_before);
+  const auto result=pkkm::generate_kingdom_magic_items_upkeep(unclaimed,catalog,upkeep_catalog,42);
+  pkkm::save(unclaimed,no_hex_after);
+  must(result.enabled && result.cities.empty() && contents(no_hex_before)==contents(no_hex_after),
+       "unclaimed hex records do not prevent skipped batch");
+  std::remove(no_hex_before.c_str()); std::remove(no_hex_after.c_str());
+ }
+ const std::string ack_path="pkkm_test_city_upkeep_ack.json", ack_after="pkkm_test_city_upkeep_ack_after.json";
+ auto no_hex_query=pkkm::query_city_magic_item_upkeep(no_hex);
+ must(no_hex_query.skipped_for_no_hexes && no_hex_query.cities.empty(), "no hex skips upkeep");
+ pkkm::save(no_hex,ack_path);
+ must_reject([&]{ pkkm::acknowledge_city_magic_item_upkeep(no_hex,"batch.a",1,pkkm::CityUpkeepStatus::Unlinked,"reviewed"); });
+ pkkm::save(no_hex,ack_after);
+ must(contents(ack_path)==contents(ack_after), "rejected acknowledgement is atomic");
+ auto old=batch_initial; old.greenbelt_map.hexes[0].settlement_id.clear();
+ old.settlements[0].magic_item_upkeep_acknowledgements.push_back({"batch.a",1,"unlinked","old review"});
+ pkkm::save(old,ack_path);
+ auto ack_migrated=pkkm::load(ack_path);
+ must(ack_migrated.settlements[0].magic_item_upkeep_acknowledgements[0].reason=="old review" && !pkkm::city_magic_item_upkeep_acknowledged(ack_migrated,"batch.a",1,pkkm::CityUpkeepStatus::Unlinked) && pkkm::query_city_magic_item_upkeep(ack_migrated).cities[0].blocks_progress, "legacy review persists but is not trusted");
+ std::remove(ack_path.c_str()); std::remove(ack_after.c_str());
+ legacy_batch.settlements[0].magic_item_upkeep_acknowledgements.push_back({"batch.a",1,"legacy_ambiguous","old review"});
+ auto recurrence=legacy_batch;
+ auto stock=recurrence.settlements[0].random_magic_item_stock;
+ recurrence.settlements[0].random_magic_item_stock.clear();
+ must(pkkm::query_city_magic_item_upkeep(recurrence).cities[0].classification==pkkm::CityUpkeepClassification::Ready, "ambiguity resolved");
+ recurrence.settlements[0].random_magic_item_stock=stock;
+ must(pkkm::query_city_magic_item_upkeep(recurrence).cities[0].blocks_progress, "old review cannot cover recurrent ambiguity");
+ must_reject([&]{ pkkm::acknowledge_city_magic_item_upkeep(legacy_batch,"batch.a",1,pkkm::CityUpkeepStatus::LegacyAmbiguous,"reviewed"); });
+ {
+  using C=pkkm::CityUpkeepClassification;
+  auto mixed=legacy_batch;
+  mixed.greenbelt_map.hexes[1].settlement_id.clear();
+  auto third=batch_initial.settlements[0]; third.id="batch.c";
+  mixed.settlements.push_back(third);
+  auto hex=batch_hex_a; hex.q=2; hex.settlement_id="batch.c";
+  mixed.greenbelt_map.hexes.push_back(hex);
+  mixed.settlements[2].magic_item_upkeep_turn=1;
+  const std::string before="pkkm_test_query_before.json", after="pkkm_test_query_after.json";
+  pkkm::save(mixed,before);
+  const auto q=pkkm::query_city_magic_item_upkeep(mixed);
+  pkkm::save(mixed,after);
+  must(contents(before)==contents(after), "query does not mutate kingdom");
+  std::remove(before.c_str()); std::remove(after.c_str());
+  must(q.cities.size()==3 && q.cities[0].classification==C::LegacyAmbiguous
+       && !q.cities[0].acknowledged && q.cities[0].blocks_progress
+       && q.cities[1].classification==C::Unlinked && q.cities[1].blocks_progress
+       && q.cities[2].classification==C::AlreadyProcessed && !q.cities[2].blocks_progress,
+       "mixed cities classify acknowledged legacy, unlinked and generated marker");
+  auto& ack=mixed.settlements[0].magic_item_upkeep_acknowledgements[0];
+  ack.status="unlinked";
+  must(pkkm::query_city_magic_item_upkeep(mixed).cities[0].blocks_progress, "wrong status acknowledgement does not satisfy legacy");
+  ack.status="legacy_ambiguous"; ack.turn=2;
+  must(pkkm::query_city_magic_item_upkeep(mixed).cities[0].blocks_progress, "wrong turn acknowledgement does not satisfy legacy");
+  mixed.settlements[1].magic_item_upkeep_acknowledgements.push_back({"batch.b",1,"unlinked","reviewed"});
+  must(pkkm::query_city_magic_item_upkeep(mixed).cities[1].blocks_progress, "untracked acknowledgement cannot satisfy blocker");
+  mixed.settlements[1].magic_item_upkeep_acknowledgements[0].status="legacy_ambiguous";
+  must(pkkm::query_city_magic_item_upkeep(mixed).cities[1].blocks_progress, "wrong status acknowledgement does not satisfy unlinked");
+  mixed.settlements[1].magic_item_upkeep_acknowledgements[0].status="unlinked";
+  mixed.settlements[1].magic_item_upkeep_acknowledgements[0].turn=2;
+  must(pkkm::query_city_magic_item_upkeep(mixed).cities[1].blocks_progress, "wrong turn acknowledgement does not satisfy unlinked");
+  mixed.settlements[0].id.clear();
+  mixed.settlements[1].id="duplicate"; mixed.settlements[2].id="duplicate";
+  const auto invalid=pkkm::query_city_magic_item_upkeep(mixed);
+  must(invalid.cities.size()==3 && invalid.cities[0].settlement_index==0
+       && invalid.cities[0].classification==C::BlankId && invalid.cities[0].blocks_progress
+       && invalid.cities[1].classification==C::DuplicateId && invalid.cities[1].blocks_progress
+       && invalid.cities[2].classification==C::DuplicateId && invalid.cities[2].blocks_progress,
+       "blank and every duplicate identity remain actionable blockers");
+  for (auto& h : mixed.greenbelt_map.hexes) h.claimed=false;
+  const auto skipped=pkkm::query_city_magic_item_upkeep(mixed);
+  must(skipped.skipped_for_no_hexes && skipped.cities.empty(), "no claimed hex skips upkeep");
+  mixed.auto_generate_city_magic_items=false;
+  must(!pkkm::query_city_magic_item_upkeep(mixed).enabled, "disabled query is inert");
+ }
+ auto pending=batch_initial;
+ pending.settlements[0].random_magic_item_stock.push_back(batch_city.settlements[0].random_magic_item_stock[0]);
+ pending.settlements[0].random_magic_item_stock[0].generated_turn=1;
+ pending.settlements[0].random_magic_item_stock[0].last_changed_turn=1;
+ auto pending_result=pkkm::generate_kingdom_magic_items_upkeep(pending,catalog,upkeep_catalog,42);
+ must(pending_result.cities[0].status==pkkm::CityUpkeepStatus::LegacyAmbiguous
+      && pending.settlements[0].random_magic_item_stock[0].state==batch_city.settlements[0].random_magic_item_stock[0].state,
+      "pending current-turn stock preserved");
+ pkkm::Kingdom city_generation;
+ city_generation.settlements.push_back(tiered_magic);
+ city_generation.settlements[0].id="city.one";
+ pkkm::set_turn_checklist_step(city_generation,1,"upkeep.stability",true);
+ pkkm::set_turn_checklist_step(city_generation,1,"upkeep.consumption",true);
+ must_reject([&]{ pkkm::generate_city_magic_items_upkeep(city_generation,"city.one",catalog,upkeep_catalog,42,true,false); });
+ city_generation.auto_generate_city_magic_items=true;
+ must_reject([&]{ pkkm::generate_city_magic_items_upkeep(city_generation,"city.one",catalog,upkeep_catalog,42,true,false); });
+ must(pkkm::generate_city_magic_items_upkeep(city_generation,"city.one",catalog,upkeep_catalog,42,true,true)==8,
+      "explicit no-hex override generates city slots");
+ must(city_generation.settlements[0].magic_item_upkeep_turn==1, "city turn marker recorded");
+ for (std::size_t i=0; i<random_preview.candidates.size(); ++i) {
+     const auto& stock=city_generation.settlements[0].random_magic_item_stock[i];
+     const auto& c=random_preview.candidates[i];
+     must(stock.audit && stock.audit->seed==42 && stock.audit->category_roll==c.category_roll
+         && stock.audit->category==c.category && stock.audit->variant==c.variant
+         && stock.audit->item_roll>=1 && stock.audit->item_roll<=100
+         && stock.audit->source_profile==upkeep_catalog.source_profile
+         && !stock.audit->algorithm.empty(), "generated stock records actual audit facts");
+ }
+ city_generation.settlements[0].random_magic_item_stock[0].state="empty";
+ must(pkkm::generate_city_magic_items_upkeep(city_generation,"city.one",catalog,upkeep_catalog,99,true,true)==0
+      && city_generation.settlements[0].random_magic_item_stock[0].state=="empty", "same-turn retry never refills");
+ const std::string city_generation_path="pkkm_test_city_generation.json";
+ pkkm::save(city_generation,city_generation_path);
+ auto city_generation_loaded=pkkm::load(city_generation_path);
+ for (std::size_t i=0; i<city_generation.settlements[0].random_magic_item_stock.size(); ++i) {
+     const auto& a=*city_generation.settlements[0].random_magic_item_stock[i].audit;
+     const auto& loaded=city_generation_loaded.settlements[0].random_magic_item_stock[i].audit;
+     must(loaded && loaded->seed==a.seed && loaded->category_roll==a.category_roll
+         && loaded->category==a.category && loaded->variant==a.variant
+         && loaded->item_roll==a.item_roll && loaded->source_profile==a.source_profile
+         && loaded->algorithm==a.algorithm, "audit survives JSON roundtrip");
+ }
+ must(city_generation_loaded.settlements[0].magic_item_upkeep_turn==1 && city_generation_loaded.auto_generate_city_magic_items,
+      "city marker and opt-in survive reload");
+ must(pkkm::generate_city_magic_items_upkeep(city_generation_loaded,"city.one",catalog,upkeep_catalog,3,true,true)==0,
+      "reload retry never refills");
+ auto audit_json=nlohmann::json::parse(contents(city_generation_path));
+ must(audit_json.at("schema_version") == 11, "current saves use schema 11 to protect nested audit data from older writers");
+ // A schema-10 document must migrate without changing any other serialized data.
+ auto legacy_schema10 = audit_json;
+ legacy_schema10["schema_version"] = 10;
+ put(city_generation_path, legacy_schema10.dump());
+ const auto schema10_loaded = pkkm::load(city_generation_path);
+ auto migrated_schema10 = nlohmann::json::parse(pkkm::serialize_kingdom(schema10_loaded));
+ must(migrated_schema10 == audit_json, "schema 10 migration preserves the complete serialized document");
+ put(city_generation_path, audit_json.dump());
+ auto& stored=audit_json["settlements"][0]["random_magic_item_stock"];
+ must(stored[0]["audit"].contains("seed") && !stored[0]["audit"].contains("nested_rolls"),
+     "saved audit contains seed and does not invent nested rolls");
+ auto nested_document = audit_json;
+ auto& nested_city = nested_document["settlements"][0];
+ const nlohmann::json nested = {{"spell_level", 1}, {"roll", 4}, {"outcome", "Bouncing spell"},
+     {"capture", {{"profile", "d20pfsrd-magic-item-tables-v1"}, {"verification_status", "capture-unverified"},
+         {"source_code", "PRG:UE"}, {"source_url", "https://www.d20pfsrd.com/magic-items/rods/"}}}};
+ nested_city["random_magic_item_stock"][0]["audit"]["metamagic_rod"] = nested;
+ nested_city["random_magic_item_history"].push_back(nested_city["random_magic_item_stock"][0]);
+ put(city_generation_path, nested_document.dump());
+ const auto nested_loaded = pkkm::load(city_generation_path);
+ must(nlohmann::json::parse(pkkm::serialize_kingdom(nested_loaded)) == nested_document,
+     "nested metamagic audit survives full stock and history roundtrip");
+ auto invalid_nested = nested_document;
+ invalid_nested["schema_version"] = 10;
+ put(city_generation_path, invalid_nested.dump());
+ must_reject([&]{ (void)pkkm::load(city_generation_path); });
+ for (int invalid_roll : {0, 101}) {
+     invalid_nested = nested_document;
+     invalid_nested["settlements"][0]["random_magic_item_stock"][0]["audit"]["metamagic_rod"]["roll"] = invalid_roll;
+     put(city_generation_path, invalid_nested.dump());
+     must_reject([&]{ (void)pkkm::load(city_generation_path); });
+ }
+ invalid_nested = nested_document;
+ invalid_nested["settlements"][0]["random_magic_item_stock"][0]["audit"]["metamagic_rod"].erase("capture");
+ put(city_generation_path, invalid_nested.dump());
+ must_reject([&]{ (void)pkkm::load(city_generation_path); });
+ auto bad_audit=audit_json;
+ bad_audit["settlements"][0]["random_magic_item_stock"][0]["audit"]["item_roll"]=101;
+ put(city_generation_path,bad_audit.dump());
+ must_reject([&]{ (void)pkkm::load(city_generation_path); });
+ bad_audit=audit_json;
+ bad_audit["settlements"][0]["random_magic_item_stock"][0]["audit"]["seed"]=-1;
+ put(city_generation_path,bad_audit.dump());
+ must_reject([&]{ (void)pkkm::load(city_generation_path); });
+ for (auto& entry : stored) entry.erase("audit");
+ put(city_generation_path,audit_json.dump());
+ auto old_stock=pkkm::load(city_generation_path);
+ must(!old_stock.settlements[0].random_magic_item_stock[0].audit,
+     "legacy stock retains unavailable audit data as absent");
+ pkkm::save(old_stock,city_generation_path);
+ must(!nlohmann::json::parse(contents(city_generation_path))["settlements"][0]["random_magic_item_stock"][0].contains("audit"),
+     "legacy audit remains absent after saving");
+ std::remove(city_generation_path.c_str());
+ auto second_city=tiered_magic; second_city.id="city.two";
+ city_generation.settlements.push_back(second_city);
+ auto bad_catalog=upkeep_catalog; bad_catalog.record_count=2;
+ must_reject([&]{ pkkm::generate_city_magic_items_upkeep(city_generation,"city.two",catalog,bad_catalog,1,false,true); });
+ must(city_generation.settlements[1].random_magic_item_stock.empty()
+      && city_generation.settlements[1].magic_item_upkeep_turn==0, "failed generation is atomic");
+ must(pkkm::generate_city_magic_items_upkeep(city_generation,"city.two",catalog,upkeep_catalog,1,false,true)==8
+      && city_generation.settlements[0].random_magic_item_stock[0].state=="empty", "cities generate independently");
+ auto duplicate_city=city_generation;
+ duplicate_city.settlements[1].random_magic_item_stock.push_back(duplicate_city.settlements[1].random_magic_item_stock[0]);
+ must_reject([&]{ pkkm::validate(duplicate_city); });
+ auto legacy_city=city_generation;
+ legacy_city.settlements[1].magic_item_upkeep_turn=0;
+ legacy_city.settlements[1].random_magic_item_stock[0].state="empty";
+ legacy_city.settlements[1].random_magic_item_stock[0].last_changed_turn=1;
+ pkkm::generate_city_magic_items_upkeep(legacy_city,"city.two",catalog,upkeep_catalog,5,false,true);
+ must(legacy_city.settlements[1].random_magic_item_stock[0].state=="empty", "legacy stock emptied this turn is not refilled");
+ auto legacy_partial=city_generation;
+ legacy_partial.settlements[1].magic_item_upkeep_turn=0;
+ legacy_partial.settlements[1].random_magic_item_stock.resize(1);
+ must(pkkm::generate_city_magic_items_upkeep(legacy_partial,"city.two",catalog,upkeep_catalog,5,false,true)==0
+      && legacy_partial.settlements[1].random_magic_item_stock.size()==1,
+      "legacy current-turn stock blocks whole-city regeneration");
+ pkkm::SettlementMagicItemPreview rng_slot; rng_slot.minor_slots=1;
+ bool different_roll=false;
+ for (std::uint64_t rng_seed=0; rng_seed<1000; ++rng_seed) {
+     const auto c=pkkm::preview_settlement_random_magic_items(rng_slot,rng_seed).candidates[0];
+     if (c.category!="Rings") continue;
+     pkkm::RandomMagicItemCatalogReference rng_catalog; rng_catalog.source_profile="test-profile";
+     for (int roll=1; roll<=100; ++roll)
+         rng_catalog.records.push_back({"rings","minor",c.variant,"rings",roll,roll,std::to_string(roll),0,"source"});
+     rng_catalog.record_count=100;
+     pkkm::Settlement a,b;
+     pkkm::apply_random_magic_item_upkeep(a,rng_slot,rng_catalog,rng_seed,1);
+     pkkm::apply_random_magic_item_upkeep(b,rng_slot,rng_catalog,rng_seed,1);
+     must(a.random_magic_item_stock[0].item_name==b.random_magic_item_stock[0].item_name, "item roll reproducible");
+     must(a.random_magic_item_stock[0].audit &&
+         a.random_magic_item_stock[0].audit->item_roll==std::stoi(a.random_magic_item_stock[0].item_name),
+         "audit item roll matches selected catalog row");
+     if (std::stoi(a.random_magic_item_stock[0].item_name)!=c.category_roll) different_roll=true;
+ }
+ must(different_roll,"item rolls are not the category roll reused");
+ {
+     std::uint64_t seed=0;
+     auto candidate=pkkm::preview_settlement_random_magic_items(rng_slot,seed).candidates[0];
+     while (candidate.category!="Rings") candidate=pkkm::preview_settlement_random_magic_items(rng_slot,++seed).candidates[0];
+     pkkm::RandomMagicItemCatalogReference table; table.source_profile="test-profile";
+     for (int i=1;i<=100;++i) table.records.push_back({"rings","minor",candidate.variant,"rings",i,i,std::to_string(i),0,"source"});
+     table.record_count=100;
+     pkkm::Settlement valid;
+     pkkm::apply_random_magic_item_upkeep(valid,rng_slot,table,seed,1);
+     const int selected=valid.random_magic_item_stock[0].audit->item_roll;
+     const int other=selected==1 ? 100 : 1;
+     auto check_manual=[&](pkkm::RandomMagicItemCatalogReference broken, const char* message) {
+         broken.record_count=static_cast<int>(broken.records.size());
+         pkkm::Settlement city;
+         pkkm::apply_random_magic_item_upkeep(city,rng_slot,broken,seed,1);
+         must(city.random_magic_item_stock[0].state=="manual_resolution",message);
+     };
+     auto gap=table; gap.records.erase(gap.records.begin()+other-1);
+     check_manual(gap,"gap away from selected roll stays manual");
+     auto overlap=table; overlap.records.push_back(overlap.records[other-1]);
+     check_manual(overlap,"overlap away from selected roll stays manual");
+     auto invalid=table; invalid.records.push_back({"rings","minor",candidate.variant,"rings",101,102,"invalid",0,"source"});
+     check_manual(invalid,"out-of-range row stays manual");
+     invalid.records.back().low=50; invalid.records.back().high=49;
+     check_manual(invalid,"reversed row stays manual");
+     must(valid.random_magic_item_stock[0].state=="generated", "complete boundary-inclusive table resolves");
+ }
+ auto missing_profile=upkeep_catalog; missing_profile.source_profile.clear();
+ pkkm::Settlement profile_city;
+ must_reject([&]{ pkkm::apply_random_magic_item_upkeep(profile_city,rng_slot,missing_profile,1,1); });
+ must(profile_city.random_magic_item_stock.empty(), "missing source profile fails atomically");
+ auto unsafe_catalog=upkeep_catalog;
+ std::uint64_t unsafe_seed=0;
+ pkkm::SettlementMagicItemPreview one_slot; one_slot.minor_slots=1;
+ auto unsafe_candidate=pkkm::preview_settlement_random_magic_items(one_slot,unsafe_seed).candidates[0];
+ while (unsafe_candidate.category!="Armor and shields" && unsafe_candidate.category!="Weapons" && unsafe_candidate.category!="Wondrous items")
+     unsafe_candidate=pkkm::preview_settlement_random_magic_items(one_slot,++unsafe_seed).candidates[0];
+ const std::string unsafe_slug = unsafe_candidate.category=="Armor and shields" ? "magic-armor" :
+     unsafe_candidate.category=="Weapons" ? "magic-weapons" : "wondrous-items";
+ unsafe_catalog.records={{unsafe_slug,"minor",unsafe_candidate.variant,"one table",1,100,"unresolved category",0,"source"}};
+ pkkm::Settlement unsafe_city;
+ pkkm::apply_random_magic_item_upkeep(unsafe_city,one_slot,unsafe_catalog,unsafe_seed,1);
+ must(unsafe_city.random_magic_item_stock[0].state=="manual_resolution", "multi-stage categories stay manual even with a single table");
+ const auto pending_audit=*unsafe_city.random_magic_item_stock[0].audit;
+ must(pkkm::apply_random_magic_item_upkeep(unsafe_city,one_slot,unsafe_catalog,999,2)==0
+     && unsafe_city.random_magic_item_stock[0].state=="manual_resolution"
+     && unsafe_city.random_magic_item_stock[0].audit->seed==pending_audit.seed
+     && unsafe_city.random_magic_item_stock[0].audit->item_roll==pending_audit.item_roll,
+     "pending manual resolution retains its original audit");
+ {
+     auto pending_manual = batch_initial;
+     pending_manual.settlements[0].random_magic_item_stock = unsafe_city.random_magic_item_stock;
+     auto check_reject = [&](auto invalid, const std::string& city, const std::string& tier, int slot,
+                             const std::string& name, int price, const std::string& source) {
+         const auto before=invalid.settlements[0].random_magic_item_stock.size();
+         const auto state=invalid.settlements[0].random_magic_item_stock[0].state;
+         const auto history=invalid.settlements[0].random_magic_item_history.size();
+         must_reject([&]{ pkkm::resolve_manual_magic_item_stock(invalid,city,tier,slot,name,price,source); });
+         must(invalid.settlements[0].random_magic_item_stock.size()==before
+             && invalid.settlements[0].random_magic_item_stock[0].state==state
+             && invalid.settlements[0].random_magic_item_history.size()==history,
+             "rejected manual resolution is atomic");
+     };
+     check_reject(pending_manual,"batch.a","minor",1," ",0,"source");
+     check_reject(pending_manual,"batch.a","minor",1,"item",-1,"source");
+     check_reject(pending_manual,"batch.a","minor",1,"item",0," \t");
+     check_reject(pending_manual,"batch.a","minor",2,"item",0,"source");
+     check_reject(pending_manual,"missing","minor",1,"item",0,"source");
+     auto duplicate=pending_manual;
+     duplicate.settlements[0].random_magic_item_stock.push_back(duplicate.settlements[0].random_magic_item_stock[0]);
+     check_reject(duplicate,"batch.a","minor",1,"item",0,"source");
+     auto generated=pending_manual; generated.settlements[0].random_magic_item_stock[0].state="generated";
+     generated.settlements[0].random_magic_item_stock[0].item_name="existing";
+     check_reject(generated,"batch.a","minor",1,"item",0,"source");
+     auto empty=pending_manual; empty.settlements[0].random_magic_item_stock[0].state="empty";
+     check_reject(empty,"batch.a","minor",1,"item",0,"source");
+     auto invalid_candidate=pending_manual; invalid_candidate.turn=2;
+     invalid_candidate.settlements[0].random_magic_item_stock[0].removal_turn=1;
+     check_reject(invalid_candidate,"batch.a","minor",1,"item",0,"source");
+     auto unknown = pending_manual;
+     pkkm::resolve_manual_magic_item_stock(unknown, "batch.a", "minor", 1, "Unknown price", std::nullopt, "GM note");
+     const auto unknown_availability=pkkm::preview_random_magic_item_availability(unknown.settlements[0],1000,42);
+     must(unknown_availability.size()==1 && unknown_availability[0].status=="price_unknown"
+         && !unknown_availability[0].availability_known, "unknown price remains unresolved");
+     auto manual = pending_manual;
+     pkkm::resolve_manual_magic_item_stock(manual, "batch.a", "minor", 1,
+         "  Exact item  ", 0, "GM source");
+     const auto& resolved = manual.settlements[0].random_magic_item_stock[0];
+     for (bool history : {false, true}) {
+         for (const auto& pair : std::vector<std::pair<std::string, std::string>>{
+                  {"manual", ""}, {"manual", " \t"}, {"", "GM source"}, {"automatic", "GM source"}}) {
+             auto invalid = manual;
+             auto& city = invalid.settlements[0];
+             if (history) city.random_magic_item_history = {resolved};
+             auto& entry = history ? city.random_magic_item_history[0] : city.random_magic_item_stock[0];
+             entry.resolution_kind = pair.first;
+             entry.resolution_provenance = pair.second;
+             must_reject([&]{ pkkm::validate(invalid); });
+         }
+     }
+     pkkm::Kingdom legacy_aggregate{10, "Aggregate", 1, 0, 0, pkkm::RuleProfile::Pdf, false, pkkm::KingdomRuleInputs{}};
+     must(!legacy_aggregate.auto_generate_city_magic_items, "legacy positional aggregate keeps default generation option");
+     auto legacy_resolution = manual;
+     legacy_resolution.settlements[0].random_magic_item_stock[0].resolution_kind.clear();
+     legacy_resolution.settlements[0].random_magic_item_stock[0].resolution_provenance.clear();
+     pkkm::validate(legacy_resolution);
+     must(resolved.state=="generated" && resolved.item_name=="  Exact item  " && resolved.price_gp==0
+         && resolved.source_table==unsafe_candidate.category && resolved.resolution_kind=="manual" && resolved.resolution_provenance=="GM source" && resolved.audit->seed==pending_audit.seed
+         && manual.settlements[0].random_magic_item_history.size()==1
+         && manual.settlements[0].random_magic_item_history[0].source_table==unsafe_candidate.category,
+         "manual resolution preserves exact facts and original generation audit");
+     const std::string path="pkkm_test_manual_resolution.json";
+     pkkm::save(manual,path);
+     const auto before_repeat=contents(path);
+     must_reject([&]{ pkkm::resolve_manual_magic_item_stock(manual,"batch.a","minor",1,"different",12,"other"); });
+     pkkm::save(manual,path);
+     must(contents(path)==before_repeat, "repeat resolution leaves entire kingdom unchanged");
+     auto loaded=pkkm::load(path);
+     must(loaded.settlements[0].random_magic_item_stock[0].price_gp==0
+         && loaded.settlements[0].random_magic_item_stock[0].item_name=="  Exact item  "
+         && loaded.settlements[0].random_magic_item_history[0].audit->item_roll==pending_audit.item_roll,
+         "manual resolution and original history roundtrip");
+     pkkm::save(unknown,path);
+     auto unknown_json=nlohmann::json::parse(contents(path));
+     must(unknown_json["settlements"][0]["random_magic_item_stock"][0]["price_gp"].is_null(), "unknown price serializes null");
+     auto unknown_loaded=pkkm::load(path);
+     must(!unknown_loaded.settlements[0].random_magic_item_stock[0].price_known
+         && unknown_loaded.settlements[0].random_magic_item_stock[0].resolution_provenance=="GM note", "unknown and provenance roundtrip");
+     auto null_history = unknown_json;
+     null_history["settlements"][0]["random_magic_item_history"] = nlohmann::json::array({null_history["settlements"][0]["random_magic_item_stock"][0]});
+     put(path, null_history.dump());
+     const auto null_loaded = pkkm::load(path);
+     must(!null_loaded.settlements[0].random_magic_item_stock[0].price_known
+         && !null_loaded.settlements[0].random_magic_item_history[0].price_known,
+         "explicit null active and history prices remain unknown");
+     auto legacy_price = unknown_json;
+     auto& legacy_city = legacy_price["settlements"][0];
+     legacy_city["random_magic_item_history"] = nlohmann::json::array({legacy_city["random_magic_item_stock"][0]});
+     legacy_city["random_magic_item_stock"][0].erase("price_gp");
+     legacy_city["random_magic_item_history"][0].erase("price_gp");
+     put(path, legacy_price.dump());
+     auto migrated_price = pkkm::load(path);
+     must(migrated_price.settlements[0].random_magic_item_stock[0].price_known && migrated_price.settlements[0].random_magic_item_stock[0].price_gp == 0
+         && migrated_price.settlements[0].random_magic_item_history[0].price_known && migrated_price.settlements[0].random_magic_item_history[0].price_gp == 0,
+         "omitted legacy active and history prices migrate as known zero");
+     pkkm::save(migrated_price, path);
+     auto migrated_json = nlohmann::json::parse(contents(path));
+     must(migrated_json["settlements"][0]["random_magic_item_stock"][0]["price_gp"] == 0
+         && migrated_json["settlements"][0]["random_magic_item_history"][0]["price_gp"] == 0,
+         "migrated prices persist as explicit zero");
+     for (const auto& source : {manual, unknown}) {
+         auto removed = source;
+         removed.turn = 2;
+         const auto original = removed.settlements[0].random_magic_item_stock[0];
+         pkkm::remove_random_magic_item_stock(removed.settlements[0], "minor", 1, 2);
+         const auto check_removed = [&](const pkkm::Kingdom& value) {
+             const auto& city = value.settlements[0];
+             const auto& slot = city.random_magic_item_stock[0];
+             const auto& history = city.random_magic_item_history;
+             must(slot.state == "empty" && slot.item_name.empty() && slot.price_gp == 0
+                 && slot.price_known && slot.resolution_kind.empty() && slot.resolution_provenance.empty(),
+                 "removed manual stock clears empty-slot price and resolution metadata");
+             must(history.size() == 2 && history[0].state == "manual_resolution"
+                 && history[1].item_name == original.item_name && history[1].price_gp == original.price_gp
+                 && history[1].price_known == original.price_known && history[1].resolution_kind == original.resolution_kind
+                 && history[1].resolution_provenance == original.resolution_provenance
+                 && history[1].source_table == original.source_table && history[1].source_url == original.source_url
+                 && history[1].removal_turn == 2 && history[1].audit && original.audit
+                 && history[1].audit->seed == original.audit->seed
+                 && history[1].audit->item_roll == original.audit->item_roll,
+                 "removal preserves manual resolution and generation evidence in history");
+         };
+         check_removed(removed);
+         pkkm::save(removed, path);
+         check_removed(pkkm::load(path));
+     }
+     manual.settlements[0].random_magic_item_stock[0].state="sold";
+     manual.turn=2;
+     pkkm::apply_random_magic_item_upkeep(manual.settlements[0],one_slot,unsafe_catalog,unsafe_seed,2);
+     must(manual.settlements[0].random_magic_item_history.size()==2
+         && manual.settlements[0].random_magic_item_history[1].state=="sold", "resolved sold stock archived after pending snapshot");
+     std::remove(path.c_str());
+ }
+ {
+     pkkm::Settlement legacy; legacy.name="Legacy history";
+     legacy.random_magic_item_history.push_back({"minor",1,"generated","Earlier",100,"Old table","old source",0,0});
+     legacy.random_magic_item_stock.push_back({"minor",1,"sold","Later",200,"Other table","other source",0,0});
+     pkkm::apply_random_magic_item_upkeep(legacy,one_slot,upkeep_catalog,42,2);
+     must(legacy.random_magic_item_history.size()==2 && legacy.random_magic_item_history[1].item_name=="Later"
+         && !legacy.random_magic_item_history[1].audit, "distinct unknown-turn legacy stock is archived without invented audit");
+     pkkm::Kingdom legacy_kingdom; legacy_kingdom.turn=2; legacy_kingdom.settlements.push_back(legacy);
+     const std::string path="pkkm_test_legacy_history.json";
+     pkkm::save(legacy_kingdom,path);
+     const auto restored=pkkm::load(path);
+     must(restored.settlements[0].random_magic_item_history.size()==2
+         && restored.settlements[0].random_magic_item_history[1].item_name=="Later"
+         && !restored.settlements[0].random_magic_item_history[1].audit, "legacy history roundtrips without fabricated audit");
+     std::remove(path.c_str());
+     pkkm::Settlement audit_only; audit_only.name="Audit only";
+     auto entry=city_generation.settlements[0].random_magic_item_stock[0];
+     entry.state="empty"; entry.item_name.clear(); entry.source_table.clear(); entry.source_url.clear();
+     entry.generated_turn=0; entry.last_changed_turn=0;
+     audit_only.random_magic_item_stock.push_back(entry);
+     pkkm::apply_random_magic_item_upkeep(audit_only,one_slot,upkeep_catalog,42,2);
+     must(audit_only.random_magic_item_history.size()==1 && audit_only.random_magic_item_history[0].audit,
+         "unknown-turn audit-only stock without history remains archived");
+ }
  pkkm::Settlement upkeep_settlement=tiered_magic;
  const int populated_slots=pkkm::apply_random_magic_item_upkeep(
      upkeep_settlement, tiered_preview, upkeep_catalog, 42, 7);
@@ -1538,6 +2467,72 @@ int main(int argc, char** argv) {
      upkeep_settlement.random_magic_item_stock.end(), [](const auto& stock) {
          return stock.state=="generated";
      });
+ {
+     pkkm::Settlement history_fixture; history_fixture.name="History";
+     std::uint64_t history_seed=0;
+     auto history_candidate=pkkm::preview_settlement_random_magic_items(one_slot,history_seed).candidates[0];
+     while (history_candidate.category!="Rings")
+         history_candidate=pkkm::preview_settlement_random_magic_items(one_slot,++history_seed).candidates[0];
+     auto history_catalog=upkeep_catalog;
+     history_catalog.records[0].variant=history_candidate.variant;
+     pkkm::apply_random_magic_item_upkeep(history_fixture,one_slot,history_catalog,history_seed,7);
+     pkkm::Kingdom history_kingdom; history_kingdom.turn=9;
+     history_kingdom.settlements.push_back(history_fixture);
+     auto& history_city=history_kingdom.settlements[0];
+     const auto original=history_city.random_magic_item_stock[0];
+     for (int field=0; field<3; ++field) {
+         auto future=history_kingdom;
+         auto& stock=future.settlements[0].random_magic_item_stock[0];
+         if (field==0) { stock.generated_turn=10; stock.last_changed_turn=10; }
+         if (field==1) stock.last_changed_turn=10;
+         if (field==2) stock.removal_turn=10;
+         must_reject([&]{ pkkm::validate(future); });
+         future.settlements[0].random_magic_item_history.push_back(stock);
+         future.settlements[0].random_magic_item_stock.clear();
+         must_reject([&]{ pkkm::validate(future); });
+     }
+     must_reject([&]{ pkkm::remove_random_magic_item_stock(history_city, original.tier, original.slot_index, 6); });
+     pkkm::remove_random_magic_item_stock(history_city, original.tier, original.slot_index, 9);
+     const std::string history_path="pkkm_test_stock_history.json";
+     pkkm::save(history_kingdom,history_path);
+     auto history_json=nlohmann::json::parse(contents(history_path));
+     for (const auto* collection : {"random_magic_item_stock", "random_magic_item_history"}) {
+         for (const auto* field : {"generated_turn", "last_changed_turn", "removal_turn"}) {
+             auto future=history_json;
+             auto& item=future["settlements"][0][collection][0];
+             item[field]=10;
+             if (std::string(field)=="generated_turn") item["last_changed_turn"]=10;
+             if (std::string(field)!="removal_turn" && std::string(collection)=="random_magic_item_history") item["removal_turn"]=10;
+             put(history_path,future.dump());
+             must_reject([&]{ (void)pkkm::load(history_path); });
+         }
+     }
+     must(history_json["settlements"][0].contains("random_magic_item_history") &&
+          history_json["settlements"][0]["random_magic_item_history"].size()==1 &&
+          history_json["settlements"][0]["random_magic_item_history"][0]["item_name"]==original.item_name &&
+          history_json["settlements"][0]["random_magic_item_history"][0]["last_changed_turn"]==original.last_changed_turn &&
+          history_json["settlements"][0]["random_magic_item_history"][0]["removal_turn"]==9 &&
+          history_json["settlements"][0]["random_magic_item_history"][0]["audit"]["seed"]==original.audit->seed,
+          "removed stock retains complete historical item");
+     auto bad_history=history_json;
+     bad_history["settlements"][0]["random_magic_item_history"][0]["audit"]["category"]="Weapons";
+     put(history_path,bad_history.dump());
+     must_reject([&]{ (void)pkkm::load(history_path); });
+     bad_history=history_json;
+     bad_history["settlements"][0]["random_magic_item_history"][0]["last_changed_turn"]=6;
+     put(history_path,bad_history.dump());
+     must_reject([&]{ (void)pkkm::load(history_path); });
+     put(history_path,history_json.dump());
+     auto history_reload=pkkm::load(history_path); history_reload.turn=10;
+     must(pkkm::apply_random_magic_item_upkeep(history_reload.settlements[0],one_slot,upkeep_catalog,55,10)==1
+          && history_reload.settlements[0].random_magic_item_stock[0].generated_turn==10,
+          "removed slot refills on a later turn");
+     pkkm::save(history_reload,history_path);
+     auto refilled_json=nlohmann::json::parse(contents(history_path));
+     must(refilled_json["settlements"][0]["random_magic_item_history"]==history_json["settlements"][0]["random_magic_item_history"],
+          "refill retains removed item and audit across reload");
+     std::remove(history_path.c_str());
+ }
  if (generated_stock!=upkeep_settlement.random_magic_item_stock.end()) {
      pkkm::remove_random_magic_item_stock(upkeep_settlement,
          generated_stock->tier, generated_stock->slot_index, 9);
@@ -1610,13 +2605,38 @@ int main(int argc, char** argv) {
       && opted_in.economy==3 && opted_in.loyalty==-1 && opted_in.stability==4,
       "opted-in catalog bonuses affect totals without changing stored legacy values");
  must_reject([&] { (void)pkkm::aggregate_settlements({opted_in}); });
+ pkkm::Settlement catalog_defense_preview{"Catalog Defense",0,0,0,0,0,9,{{"Barracks",1}}};
+ catalog_defense_preview.apply_catalog_stat_effects = true;
+ const auto catalog_defense_breakdown = pkkm::calculate_settlement_building_totals(
+     catalog_defense_preview, catalog);
+ const auto catalog_defense_aggregate = pkkm::aggregate_settlements(
+     {catalog_defense_preview}, catalog);
+ must(catalog_defense_breakdown.defense == 2 && catalog_defense_aggregate.defense == 9,
+      "catalog Defense remains a preview and does not replace stored settlement Defense");
  const auto derived_size=pkkm::calculate_settlement_size(
      {"New Town",0,0,0,0,0,0,{{"Academy",2}}},catalog);
  must(derived_size.lots==4 && derived_size.districts==1 && derived_size.population==1000,
       "settlement size derives lots, minimum districts, and population from building inventory");
+ pkkm::Building custom_building;
+ custom_building.name="Custom Foundry";
+ custom_building.count=2;
+ custom_building.bp_cost=4;
+ custom_building.custom=true;
+ custom_building.stat_effects={{"Economy",2},{"Consumption",-1}};
+ pkkm::Settlement custom_settlement{"Custom Town",0,0,3,-1,4,0,{custom_building}};
+ const auto custom_size=pkkm::calculate_settlement_size(custom_settlement,catalog);
+ const auto custom_market=pkkm::calculate_settlement_market_reference(custom_settlement,catalog);
+ const auto custom_magic=pkkm::preview_settlement_magic_items(custom_settlement,catalog);
+ must(custom_size.lots==2 && custom_market.base_value==0 && custom_market.buy_limit==1000
+      && custom_market.sell_limit==5000 && custom_magic.minor_slots==0
+      && custom_magic.medium_slots==0 && custom_magic.major_slots==0,
+      "custom settlement buildings remain valid in size, market, and magic-item previews without catalog rows");
+ const auto custom_totals=pkkm::aggregate_settlements({custom_settlement},catalog);
+ must(custom_totals.economy==7 && custom_totals.loyalty==-1 && custom_totals.stability==4,
+      "custom settlement building stat effects contribute to derived settlement totals");
  const auto mapped_size=pkkm::calculate_settlement_size(map_sized_settlement,catalog);
- must(mapped_size.lots==0 && mapped_size.districts==2
-      && pkkm::aggregate_settlements({map_sized_settlement},catalog).districts==2,
+ must(mapped_size.lots==0 && mapped_size.districts==4
+       && pkkm::aggregate_settlements({map_sized_settlement},catalog).districts==4,
       "occupied map districts also raise catalog-aware settlement totals automatically");
  pkkm::KingdomRuleInputs size_rules;
  size_rules.kingdom_size=1;
@@ -1901,7 +2921,7 @@ int main(int argc, char** argv) {
  legacy_v3["settlements"][0].erase("building_inventory");
  put(path,legacy_v3.dump(2));
  const auto migrated_v3=pkkm::load(path);
- must(migrated_v3.schema_version==10 && migrated_v3.turn_progress.empty() && migrated_v3.calendar_notes.empty() && migrated_v3.settlements.size()==1
+ must(migrated_v3.schema_version==11 && migrated_v3.turn_progress.empty() && migrated_v3.calendar_notes.empty() && migrated_v3.settlements.size()==1
       && migrated_v3.settlements[0].building_inventory.empty()
       && migrated_v3.settlements[0].population==1200
       && !migrated_v3.settlements[0].apply_catalog_stat_effects,
@@ -1913,7 +2933,7 @@ int main(int argc, char** argv) {
  legacy_v4["settlements"][0].erase("map");
  put(path,legacy_v4.dump(2));
  const auto migrated_v4=pkkm::load(path);
- must(migrated_v4.schema_version==10 && migrated_v4.turn_progress.empty() && migrated_v4.calendar_notes.empty() && !migrated_v4.settlements[0].apply_catalog_stat_effects
+ must(migrated_v4.schema_version==11 && migrated_v4.turn_progress.empty() && migrated_v4.calendar_notes.empty() && !migrated_v4.settlements[0].apply_catalog_stat_effects
       && migrated_v4.settlements[0].economy==3 && migrated_v4.settlements[0].loyalty==-1
       && migrated_v4.settlements[0].building_inventory.size()==1,
       "schema 4 migration preserves saved totals and defaults catalog opt-in off");
@@ -1923,7 +2943,7 @@ int main(int argc, char** argv) {
  legacy_v5["settlements"][0].erase("map");
  put(path,legacy_v5.dump(2));
  const auto migrated_v5=pkkm::load(path);
- must(migrated_v5.schema_version==10 && migrated_v5.turn_progress.empty() && migrated_v5.calendar_notes.empty() && migrated_v5.settlements[0].map.rows==0
+ must(migrated_v5.schema_version==11 && migrated_v5.turn_progress.empty() && migrated_v5.calendar_notes.empty() && migrated_v5.settlements[0].map.rows==0
       && migrated_v5.settlements[0].map.columns==0 && migrated_v5.settlements[0].map.placements.empty(),
       "schema 5 migration defaults map to empty");
  pkkm::save(k,path);
@@ -1934,7 +2954,7 @@ int main(int argc, char** argv) {
  const auto migrated_v6=pkkm::load(path);
  pkkm::save(migrated_v6,path);
  const auto migrated_v6_json=nlohmann::json::parse(contents(path));
- must(migrated_v6.schema_version==10 && migrated_v6.turn_progress.empty() && migrated_v6.calendar_notes.empty()
+ must(migrated_v6.schema_version==11 && migrated_v6.turn_progress.empty() && migrated_v6.calendar_notes.empty()
       && migrated_v6_json["settlements"][0]["map"]["labels"].empty(),
       "schema 6 maps migrate with an empty annotation list");
  auto invalid=k; invalid.turn=0; bool rejected=false;
@@ -1954,16 +2974,74 @@ int main(int argc, char** argv) {
  pkkm::save(k,path);  must(pkkm::load(path).name==k.name,"control escape roundtrip");
   must(contents(path).find("\\u0001")!=std::string::npos,"control escape serialized");
  auto original=contents(path);
+ const std::string sentinel=path+".tmp";
+ put(sentinel,"unrelated sentinel");
+ pkkm::save(k,path);
+ must(contents(sentinel)=="unrelated sentinel","save preserves pre-existing temporary sentinel");
+ auto invalid_utf8=k; invalid_utf8.name=std::string("\xff",1);
+ must_reject([&]{pkkm::save(invalid_utf8,path);});
+ must(contents(path)==original && contents(sentinel)=="unrelated sentinel","serialization failure preserves destination and sentinel");
+ std::remove(sentinel.c_str());
+ {
+  const std::string blocked="pkkm_save_blocked_directory";
+  std::filesystem::create_directory(blocked);
+  put(blocked+"/sentinel","preserved");
+  must_reject([&]{pkkm::save(k,blocked);});
+  must(contents(blocked+"/sentinel")=="preserved","failed replacement preserves destination");
+  for (const auto& entry : std::filesystem::directory_iterator("."))
+   must(entry.path().filename().string().find(".pkkm-save-")!=0,"failed replacement removes owned temporary file");
+  std::filesystem::remove(blocked+"/sentinel");
+  std::filesystem::remove(blocked);
+ }
+ {
+  std::vector<std::thread> writers;
+  std::vector<int> failures(8,0);
+  for (int i=0;i<8;++i) writers.emplace_back([&,i]{try {pkkm::save(k,path);} catch (...) {failures[i]=1;}});
+  for (auto& writer : writers) writer.join();
+  must(std::any_of(failures.begin(),failures.end(),[](int f){return f==0;}),"at least one concurrent save succeeds");
+  must(contents(path)==original,"concurrent saves produce complete destination");
+  for (const auto& entry : std::filesystem::directory_iterator("."))
+   must(entry.path().filename().string().find(".pkkm-save-")!=0,"concurrent saves leave no temporary files");
+ }
  must_reject([&]{pkkm::save(k,"missing-parent/save.json");});
  must(contents(path)==original,"failed save preserves existing file");
  const std::string source_guard_path="pkkm_source_guard.xlsx";
  put(source_guard_path,"source sentinel");
  must_reject([&]{pkkm::save(k,source_guard_path);});
  must(contents(source_guard_path)=="source sentinel","spreadsheet source is not mutated by save");
+#ifdef _WIN32
+ {
+  const auto dir=std::filesystem::temp_directory_path()/"pkkm-save-normalization-regression";
+  std::filesystem::create_directories(dir/"folder");
+  const auto workbook=dir/"book.xlsx";
+  put(workbook.string(),"disposable workbook sentinel");
+  for (const auto& suffix : {".", " "}) {
+   const auto target=workbook.string()+suffix;
+   must_reject([&]{pkkm::save(k,target);});
+   must(contents(workbook.string())=="disposable workbook sentinel","normalized workbook remains unchanged");
+   must_reject([&]{pkkm::save(k,(dir/(std::string("folder")+suffix)/"save.json").string());});
+   must(!std::filesystem::exists(dir/"folder"/"save.json"),"ambiguous directory component rejected before creation");
+  }
+  must(std::distance(std::filesystem::directory_iterator(dir),std::filesystem::directory_iterator{})==2,"ambiguous targets leave no sibling files");
+  std::filesystem::remove_all(dir);
+ }
+ {
+  const auto dir=std::filesystem::temp_directory_path()/"pkkm-save-long-regression";
+  std::filesystem::create_directories(dir);
+  const auto long_path=std::string("\\\\?\\")+(dir/std::string(245,'a').append(".json")).string();
+  put(long_path,"old destination");
+  must(contents(long_path)=="old destination","long Windows destination is creatable");
+  pkkm::save(k,long_path);
+  must(contents(long_path)==original,"long destination atomically replaced with complete save");
+  must(std::distance(std::filesystem::directory_iterator(dir),std::filesystem::directory_iterator{})==1,"long save leaves no temporary sibling");
+  must(std::filesystem::remove(std::filesystem::u8path(long_path)),"long destination removed through extended path");
+  std::filesystem::remove_all(dir);
+ }
+#endif
  auto legacy_v2=original;
- const auto version_position=legacy_v2.find("\"schema_version\": 10");
- must(version_position!=std::string::npos,"saved schema version can be converted to a legacy fixture");
- legacy_v2.replace(version_position,std::string("\"schema_version\": 10").size(),"\"schema_version\": 2");
+ const auto version_position=legacy_v2.find("\"schema_version\": 11");
+ must(version_position!=std::string::npos,"current save schema version present");
+ legacy_v2.replace(version_position,std::string("\"schema_version\": 11").size(),"\"schema_version\": 2");
  const auto settlements_position=legacy_v2.find("  \"settlements\": [");
  const auto settlements_close=legacy_v2.find("\n  ],",settlements_position);
  must(settlements_position!=std::string::npos && settlements_close!=std::string::npos,
@@ -1972,13 +3050,13 @@ int main(int argc, char** argv) {
      "  \"settlements\": [\n    {\n      \"name\": \"Oak\",\n      \"population\": 1200\n    }\n  ],");
  put(path,legacy_v2);
  const auto migrated_v2=pkkm::load(path);
- must(migrated_v2.schema_version==10 && migrated_v2.turn_progress.empty() && migrated_v2.calendar_notes.empty() && migrated_v2.settlements.size()==1
+ must(migrated_v2.schema_version==11 && migrated_v2.turn_progress.empty() && migrated_v2.calendar_notes.empty() && migrated_v2.settlements.size()==1
       && migrated_v2.settlements[0].districts==0 && migrated_v2.settlements[0].economy==0,
       "schema 2 settlements migrate with zero defaults for new aggregate inputs");
  put(path,R"({"schema_version":1,"name":"right","turn":1,"treasury_bp":0,"unrest":0,"settlements":[],"buildings":[],"extra":{"name":"wrong"}})");
  must(pkkm::load(path).name=="right","nested key does not shadow root field");
  auto migrated=pkkm::load(path);
- must(migrated.schema_version==10 && migrated.turn_progress.empty() && migrated.calendar_notes.empty() && migrated.rule_inputs.alignment=="N","schema 1 saves migrate to defaults");
+ must(migrated.schema_version==11 && migrated.turn_progress.empty() && migrated.calendar_notes.empty() && migrated.rule_inputs.alignment=="N","schema 1 saves migrate to defaults");
  must_reject([&]{put(path,R"({"schema_version":1,"name":"x","turn":1,"treasury_bp":0,"unrest":0,"buildings":[]})");(void)pkkm::load(path);});
  must_reject([&]{put(path,R"({"schema_version":1,"name":"x","turn":1,"treasury_bp":0,"unrest":0,"settlements":[],"buildings":[] garbage})");(void)pkkm::load(path);});
  must_reject([&]{put(path,"[]");(void)pkkm::load(path);});

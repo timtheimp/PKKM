@@ -28,33 +28,40 @@ jobs:
         run: cmake -S . -B build/ci -G "Visual Studio 17 2022" -A x64
 
       - name: Build Release targets
-        run: cmake --build build/ci --config Release --target pkkm pkkm_desktop pkkm_tests
+        run: cmake --build build/ci --config Release --target pkkm pkkm_desktop pkkm_tests magic_upkeep_completion_tests magic_upkeep_checklist_native_tests manual_city_stock_action_native_tests turn_actions_dropdown_native_tests settlement_district_display_native_tests manual_stock_stage_native_tests document_workflow_guard_native_tests commission_ui_native_tests city_stock_report_tests commission_reference_tests commission_armor_reference_tests magic_armor_reference_tests magic_item_tables_tests spell_item_profile_tests scroll_reference_tests wand_reference_tests potion_reference_tests specific_potions_reference_tests pending_spell_preview_tests pending_armor_preview_tests pending_weapon_preview_tests weapon_ability_preview_tests wondrous_quality_reference_tests wondrous_type_domain wondrous_belt_domain wondrous_slotless_domain wondrous_body_domain wondrous_chest_domain wondrous_eyes_domain wondrous_feet_domain wondrous_head_domain wondrous_neck_domain wondrous_shoulders_domain wondrous_hand_domain wondrous_wrists_domain legacy_upkeep_acknowledgement_tests ack_session_controller_tests commission_draft_guard_tests settlement_id_allocator_tests ui_transaction_owner_tests
 
       - name: Run C++ tests
         run: ctest --test-dir build/ci -C Release --output-on-failure
 
+      - name: Test frozen armor CI wiring
+        run: python -m unittest discover -s tests -p "test_frozen_armor_runner.py"
+
+      - name: Run frozen armor divergence regression
+        run: python tests/run_frozen_armor_divergence.py --generator "Visual Studio 17 2022" --architecture x64
+
       - name: Run Python importer and packaging tests
         shell: pwsh
         run: |
+          python tests/test_ci_workflow.py
           python tests/test_building_catalog_import.py
           python tests/test_catalog_cli.py build/ci/Release/pkkm.exe assets/building_catalog.json
           python tests/test_package_release.py
           python tests/test_terrain_reference.py
           python tests/test_workbook_import.py
-          python tools/package_release.py --build-dir build/ci/Release --output build/ci/PKKM-current-schema10.zip
+          python tools/package_release.py --build-dir build/ci/Release --output build/ci/PKKM-current-schema11.zip
           python tests/test_package_release.py
 
       - name: Create and verify CPack package
         shell: pwsh
         run: |
           cpack --config build/ci/CPackConfig.cmake -G ZIP -B build/ci/cpack
-          python tests/test_cpack_package.py build/ci/cpack/PKKM-0.1.12-Windows.zip
+          python tests/test_cpack_package.py build/ci/cpack/PKKM-0.1.13-Windows.zip
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@v4
         with:
           name: pkkm-windows-release
           path: |
-            build/ci/PKKM-current-schema10.zip
-            build/ci/cpack/PKKM-0.1.12-Windows.zip
+            build/ci/PKKM-current-schema11.zip
+            build/ci/cpack/PKKM-0.1.13-Windows.zip
           if-no-files-found: error

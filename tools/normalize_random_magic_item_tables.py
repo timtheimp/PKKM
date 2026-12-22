@@ -82,6 +82,8 @@ def resolve(catalog: dict, category: str, tier: str, variant: str, roll: int) ->
         and record["variant"] == variant
         and record["low"] <= roll <= record["high"]
     ]
+    if len(matches) > 1:
+        raise ValueError("Ambiguous random-item source rows for roll")
     return matches[0] if matches else None
 
 
@@ -128,6 +130,12 @@ def resolve_category_result(catalog: dict, category: str, tier: str, variant: st
             "roll": roll,
             "available_tables": matching_tables,
         }
+    matching_rows = [record for record in category_records
+                     if record["low"] <= roll <= record["high"]]
+    if len(matching_rows) > 1:
+        return {"status": "ambiguous_source_rows", "category": category,
+                "tier": tier, "variant": variant, "roll": roll,
+                "table": matching_tables[0], "match_count": len(matching_rows)}
     record = resolve(catalog, slug, tier, variant, roll)
     if record is None:
         return {

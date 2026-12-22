@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "scope": "Review-only; not a runtime asset, resolver, license grant, or authorization to redistribute.",
+  "selection": "GM-selected manual reference; not a type-table route",
+  "source_url": "https://www.d20pfsrd.com/magic-items/wondrous-items/",
+  "accessed_at_utc": "2026-10-30T04:27:52.825938+00:00",
+  "access_method": "Live HTTP HTML parsed with BeautifulSoup for unique named anchors, immediately adjacent captioned tables, and tier navigation; complete rows and ordered literal links fingerprinted with inventory parser and uniquely matched independent of document order.",
+  "inventory_path": "references/magic-item-link-inventory.json",
+  "inventory_captured_at_utc": "2026-10-27T18:00:07.333512+00:00",
+  "inventory_file_sha256": "001eb067cb9da1ae982e56be1f43c19a10b2084800de6686856aa490c0b2bc66",
+  "inventory_page_index": 7,
+  "inventory_page_response_sha256": "1f007e0afe93f9f42321936ef9c576beec819ea349988d379380e33473f169c5",
+  "live_response_sha256": "db586fde5c423972975c985bf334db21aaaa8098f1999b4f96a2b346ba520812",
+  "fingerprint_encoding": "SHA-256 of compact UTF-8 JSON, ensure_ascii=false, separators comma and colon, no newline; complete cell-text matrix and ordered nested [link text, literal href] pairs.",
+  "type_route_href": "#table-wrist-slot-wondrous-items",
+  "type_route_status": "broken_fragment",
+  "bindings": [
+    {
+      "tier": "lesser-minor",
+      "inventory_table_index": 63,
+      "rendered_document_table_index": 63,
+      "caption": "Lesser Minor Wrists",
+      "anchor_name": "table-wrists-slot-lesser-minor",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Lesser Minor",
+      "navigation_href": "#table-wrists-slot-lesser-minor",
+      "row_count": 8,
+      "row_text_sha256": "384187d3567c755e5a5e01c22ffabecc12a31b29009939e1c113fe23c252a9d8",
+      "cell_links_sha256": "9d474708f427915e0ed91e485cedc05f1011461542948719ca246e5e9c5a3a0e"
+    },
+    {
+      "tier": "greater-minor",
+      "inventory_table_index": 64,
+      "rendered_document_table_index": 64,
+      "caption": "Greater Minor Wrists",
+      "anchor_name": "table-wrists-slot-greater-minor",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Greater Minor",
+      "navigation_href": "#table-wrists-slot-greater-minor",
+      "row_count": 11,
+      "row_text_sha256": "53a7cc5a6d0336a90e276b2f38b32cb9f1e5208bf67d43589107b02d956388a7",
+      "cell_links_sha256": "3ef4cb4fbc8e54655b28dbcc95f4538a1d29a4c33d27cfbbcbaad4b032d94bfd"
+    },
+    {
+      "tier": "lesser-medium",
+      "inventory_table_index": 65,
+      "rendered_document_table_index": 65,
+      "caption": "Lesser Medium Wrists",
+      "anchor_name": "table-wrists-slot-lesser-medium",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Lesser Medium",
+      "navigation_href": "#table-wrists-slot-lesser-medium",
+      "row_count": 16,
+      "row_text_sha256": "b981ae810ac177c8448c4043b6114b1b9ba5c9ec0156a8d2916d006d74b4a461",
+      "cell_links_sha256": "2509990e07fc924c2df2dea5f23f8394292642992d4b45a4ab81e1810ccfd440"
+    },
+    {
+      "tier": "greater-medium",
+      "inventory_table_index": 66,
+      "rendered_document_table_index": 66,
+      "caption": "Greater Medium Wrists",
+      "anchor_name": "table-wrists-slot-greater-medium",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Greater Medium",
+      "navigation_href": "#table-wrists-slot-greater-medium",
+      "row_count": 8,
+      "row_text_sha256": "88d0ec000b7df4c3a1a0e7933cfc1b9bd54752833b602f0b4e623f26394d5065",
+      "cell_links_sha256": "05b1130e949f1432af536ecf885c336f8fadf00d7e69f2399e8a4c7610a840cf"
+    },
+    {
+      "tier": "lesser-major",
+      "inventory_table_index": 67,
+      "rendered_document_table_index": 67,
+      "caption": "Lesser Major Wrists",
+      "anchor_name": "table-wrists-slot-lesser-major",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Lesser Major",
+      "navigation_href": "#table-wrists-slot-lesser-major",
+      "row_count": 4,
+      "row_text_sha256": "46d8d6d87c669bf8f3a451fcbc39bcd6959066778455dc977203a93b96b8a053",
+      "cell_links_sha256": "c7c67b4813cae79923f1d3e699b307c6aaf7e62545d1f83b9c5d2438c2a068e4"
+    },
+    {
+      "tier": "greater-major",
+      "inventory_table_index": 68,
+      "rendered_document_table_index": 68,
+      "caption": "Greater Major Wrists",
+      "anchor_name": "table-wrists-slot-greater-major",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Greater Major",
+      "navigation_href": "#table-wrists-slot-greater-major",
+      "row_count": 3,
+      "row_text_sha256": "b378439ad6ff88ad3a3f8a8b16549a7f68f1c77535b1e34047a3ed239968d0ca",
+      "cell_links_sha256": "b97e050de20f4546a4dcb6a0065955b6b2f7c6c2d1dbd801784d6ddbe0756f2a"
+    }
+  ],
+  "limitations": [
+    "Manual references are independent of the broken literal type-table route; no corrected route is inferred.",
+    "Hash matches do not establish source-book parity, item-target correctness, surrounding rules, or redistribution rights.",
+    "No automatic selection or probability redistribution is authorized."
+  ]
+}

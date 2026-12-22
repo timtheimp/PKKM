@@ -5,7 +5,7 @@ from pathlib import Path
 import zipfile
 
 
-EXPECTED = {"pkkm.exe", "pkkm_desktop.exe", "building_catalog.json", "Kingmaker-Greenbelt-Map.jpg", "random_magic_item_catalog.json"}
+EXPECTED = {"pkkm.exe", "pkkm_desktop.exe", "building_catalog.json", "Kingmaker-Greenbelt-Map.jpg", "random_magic_item_catalog.json", "magic-item-tables.json", "specific-potions-reference.json"}
 
 
 def main() -> int:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export schema-v10 kingdom JSON to a new, read-only-friendly XLSX report."""
+"""Export kingdom JSON to a new, read-only-friendly XLSX report."""
 
 from __future__ import annotations
 
@@ -123,7 +123,7 @@ def export_workbook(source: Path, destination: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", type=Path, help="schema-v10 kingdom JSON")
+    parser.add_argument("source", type=Path, help="PKKM kingdom JSON document")
     parser.add_argument("destination", type=Path, help="new XLSX report path")
     args = parser.parse_args()
     export_workbook(args.source, args.destination)

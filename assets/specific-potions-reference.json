@@ -1,0 +1,875 @@
+{
+  "reference_status": "conditional_reference_not_generator_routing",
+  "source_url": "https://www.d20pfsrd.com/magic-items/potions/",
+  "table_heading": "Table: Specific Potions and Oils",
+  "source_labels_present": false,
+  "tiers": [
+    {
+      "tier": "Minor",
+      "entries": [
+        {
+          "first_roll": 1,
+          "last_roll": 10,
+          "name": "Cure light wounds",
+          "market_price": "50 gp"
+        },
+        {
+          "first_roll": 11,
+          "last_roll": 13,
+          "name": "Endure elements",
+          "market_price": "50 gp"
+        },
+        {
+          "first_roll": 14,
+          "last_roll": 15,
+          "name": "Hide from animals",
+          "market_price": "50 gp"
+        },
+        {
+          "first_roll": 16,
+          "last_roll": 17,
+          "name": "Hide from undead",
+          "market_price": "50 gp"
+        },
+        {
+          "first_roll": 18,
+          "last_roll": 19,
+          "name": "Jump",
+          "market_price": "50 gp"
+        },
+        {
+          "first_roll": 20,
+          "last_roll": 22,
+          "name": "Mage armor",
+          "market_price": "50 gp"
+        },
+        {
+          "first_roll": 23,
+          "last_roll": 25,
+          "name": "Magic fang",
+          "market_price": "50 gp"
+        },
+        {
+          "first_roll": 26,
+          "last_roll": 26,
+          "name": "Magic stone",
+          "market_price": "50 gp"
+        },
+        {
+          "first_roll": 27,
+          "last_roll": 29,
+          "name": "Magic weapon",
+          "market_price": "50 gp"
+        },
+        {
+          "first_roll": 30,
+          "last_roll": 30,
+          "name": "Pass without trace",
+          "market_price": "50 gp"
+        },
+        {
+          "first_roll": 31,
+          "last_roll": 32,
+          "name": "Protection from (alignment)",
+          "market_price": "50 gp"
+        },
+        {
+          "first_roll": 33,
+          "last_roll": 34,
+          "name": "Remove fear",
+          "market_price": "50 gp"
+        },
+        {
+          "first_roll": 35,
+          "last_roll": 35,
+          "name": "Sanctuary",
+          "market_price": "50 gp"
+        },
+        {
+          "first_roll": 36,
+          "last_roll": 38,
+          "name": "Shield of faith +2",
+          "market_price": "50 gp"
+        },
+        {
+          "first_roll": 39,
+          "last_roll": 39,
+          "name": "Shillelagh",
+          "market_price": "50 gp"
+        },
+        {
+          "first_roll": 40,
+          "last_roll": 41,
+          "name": "Bless weapon",
+          "market_price": "50 gp*"
+        },
+        {
+          "first_roll": 42,
+          "last_roll": 44,
+          "name": "Enlarge person",
+          "market_price": "50 gp*"
+        },
+        {
+          "first_roll": 45,
+          "last_roll": 45,
+          "name": "Reduce person",
+          "market_price": "50 gp*"
+        },
+        {
+          "first_roll": 46,
+          "last_roll": 47,
+          "name": "Aid",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 48,
+          "last_roll": 50,
+          "name": "Barkskin +2",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 51,
+          "last_roll": 53,
+          "name": "Bear’s endurance",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 54,
+          "last_roll": 56,
+          "name": "Blur",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 57,
+          "last_roll": 59,
+          "name": "Bull’s strength",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 60,
+          "last_roll": 62,
+          "name": "Cat’s grace",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 63,
+          "last_roll": 67,
+          "name": "Cure moderate wounds",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 68,
+          "last_roll": 68,
+          "name": "Darkness",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 69,
+          "last_roll": 71,
+          "name": "Darkvision",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 72,
+          "last_roll": 74,
+          "name": "Delay poison",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 75,
+          "last_roll": 76,
+          "name": "Eagle’s splendor",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 77,
+          "last_roll": 78,
+          "name": "Fox’s cunning",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 79,
+          "last_roll": 81,
+          "name": "Invisibility (potion or oil)",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 82,
+          "last_roll": 84,
+          "name": "Lesser restoration",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 85,
+          "last_roll": 86,
+          "name": "Levitate (potion or oil)",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 87,
+          "last_roll": 87,
+          "name": "Misdirection",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 88,
+          "last_roll": 89,
+          "name": "Owl’s wisdom",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 90,
+          "last_roll": 91,
+          "name": "Protection from arrows 30 points**",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 92,
+          "last_roll": 93,
+          "name": "Remove paralysis",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 94,
+          "last_roll": 96,
+          "name": "Resist energy (type) 10",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 97,
+          "last_roll": 97,
+          "name": "Shield of faith +3",
+          "market_price": "350 gp*"
+        },
+        {
+          "first_roll": 98,
+          "last_roll": 99,
+          "name": "Spider climb",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 100,
+          "last_roll": 100,
+          "name": "Undetectable alignment",
+          "market_price": "300 gp"
+        }
+      ]
+    },
+    {
+      "tier": "Medium",
+      "entries": [
+        {
+          "first_roll": 1,
+          "last_roll": 2,
+          "name": "Bless weapon",
+          "market_price": "50 gp*"
+        },
+        {
+          "first_roll": 3,
+          "last_roll": 4,
+          "name": "Enlarge person",
+          "market_price": "50 gp*"
+        },
+        {
+          "first_roll": 5,
+          "last_roll": 5,
+          "name": "Reduce person",
+          "market_price": "50 gp*"
+        },
+        {
+          "first_roll": 6,
+          "last_roll": 6,
+          "name": "Aid",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 7,
+          "last_roll": 7,
+          "name": "Barkskin +2",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 8,
+          "last_roll": 10,
+          "name": "Bear’s endurance",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 11,
+          "last_roll": 13,
+          "name": "Blur",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 14,
+          "last_roll": 16,
+          "name": "Bull’s strength",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 17,
+          "last_roll": 19,
+          "name": "Cat’s grace",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 20,
+          "last_roll": 27,
+          "name": "Cure moderate wounds",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 28,
+          "last_roll": 28,
+          "name": "Darkness",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 29,
+          "last_roll": 30,
+          "name": "Darkvision",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 31,
+          "last_roll": 31,
+          "name": "Delay poison",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 32,
+          "last_roll": 33,
+          "name": "Eagle’s splendor",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 34,
+          "last_roll": 35,
+          "name": "Fox’s cunning",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 36,
+          "last_roll": 37,
+          "name": "Invisibility (potion or oil)",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 38,
+          "last_roll": 38,
+          "name": "Lesser restoration",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 39,
+          "last_roll": 39,
+          "name": "Levitate (potion or oil)",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 40,
+          "last_roll": 40,
+          "name": "Misdirection",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 41,
+          "last_roll": 42,
+          "name": "Owl’s wisdom",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 43,
+          "last_roll": 43,
+          "name": "Protection from arrows 30 points**",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 44,
+          "last_roll": 44,
+          "name": "Remove paralysis",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 45,
+          "last_roll": 46,
+          "name": "Resist energy (type) 10",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 47,
+          "last_roll": 48,
+          "name": "Shield of faith +3",
+          "market_price": "350 gp*"
+        },
+        {
+          "first_roll": 49,
+          "last_roll": 49,
+          "name": "Spider climb",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 50,
+          "last_roll": 50,
+          "name": "Undetectable alignment",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 51,
+          "last_roll": 51,
+          "name": "Barkskin +3",
+          "market_price": "600 gp*"
+        },
+        {
+          "first_roll": 52,
+          "last_roll": 52,
+          "name": "Shield of faith +4",
+          "market_price": "600 gp"
+        },
+        {
+          "first_roll": 53,
+          "last_roll": 55,
+          "name": "Resist energy (type) 20",
+          "market_price": "700 gp"
+        },
+        {
+          "first_roll": 56,
+          "last_roll": 60,
+          "name": "Cure serious wounds",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 61,
+          "last_roll": 61,
+          "name": "Daylight",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 62,
+          "last_roll": 64,
+          "name": "Displacement",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 65,
+          "last_roll": 65,
+          "name": "Flame arrow",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 66,
+          "last_roll": 68,
+          "name": "Fly",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 69,
+          "last_roll": 69,
+          "name": "Gaseous form",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 70,
+          "last_roll": 71,
+          "name": "Greater magic fang +1",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 72,
+          "last_roll": 73,
+          "name": "Greater magic weapon +1",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 74,
+          "last_roll": 75,
+          "name": "Haste",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 76,
+          "last_roll": 78,
+          "name": "Heroism",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 79,
+          "last_roll": 80,
+          "name": "Keen edge",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 81,
+          "last_roll": 81,
+          "name": "Magic circle against (alignment)",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 82,
+          "last_roll": 83,
+          "name": "Magic vestment +1",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 84,
+          "last_roll": 86,
+          "name": "Neutralize poison",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 87,
+          "last_roll": 88,
+          "name": "Nondetection",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 89,
+          "last_roll": 91,
+          "name": "Protection from energy (type)",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 92,
+          "last_roll": 93,
+          "name": "Rage",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 94,
+          "last_roll": 94,
+          "name": "Remove blindness/deafness",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 95,
+          "last_roll": 95,
+          "name": "Remove curse",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 96,
+          "last_roll": 96,
+          "name": "Remove disease",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 97,
+          "last_roll": 97,
+          "name": "Tongues",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 98,
+          "last_roll": 99,
+          "name": "Water breathing",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 100,
+          "last_roll": 100,
+          "name": "Water walk",
+          "market_price": "750 gp"
+        }
+      ]
+    },
+    {
+      "tier": "Major",
+      "entries": [
+        {
+          "first_roll": 1,
+          "last_roll": 2,
+          "name": "Blur",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 3,
+          "last_roll": 7,
+          "name": "Cure moderate wounds",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 8,
+          "last_roll": 9,
+          "name": "Darkvision",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 10,
+          "last_roll": 11,
+          "name": "Invisibility (potion or oil)",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 12,
+          "last_roll": 12,
+          "name": "Lesser restoration",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 13,
+          "last_roll": 13,
+          "name": "Remove paralysis",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 14,
+          "last_roll": 14,
+          "name": "Shield of faith +3",
+          "market_price": "350 gp*"
+        },
+        {
+          "first_roll": 15,
+          "last_roll": 15,
+          "name": "Undetectable alignment",
+          "market_price": "300 gp"
+        },
+        {
+          "first_roll": 16,
+          "last_roll": 16,
+          "name": "Barkskin +3",
+          "market_price": "600 gp*"
+        },
+        {
+          "first_roll": 17,
+          "last_roll": 18,
+          "name": "Shield of faith +4",
+          "market_price": "600 gp"
+        },
+        {
+          "first_roll": 19,
+          "last_roll": 20,
+          "name": "Resist energy (type) 20",
+          "market_price": "700 gp"
+        },
+        {
+          "first_roll": 21,
+          "last_roll": 28,
+          "name": "Cure serious wounds",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 29,
+          "last_roll": 29,
+          "name": "Daylight",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 30,
+          "last_roll": 32,
+          "name": "Displacement",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 33,
+          "last_roll": 33,
+          "name": "Flame arrow",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 34,
+          "last_roll": 38,
+          "name": "Fly",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 39,
+          "last_roll": 39,
+          "name": "Gaseous form",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 40,
+          "last_roll": 41,
+          "name": "Haste",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 42,
+          "last_roll": 44,
+          "name": "Heroism",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 45,
+          "last_roll": 46,
+          "name": "Keen edge",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 47,
+          "last_roll": 47,
+          "name": "Magic circle against (alignment)",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 48,
+          "last_roll": 50,
+          "name": "Neutralize poison",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 51,
+          "last_roll": 52,
+          "name": "Nondetection",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 53,
+          "last_roll": 54,
+          "name": "Protection from energy (type)",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 55,
+          "last_roll": 55,
+          "name": "Rage",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 56,
+          "last_roll": 56,
+          "name": "Remove blindness/deafness",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 57,
+          "last_roll": 57,
+          "name": "Remove curse",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 58,
+          "last_roll": 58,
+          "name": "Remove disease",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 59,
+          "last_roll": 59,
+          "name": "Tongues",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 60,
+          "last_roll": 60,
+          "name": "Water breathing",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 61,
+          "last_roll": 61,
+          "name": "Water walk",
+          "market_price": "750 gp"
+        },
+        {
+          "first_roll": 62,
+          "last_roll": 63,
+          "name": "Barkskin +4",
+          "market_price": "900 gp"
+        },
+        {
+          "first_roll": 64,
+          "last_roll": 64,
+          "name": "Shield of faith +5",
+          "market_price": "900 gp"
+        },
+        {
+          "first_roll": 65,
+          "last_roll": 65,
+          "name": "Protection from arrows 100 points **",
+          "market_price": "1,000 gp*"
+        },
+        {
+          "first_roll": 66,
+          "last_roll": 68,
+          "name": "Good hope",
+          "market_price": "1,050 gp"
+        },
+        {
+          "first_roll": 69,
+          "last_roll": 69,
+          "name": "Resist energy (type) 30",
+          "market_price": "1,100 gp"
+        },
+        {
+          "first_roll": 70,
+          "last_roll": 73,
+          "name": "Barkskin +5",
+          "market_price": "1,200 gp"
+        },
+        {
+          "first_roll": 74,
+          "last_roll": 77,
+          "name": "Greater magic fang +2",
+          "market_price": "1,200 gp"
+        },
+        {
+          "first_roll": 78,
+          "last_roll": 81,
+          "name": "Greater magic weapon +2",
+          "market_price": "1,200 gp"
+        },
+        {
+          "first_roll": 82,
+          "last_roll": 82,
+          "name": "Magic vestment +2",
+          "market_price": "1,200 gp"
+        },
+        {
+          "first_roll": 83,
+          "last_roll": 85,
+          "name": "Greater magic fang +3",
+          "market_price": "1,800 gp"
+        },
+        {
+          "first_roll": 86,
+          "last_roll": 88,
+          "name": "Greater magic weapon +3",
+          "market_price": "1,800 gp"
+        },
+        {
+          "first_roll": 89,
+          "last_roll": 91,
+          "name": "Magic vestment +3",
+          "market_price": "1,800 gp"
+        },
+        {
+          "first_roll": 92,
+          "last_roll": 93,
+          "name": "Greater magic fang +4",
+          "market_price": "2,400 gp"
+        },
+        {
+          "first_roll": 94,
+          "last_roll": 95,
+          "name": "Greater magic weapon +4",
+          "market_price": "2,400 gp"
+        },
+        {
+          "first_roll": 96,
+          "last_roll": 97,
+          "name": "Magic vestment +4",
+          "market_price": "2,400 gp"
+        },
+        {
+          "first_roll": 98,
+          "last_roll": 98,
+          "name": "Greater magic fang +5",
+          "market_price": "3,000 gp"
+        },
+        {
+          "first_roll": 99,
+          "last_roll": 99,
+          "name": "Greater magic weapon +5",
+          "market_price": "3,000 gp"
+        },
+        {
+          "first_roll": 100,
+          "last_roll": 100,
+          "name": "Magic vestment +5",
+          "market_price": "3,000 gp"
+        }
+      ]
+    }
+  ]
+}

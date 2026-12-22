@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "scope": "Independent observed bindings for explicit GM selection; not automatic routing, book parity or redistribution authorization.",
+  "source_url": "https://www.d20pfsrd.com/magic-items/wondrous-items/",
+  "access_method": "Live rendered DOM: individually named tier anchors and captions were observed, along with the shared slotless grouping anchor; complete cell text matrices and ordered per-cell text/href links matched the captured inventory. Anchors are named targets, not table IDs.",
+  "inventory_path": "references/magic-item-link-inventory.json",
+  "inventory_captured_at_utc": "2026-10-27T18:00:07.333512+00:00",
+  "inventory_file_sha256": "001eb067cb9da1ae982e56be1f43c19a10b2084800de6686856aa490c0b2bc66",
+  "inventory_page_response_sha256": "1f007e0afe93f9f42321936ef9c576beec819ea349988d379380e33473f169c5",
+  "group_anchor": "table-slotless-wondrous-items",
+  "fingerprint_encoding": "SHA-256 of compact UTF-8 JSON with ensure_ascii=false; row matrix includes headers; links contain ordered text/href pairs per cell.",
+  "tables": [
+    {"tier":"lesser-minor","inventory_table_index":70,"caption":"Lesser Minor Slotless","anchor_name":"table-slotless-lesser-minor","row_count":61,"row_text_sha256":"050dfd08690d86776f8875fea266a2d27f5fdf77b920f31b82b7a5c01cb69e5a","cell_links_sha256":"72d440041036c799e949121c8ad7c2ff416cb859d594b4b702a8b6b97bc71661"},
+    {"tier":"greater-minor","inventory_table_index":71,"caption":"Greater Minor Slotless","anchor_name":"table-slotless-greater-minor","row_count":58,"row_text_sha256":"712c756ab20eb24cb9a3f9a9b43bb7ceef2077b3305e12d0cd6f535df96b9797","cell_links_sha256":"df55d08cd8ee0a19c5524fc06b5a558cf991510964a2e596e9f2de8c5885dc44"},
+    {"tier":"lesser-medium","inventory_table_index":72,"caption":"Lesser Medium Slotless","anchor_name":"table-slotless-lesser-medium","row_count":77,"row_text_sha256":"436e54065714ceeb51c3cd37283e863dbfc70851982c80eb36521cda80ebc337","cell_links_sha256":"cdee57da81389ded88fc439bf4e3c7fb09b5717dfea24d3a2e61d5c6c0da2450"},
+    {"tier":"greater-medium","inventory_table_index":73,"caption":"Greater Medium Slotless","anchor_name":"table-slotless-greater-medium","row_count":32,"row_text_sha256":"1e8fd4bbafd916bb8fcba0deb620ebd64d16eee6d176ce4cfa9372e7bd53ad14","cell_links_sha256":"6baed2b04eaa817bf7a1452b3a3b135ae1591c0ec2f7fa67ca3b603850d8a132"},
+    {"tier":"lesser-major","inventory_table_index":74,"caption":"Lesser Major Slotless","anchor_name":"table-slotless-lesser-major","row_count":29,"row_text_sha256":"280ad3b5e3af00f8b2e52d3c8edfa331b9ef869726b5e1de7882bde85cd6759d","cell_links_sha256":"e502cd7d49131f4f59d272fb48b00ab0a2a64f465e56b0c14bd7a480a01ea3c0"},
+    {"tier":"greater-major","inventory_table_index":75,"caption":"Greater Major Slotless","anchor_name":"table-slotless-greater-major","row_count":59,"row_text_sha256":"aa8369d99c1454daf4459bf0f8235c8cb8b4712c1fe96a752c7401b5109585b4","cell_links_sha256":"32b58e312959c511783ebc10b348f9d69b685ea2c09ad8d6dd00edab1db62f6f"}
+  ],
+  "limitations": ["Offline checks do not re-fetch live observations.", "The least-minor table and nested instruction are not an automatic route.", "Matching source text does not prove linked targets, Ultimate Equipment parity, or rights to redistribute."]
+}

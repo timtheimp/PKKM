@@ -78,6 +78,7 @@ class WorkbookImportTests(unittest.TestCase):
             kingdom, report = import_workbook(source, catalog_names={"Castle"})
 
         self.assertEqual(kingdom["schema_version"], 9)
+        self.assertEqual(kingdom["spell_item_source_profile"], "ultimate-equipment")
         self.assertEqual(kingdom["name"], "Imported Kingdom")
         self.assertEqual(kingdom["rules"]["alignment"], "CE")
         self.assertEqual(kingdom["rules"]["laws"]["promotion"], 2)
