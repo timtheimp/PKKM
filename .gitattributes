@@ -1,2 +1,5 @@
 # Preserve captured provenance bytes across Windows checkout conversion.
 references/magic-item-link-inventory.json -text
+# Generators emit LF deterministically; byte-for-byte checks must see those bytes.
+include/pkkm/wondrous*_data.inc -text
+src/weapon*ability_data.inc -text

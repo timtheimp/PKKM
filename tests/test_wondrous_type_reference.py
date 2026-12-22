@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 import unittest
@@ -47,5 +48,12 @@ class WondrousTypeReferenceTest(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertEqual(json.loads(p.stdout)['row']['cells'][1]['text'], 'Hands')
         self.assertNotEqual(subprocess.run([sys.executable, str(ROOT/'tools/wondrous_type_reference.py')], capture_output=True).returncode, 0)
+
+    def test_cli_json_is_portable_with_legacy_windows_stdout(self):
+        env = dict(os.environ, PYTHONIOENCODING='cp1252', PYTHONUTF8='0')
+        result = subprocess.run([sys.executable, str(ROOT / 'tools/wondrous_type_reference.py'), '29'],
+                                capture_output=True, env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout.decode('utf-8')), ref.lookup(29))
 
 if __name__ == '__main__': unittest.main()

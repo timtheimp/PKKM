@@ -14,13 +14,18 @@ INVENTORY = 'references/magic-item-link-inventory.json'
 class CheckoutContract(unittest.TestCase):
     @unittest.skipUnless(shutil.which('git'), 'Git is required to exercise checkout conversion')
     def test_windows_checkout_preserves_captured_inventory_bytes(self):
-        original = (ROOT / INVENTORY).read_bytes()
+        paths = [INVENTORY] + sorted(
+            str(path.relative_to(ROOT)).replace('\\', '/')
+            for pattern in ('include/pkkm/wondrous*_data.inc', 'src/weapon*ability_data.inc')
+            for path in ROOT.glob(pattern))
+        originals = {name: (ROOT / name).read_bytes() for name in paths}
         with tempfile.TemporaryDirectory(prefix='pkkm-checkout-', dir=os.environ.get('TMPDIR')) as folder:
             repo = Path(folder) / 'repo'
             repo.mkdir()
-            target = repo / INVENTORY
-            target.parent.mkdir()
-            target.write_bytes(original)
+            for name, original in originals.items():
+                target = repo / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(original)
             attributes = ROOT / '.gitattributes'
             if attributes.exists():
                 shutil.copyfile(attributes, repo / '.gitattributes')
@@ -31,11 +36,14 @@ class CheckoutContract(unittest.TestCase):
 
             git('init', '--quiet')
             git('-c', 'core.autocrlf=false', 'add', '--all')
-            target.unlink()
+            for name in originals:
+                (repo / name).unlink()
             git('-c', 'core.autocrlf=true', 'checkout-index', '--all', '--force')
-            self.assertEqual(hashlib.sha256(original).hexdigest(),
-                             hashlib.sha256(target.read_bytes()).hexdigest(),
-                             'Git checkout changed the byte-exact captured inventory')
+            for name, original in originals.items():
+                with self.subTest(path=name):
+                    self.assertEqual(hashlib.sha256(original).hexdigest(),
+                                     hashlib.sha256((repo / name).read_bytes()).hexdigest(),
+                                     'Git checkout changed a byte-exact provenance or generated input')
 
 
 if __name__ == '__main__':

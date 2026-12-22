@@ -62,7 +62,8 @@ def main():
     parser.add_argument('roll', type=int, help='caller-supplied d100 result')
     args = parser.parse_args()
     try:
-        print(json.dumps(lookup(args.roll), ensure_ascii=False, indent=2))
+        # JSON escapes preserve Unicode values across legacy Windows pipe encodings.
+        print(json.dumps(lookup(args.roll), ensure_ascii=True, indent=2))
     except ValueError as exc:
         parser.error(str(exc))
 
