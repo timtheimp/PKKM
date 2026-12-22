@@ -1,6 +1,20 @@
 // Native regression harness: compile as a console executable on Windows.
 // It includes the production implementation so the real procedure and its
 // internal IDs/state are available in this translation unit.
+#define UNICODE
+#define _UNICODE
+#define NOMINMAX
+#include <windows.h>
+namespace {
+bool reserve_test_taskbar = false;
+BOOL WINAPI test_monitor_info(HMONITOR monitor, LPMONITORINFO info) {
+    const BOOL result = GetMonitorInfoW(monitor, info);
+    if (result && reserve_test_taskbar) info->rcWork.bottom -= 120;
+    return result;
+}
+}
+// Model a reserved taskbar without changing the desktop's global work area.
+#define GetMonitorInfoW test_monitor_info
 #define wWinMain pkkm_application_wWinMain
 #include "../src/windows_app.cpp"
 #undef wWinMain
@@ -152,6 +166,22 @@ int main() {
     SendMessageW(window, WM_VSCROLL, MAKEWPARAM(SB_PAGEDOWN, 0), 0);
     pump_deferred(window);
     ok = check_state(window, L"scroll") && ok;
+
+    // Exercise taskbar-adjacent placement independently of the runner's display size.
+    reserve_test_taskbar = true;
+    ok = inspect_combo(window, kMagicItemCategory, L"edge setup") && ok;
+    RECT combo_rect{}, window_rect{};
+    MONITORINFO monitor{sizeof(monitor)};
+    if (GetWindowRect(GetDlgItem(window, kMagicItemCategory), &combo_rect) &&
+        GetWindowRect(window, &window_rect) &&
+        GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitor)) {
+        SetWindowPos(window, nullptr, window_rect.left,
+            window_rect.top + monitor.rcWork.bottom - 10 - combo_rect.bottom,
+            0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        ok = check_state(window, L"work-area edge") && ok;
+    } else {
+        ok = false;
+    }
 
     DestroyWindow(window);
     UnregisterClassW(klass.lpszClassName, app_instance);

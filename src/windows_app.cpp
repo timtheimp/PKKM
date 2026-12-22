@@ -482,6 +482,7 @@ constexpr int kGreenbeltViewportHeight = 250;
 constexpr int kGreenbeltContentHeight = 1310;
 constexpr int kTurnActionsContentHeight = 3850;
 constexpr UINT kTurnActionsDeferredLayout = WM_APP + 41;
+constexpr UINT kTurnActionsPositionDropdown = WM_APP + 42;
 constexpr int kWindowOriginX = 80;
 constexpr int kWindowOriginY = 80;
 
@@ -7562,6 +7563,29 @@ LRESULT CALLBACK turn_actions_proc(HWND window, UINT message, WPARAM wparam, LPA
             if (!rebuild_turn_actions_tab_order(window))
                 SetWindowTextW(window, L"Turn Actions - Keyboard order unavailable");
             return 0;
+        case kTurnActionsPositionDropdown: {
+            const int id = static_cast<int>(wparam);
+            if (id != kMagicItemCategory && id != kSaleCategory) return 0;
+            HWND combo = GetDlgItem(window, id);
+            COMBOBOXINFO info{sizeof(info)};
+            RECT popup{};
+            MONITORINFO monitor{sizeof(monitor)};
+            if (combo && SendMessageW(combo, CB_GETDROPPEDSTATE, 0, 0) &&
+                GetComboBoxInfo(combo, &info) && info.hwndList &&
+                GetWindowRect(info.hwndList, &popup) &&
+                GetMonitorInfoW(MonitorFromWindow(combo, MONITOR_DEFAULTTONEAREST), &monitor)) {
+                // Native combo placement can include the taskbar on small displays.
+                // Move the existing list after it opens; retain all selectable rows.
+                const int x = std::max(monitor.rcWork.left,
+                    std::min(popup.left, monitor.rcWork.right - (popup.right - popup.left)));
+                const int y = std::max(monitor.rcWork.top,
+                    std::min(popup.top, monitor.rcWork.bottom - (popup.bottom - popup.top)));
+                if (x != popup.left || y != popup.top)
+                    SetWindowPos(info.hwndList, nullptr, x, y, 0, 0,
+                        SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+            }
+            return 0;
+        }
         case WM_VSCROLL: {
             SCROLLINFO info{sizeof(info), SIF_RANGE | SIF_PAGE | SIF_POS | SIF_TRACKPOS};
             GetScrollInfo(window, SB_VERT, &info);
@@ -7595,6 +7619,12 @@ LRESULT CALLBACK turn_actions_proc(HWND window, UINT message, WPARAM wparam, LPA
         }
         case WM_COMMAND:
             try {
+                if ((LOWORD(wparam) == kMagicItemCategory || LOWORD(wparam) == kSaleCategory) &&
+                    HIWORD(wparam) == CBN_DROPDOWN &&
+                    reinterpret_cast<HWND>(lparam) == GetDlgItem(window, LOWORD(wparam))) {
+                    PostMessageW(window, kTurnActionsPositionDropdown, LOWORD(wparam), 0);
+                    return 0;
+                }
                 if (handle_commission_input_change(window, wparam, lparam)) return 0;
                 else if (LOWORD(wparam) == kCommissionPicker && HIWORD(wparam) == BN_CLICKED
                     && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kCommissionPicker))
