@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "scope": "Review-only mapping of specific armor and specific shield tables; no routing repair, rule interpretation, or item generation.",
+  "source_url": "https://www.d20pfsrd.com/magic-items/magic-armor/",
+  "accessed_at_utc": "2026-10-28T06:08:58Z",
+  "access_method": "Live rendered DOM: document-order table indices including nested tables, direct caption, table.rows cell.innerText, and preceding table-wrapper sibling named anchors.",
+  "inventory_path": "references/magic-item-link-inventory.json",
+  "inventory_captured_at_utc": "2026-10-27T18:00:07.333512+00:00",
+  "inventory_file_sha256": "001eb067cb9da1ae982e56be1f43c19a10b2084800de6686856aa490c0b2bc66",
+  "inventory_page_index": 8,
+  "inventory_page_response_sha256": "d13fe2df7765a2638ca03756594ad8a44488e2ba531e0baff688d34a920d3e37",
+  "fingerprint_encoding": "SHA-256 of UTF-8 compact JSON array of rows of cell text; ensure_ascii=false, separators comma and colon, no newline; includes headers and unrolled rows.",
+  "verification": "Each of 12 live rendered table-row fingerprints exactly matched the corresponding captured inventory table. Caption and named anchor are independently observed live DOM evidence; the inventory does not preserve captions or anchor-to-table associations.",
+  "limitations_and_discrepancies": [
+    "All twelve captured headings are Spellscribed Armor, not the live table captions; headings were preserved in the inventory and must not be treated as table names.",
+    "Armor anchors are immediately preceding siblings of the table wrapper; shield anchors occur inside the immediately preceding paragraph. They are named anchors, not table IDs.",
+    "The lesser minor parent table shield hyperlink points to the armor fragment; the shield table's separate named anchor exists but does not repair that source link.",
+    "Several armor tables include en-dash unrolled rows: lesser medium All-seeing armor; greater medium Breastplate of the planes; lesser major Gug hide and Purgatory’s cowl; greater major Alchemist’s suit, Advocate’s armor, and Coruscating raiment. Do not assign ranges to them.",
+    "Matching text hashes do not verify historical HTML bytes, individual links, item descriptions, book parity, licensing, or probability of armor versus shield. Captured links and their historical statuses remain in the inventory."
+  ],
+  "bindings": [
+    {"inventory_table_index":15,"rendered_document_table_index":15,"caption":"Lesser Minor Specific Magic Armor","anchor_name":"Lesser-Minor-Specific-Magic-Armor","row_count":3,"row_text_sha256":"4c3f3452977631be8b91421aa16e817bf1c267b3bdf85c51b1f12e5966e763b8"},
+    {"inventory_table_index":16,"rendered_document_table_index":16,"caption":"Greater Minor Specific Magic Armor","anchor_name":"Greater-Minor-Specific-Magic-Armor","row_count":4,"row_text_sha256":"ed032a8f924d7096bdeed8f3cc77aeff0ca487d6316c944ed703b1072d74d463"},
+    {"inventory_table_index":17,"rendered_document_table_index":17,"caption":"Lesser Medium Specific Magic Armor","anchor_name":"Lesser-Medium-Specific-Magic-Armor","row_count":5,"row_text_sha256":"6e6e5d0e4b24085288c01deedcb101890f8ebb204beeb59d0bd24ba621b38a64"},
+    {"inventory_table_index":18,"rendered_document_table_index":18,"caption":"Greater Medium Specific Magic Armor","anchor_name":"Greater-Medium-Specific-Magic-Armor","row_count":10,"row_text_sha256":"cd9d20cc09bd8d6b9f05465914feec525100cc9750dd4bcf68d9f9ea64a64eb0"},
+    {"inventory_table_index":19,"rendered_document_table_index":19,"caption":"Lesser Major Specific Magic Armor","anchor_name":"Lesser-Major-Specific-Magic-Armor","row_count":10,"row_text_sha256":"2371c9dd2df084df5b7cab1b127a2a1670ae5157cebec3022a230ce0d8d5d37c"},
+    {"inventory_table_index":20,"rendered_document_table_index":20,"caption":"Greater Major Specific Magic Armor","anchor_name":"Greater-Major-Specific-Magic-Armor","row_count":21,"row_text_sha256":"3d99619c2f6c4845719d4532e620ed75302e2800e5b80a7a712c6f597cd171bd"},
+    {"inventory_table_index":26,"rendered_document_table_index":26,"caption":"Lesser Minor Specific Magic Shields","anchor_name":"Lesser-Minor-Specific-Magic-Shields","row_count":5,"row_text_sha256":"67f79c7bb9fbe8b998b048a1cf0df82520de6e76e7bd9b8afdefd5ee831cc5a4"},
+    {"inventory_table_index":27,"rendered_document_table_index":27,"caption":"Greater Minor Specific Magic Shields","anchor_name":"Greater-Minor-Specific-Magic-Shields","row_count":4,"row_text_sha256":"42d1455eed75b4ccf6dd8fe995925651b61a5169dafea629c6339b8d1613cdaf"},
+    {"inventory_table_index":28,"rendered_document_table_index":28,"caption":"Lesser Medium Specific Magic Shields","anchor_name":"Lesser-Medium-Specific-Magic-Shields","row_count":5,"row_text_sha256":"f18718f1830b8e791a8d37ba0c8c544a0df6b34eec8e6fed1af3d846159a6519"},
+    {"inventory_table_index":29,"rendered_document_table_index":29,"caption":"Greater Medium Specific Magic Shields","anchor_name":"Greater-Medium-Specific-Magic-Shields","row_count":6,"row_text_sha256":"06d85310fffccdd772a280b9d50ff35f227984a6a2e90339cbcf2466ab8af447"},
+    {"inventory_table_index":30,"rendered_document_table_index":30,"caption":"Lesser Major Specific Magic Shields","anchor_name":"Lesser-Major-Specific-Magic-Shields","row_count":6,"row_text_sha256":"40a8ba22e3066b205380d1ed26aad2981f85cf4b4fadf20d391575d1292d24f7"},
+    {"inventory_table_index":31,"rendered_document_table_index":31,"caption":"Greater Major Specific Magic Shields","anchor_name":"Greater-Major-Specific-Magic-Shields","row_count":7,"row_text_sha256":"42fdda2a3c770e1e28b995654ff8f5302e9915ee1400b5e65d660df8fba1ba6a"}
+  ]
+}

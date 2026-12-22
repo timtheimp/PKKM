@@ -1,0 +1,2820 @@
+{
+  "schema_version": 1,
+  "inventory_sha256": "001eb067cb9da1ae982e56be1f43c19a10b2084800de6686856aa490c0b2bc66",
+  "captured_at_utc": "2026-10-27T18:00:07.333512+00:00",
+  "scope": "Review-only bounded greater-major armor-to-specific-armor path; not a generation engine.",
+  "independent_validation": "Live browser DOM inspection on 2026-10-27 found named anchors immediately followed by tables captioned Greater Major Magic Armor or Shield and Greater Major Specific Magic Armor. This is independent of the captured inventory but does not authenticate historical HTML bytes or original-book parity.",
+  "limitations": [
+    "Armor versus shield selection and its probability are not supplied; explicit caller choice required.",
+    "Literal links and statuses are preserved, not repaired; anchor existence alone does not establish target semantics.",
+    "The live DOM inspection is not a hash of the captured page. Source rights and book parity are unreviewed.",
+    "Unrolled rows and footnotes are preserved, not assigned a probability.",
+    "All non-specific-armor branches, upstream routing and item-definition validation remain out of scope."
+  ],
+  "nodes": [
+    {
+      "id": "greater-major-armor-or-shield",
+      "source": {
+        "url": "https://www.d20pfsrd.com/magic-items/magic-armor/",
+        "page_sha256": "d13fe2df7765a2638ca03756594ad8a44488e2ba531e0baff688d34a920d3e37",
+        "table_index": 8,
+        "captured_heading": "Spellscribed Armor",
+        "header": {
+          "cells": [
+            {
+              "kind": "th",
+              "text": "d%",
+              "links": [],
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "kind": "th",
+              "text": "Armor or Shield",
+              "links": [],
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        }
+      },
+      "coverage": {
+        "gaps": [],
+        "overlaps": []
+      },
+      "rows": [
+        {
+          "row_index": 1,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "01—10",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "+4 armor or shield (16,000 gp base price)",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 1,
+            "max": 10,
+            "literal": "01—10"
+          },
+          "targets": [],
+          "flags": []
+        },
+        {
+          "row_index": 2,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "11—20",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "+5 armor or shield (25,000 gp base price)",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 11,
+            "max": 20,
+            "literal": "11—20"
+          },
+          "targets": [],
+          "flags": []
+        },
+        {
+          "row_index": 3,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "21—30",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "+4 armor with one +1 special ability1 or +4 shield with one +1 special ability1",
+                "links": [
+                  {
+                    "href": "#plus1-Armor-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus1-Armor-Special-Abilities",
+                    "text": "+1 special ability",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  },
+                  {
+                    "href": "#plus1-Shield-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus1-Shield-Special-Abilities",
+                    "text": "+1 special ability",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 21,
+            "max": 30,
+            "literal": "21—30"
+          },
+          "targets": [
+            {
+              "type": "armor_table",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "#plus1-Armor-Special-Abilities",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus1-Armor-Special-Abilities",
+                "text": "+1 special ability",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding"
+            },
+            {
+              "type": "shield_table",
+              "cell_index": 1,
+              "link_index": 1,
+              "literal_link": {
+                "href": "#plus1-Shield-Special-Abilities",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus1-Shield-Special-Abilities",
+                "text": "+1 special ability",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 4,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "31—38",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "+4 armor with one +2 special ability1 or +4 shield with one +2 special ability1",
+                "links": [
+                  {
+                    "href": "#plus2-Armor-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus2-Armor-Special-Abilities",
+                    "text": "+2 special ability",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  },
+                  {
+                    "href": "#plus2-Shield-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus2-Shield-Special-Abilities",
+                    "text": "+2 special ability",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 31,
+            "max": 38,
+            "literal": "31—38"
+          },
+          "targets": [
+            {
+              "type": "armor_table",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "#plus2-Armor-Special-Abilities",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus2-Armor-Special-Abilities",
+                "text": "+2 special ability",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding"
+            },
+            {
+              "type": "shield_table",
+              "cell_index": 1,
+              "link_index": 1,
+              "literal_link": {
+                "href": "#plus2-Shield-Special-Abilities",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus2-Shield-Special-Abilities",
+                "text": "+2 special ability",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 5,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "39—46",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "+4 armor with one +3 special ability1 or +4 shield with one +3 special ability1",
+                "links": [
+                  {
+                    "href": "#plus3-Armor-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus3-Armor-Special-Abilities",
+                    "text": "+3 special ability",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  },
+                  {
+                    "href": "#plus3-Shield-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus3-Shield-Special-Abilities",
+                    "text": "+3 special ability",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 39,
+            "max": 46,
+            "literal": "39—46"
+          },
+          "targets": [
+            {
+              "type": "armor_table",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "#plus3-Armor-Special-Abilities",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus3-Armor-Special-Abilities",
+                "text": "+3 special ability",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding"
+            },
+            {
+              "type": "shield_table",
+              "cell_index": 1,
+              "link_index": 1,
+              "literal_link": {
+                "href": "#plus3-Shield-Special-Abilities",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus3-Shield-Special-Abilities",
+                "text": "+3 special ability",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 6,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "47—51",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "+4 armor with one +4 special ability1 or +4 shield with one +4 special ability1",
+                "links": [
+                  {
+                    "href": "#plus4-Armor-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus4-Armor-Special-Abilities",
+                    "text": "+4 special ability",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  },
+                  {
+                    "href": "#plus4-Shield-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus4-Shield-Special-Abilities",
+                    "text": "+4 special ability",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 47,
+            "max": 51,
+            "literal": "47—51"
+          },
+          "targets": [
+            {
+              "type": "armor_table",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "#plus4-Armor-Special-Abilities",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus4-Armor-Special-Abilities",
+                "text": "+4 special ability",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding"
+            },
+            {
+              "type": "shield_table",
+              "cell_index": 1,
+              "link_index": 1,
+              "literal_link": {
+                "href": "#plus4-Shield-Special-Abilities",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus4-Shield-Special-Abilities",
+                "text": "+4 special ability",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 7,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "52—59",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "+5 armor with one +1 special ability1 or +5 shield with one +1 special ability1",
+                "links": [
+                  {
+                    "href": "#plus1-Armor-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus1-Armor-Special-Abilities",
+                    "text": "+1 special ability",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  },
+                  {
+                    "href": "#plus1-Shield-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus1-Shield-Special-Abilities",
+                    "text": "+1 special ability",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 52,
+            "max": 59,
+            "literal": "52—59"
+          },
+          "targets": [
+            {
+              "type": "armor_table",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "#plus1-Armor-Special-Abilities",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus1-Armor-Special-Abilities",
+                "text": "+1 special ability",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding"
+            },
+            {
+              "type": "shield_table",
+              "cell_index": 1,
+              "link_index": 1,
+              "literal_link": {
+                "href": "#plus1-Shield-Special-Abilities",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus1-Shield-Special-Abilities",
+                "text": "+1 special ability",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 8,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "60—67",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "+5 armor with one +2 special ability1 or +5 shield with one +2 special ability1",
+                "links": [
+                  {
+                    "href": "#plus2-Armor-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus2-Armor-Special-Abilities",
+                    "text": "+2 special ability",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  },
+                  {
+                    "href": "#plus2-Shield-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus2-Shield-Special-Abilities",
+                    "text": "+2 special ability",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 60,
+            "max": 67,
+            "literal": "60—67"
+          },
+          "targets": [
+            {
+              "type": "armor_table",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "#plus2-Armor-Special-Abilities",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus2-Armor-Special-Abilities",
+                "text": "+2 special ability",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding"
+            },
+            {
+              "type": "shield_table",
+              "cell_index": 1,
+              "link_index": 1,
+              "literal_link": {
+                "href": "#plus2-Shield-Special-Abilities",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus2-Shield-Special-Abilities",
+                "text": "+2 special ability",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 9,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "68—71",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "+5 armor with one +3 special ability1 or +5 shield with one +3 special ability1",
+                "links": [
+                  {
+                    "href": "#plus3-Armor-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus3-Armor-Special-Abilities",
+                    "text": "+3 special ability",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  },
+                  {
+                    "href": "#plus3-Shield-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus3-Shield-Special-Abilities",
+                    "text": "+3 special ability",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 68,
+            "max": 71,
+            "literal": "68—71"
+          },
+          "targets": [
+            {
+              "type": "armor_table",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "#plus3-Armor-Special-Abilities",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus3-Armor-Special-Abilities",
+                "text": "+3 special ability",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding"
+            },
+            {
+              "type": "shield_table",
+              "cell_index": 1,
+              "link_index": 1,
+              "literal_link": {
+                "href": "#plus3-Shield-Special-Abilities",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus3-Shield-Special-Abilities",
+                "text": "+3 special ability",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 10,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "72—74",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "+5 armor with two +2 special abilities1 or +5 shield with two +2 special abilities1",
+                "links": [
+                  {
+                    "href": "#plus2-Armor-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus2-Armor-Special-Abilities",
+                    "text": "+2 special abilities",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  },
+                  {
+                    "href": "#plus2-Armor-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus2-Armor-Special-Abilities",
+                    "text": "+2 special abilities",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 72,
+            "max": 74,
+            "literal": "72—74"
+          },
+          "targets": [
+            {
+              "type": "armor_table",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "#plus2-Armor-Special-Abilities",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus2-Armor-Special-Abilities",
+                "text": "+2 special abilities",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding"
+            },
+            {
+              "type": "shield_table",
+              "cell_index": 1,
+              "link_index": 1,
+              "literal_link": {
+                "href": "#plus2-Armor-Special-Abilities",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus2-Armor-Special-Abilities",
+                "text": "+2 special abilities",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding"
+            }
+          ],
+          "flags": [
+            "shield-labeled link points to armor fragment; literal link retained"
+          ]
+        },
+        {
+          "row_index": 11,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "75—77",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "+5 armor with one +4 special ability1 or +5 shield with one +4 special ability1",
+                "links": [
+                  {
+                    "href": "#plus4-Armor-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus4-Armor-Special-Abilities",
+                    "text": "+4 special ability",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  },
+                  {
+                    "href": "#plus4-Shield-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus4-Shield-Special-Abilities",
+                    "text": "+4 special ability",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 75,
+            "max": 77,
+            "literal": "75—77"
+          },
+          "targets": [
+            {
+              "type": "armor_table",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "#plus4-Armor-Special-Abilities",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus4-Armor-Special-Abilities",
+                "text": "+4 special ability",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding"
+            },
+            {
+              "type": "shield_table",
+              "cell_index": 1,
+              "link_index": 1,
+              "literal_link": {
+                "href": "#plus4-Shield-Special-Abilities",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus4-Shield-Special-Abilities",
+                "text": "+4 special ability",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 12,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "78—80",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "+5 armor with one +5 special ability1 or +5 shield with one +5 special ability1",
+                "links": [
+                  {
+                    "href": "#plus5-Armor-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus5-Armor-Special-Abilities",
+                    "text": "+5 special ability",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  },
+                  {
+                    "href": "#plus5-Shield-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus5-Shield-Special-Abilities",
+                    "text": "+5 special ability",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 78,
+            "max": 80,
+            "literal": "78—80"
+          },
+          "targets": [
+            {
+              "type": "armor_table",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "#plus5-Armor-Special-Abilities",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus5-Armor-Special-Abilities",
+                "text": "+5 special ability",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding"
+            },
+            {
+              "type": "shield_table",
+              "cell_index": 1,
+              "link_index": 1,
+              "literal_link": {
+                "href": "#plus5-Shield-Special-Abilities",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#plus5-Shield-Special-Abilities",
+                "text": "+5 special ability",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 13,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "81—100",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Greater major specific armor or shield",
+                "links": [
+                  {
+                    "href": "#Greater-Major-Specific-Magic-Armor",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#Greater-Major-Specific-Magic-Armor",
+                    "text": "Greater major specific armor",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  },
+                  {
+                    "href": "#Greater-Major-Specific-Magic-Shields",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#Greater-Major-Specific-Magic-Shields",
+                    "text": "shield",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 81,
+            "max": 100,
+            "literal": "81—100"
+          },
+          "targets": [
+            {
+              "type": "armor_table",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "#Greater-Major-Specific-Magic-Armor",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#Greater-Major-Specific-Magic-Armor",
+                "text": "Greater major specific armor",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding",
+              "candidate_node": "greater-major-specific-armor",
+              "binding": "independently_observed_live_dom_not_proven_for_captured_bytes"
+            },
+            {
+              "type": "shield_table",
+              "cell_index": 1,
+              "link_index": 1,
+              "literal_link": {
+                "href": "#Greater-Major-Specific-Magic-Shields",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/#Greater-Major-Specific-Magic-Shields",
+                "text": "shield",
+                "status": "verified_fragment",
+                "role": "unclassified"
+              },
+              "status": "anchor_only_not_table_binding"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 14,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "1 See Table: Armor Special Abilities and Table: Shield Special Abilities",
+                "links": [
+                  {
+                    "href": "-Armor-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/-Armor-Special-Abilities",
+                    "text": "Table: Armor Special Abilities",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  },
+                  {
+                    "href": "-Shield-Special-Abilities",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/-Shield-Special-Abilities",
+                    "text": "Table: Shield Special Abilities",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": "3",
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "instruction_or_footnote",
+            "literal": "1 See Table: Armor Special Abilities and Table: Shield Special Abilities"
+          },
+          "targets": [],
+          "flags": []
+        }
+      ]
+    },
+    {
+      "id": "greater-major-specific-armor",
+      "source": {
+        "url": "https://www.d20pfsrd.com/magic-items/magic-armor/",
+        "page_sha256": "d13fe2df7765a2638ca03756594ad8a44488e2ba531e0baff688d34a920d3e37",
+        "table_index": 20,
+        "captured_heading": "Spellscribed Armor",
+        "header": {
+          "cells": [
+            {
+              "kind": "th",
+              "text": "d%",
+              "links": [],
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "kind": "th",
+              "text": "Armor",
+              "links": [],
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "kind": "th",
+              "text": "Price (gp)",
+              "links": [],
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "kind": "th",
+              "text": "Source",
+              "links": [],
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        }
+      },
+      "coverage": {
+        "gaps": [],
+        "overlaps": []
+      },
+      "rows": [
+        {
+          "row_index": 1,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "01—10",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Breastplate of command",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/breastplate-of-command",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/breastplate-of-command",
+                    "text": "Breastplate of command",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "25,400",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 1,
+            "max": 10,
+            "literal": "01—10"
+          },
+          "targets": [
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/breastplate-of-command",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/breastplate-of-command",
+                "text": "Breastplate of command",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "source_reference",
+              "cell_index": 3,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "text": "PZO1123",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 2,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "11—14",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Forsaken banded mail",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/forsaken-banded-mail",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/forsaken-banded-mail",
+                    "text": "Forsaken banded mail",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "25,400",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 11,
+            "max": 14,
+            "literal": "11—14"
+          },
+          "targets": [
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/forsaken-banded-mail",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/forsaken-banded-mail",
+                "text": "Forsaken banded mail",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "source_reference",
+              "cell_index": 3,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "text": "PZO1123",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 3,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "15—24",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Mithral full plate of speed",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/mithral-full-plate-of-speed",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/mithral-full-plate-of-speed",
+                    "text": "Mithral full plate of speed",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "26,500",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 15,
+            "max": 24,
+            "literal": "15—24"
+          },
+          "targets": [
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/mithral-full-plate-of-speed",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/mithral-full-plate-of-speed",
+                "text": "Mithral full plate of speed",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "source_reference",
+              "cell_index": 3,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "text": "PZO1123",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 4,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "25—28",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Warden of the woods",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/warden-of-the-woods",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/warden-of-the-woods",
+                    "text": "Warden of the woods",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "29,350",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 25,
+            "max": 28,
+            "literal": "25—28"
+          },
+          "targets": [
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/warden-of-the-woods",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/warden-of-the-woods",
+                "text": "Warden of the woods",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "source_reference",
+              "cell_index": 3,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "text": "PZO1123",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 5,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "–",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Alchemist’s suit",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/alchemist-s-suit/",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/alchemist-s-suit/",
+                    "text": "Alchemist’s suit",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "30,250",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO9455",
+                "links": [
+                  {
+                    "href": "https://www.opengamingstore.com/products/melee-tactics-toolbox-pathfinder-player-companion",
+                    "url": "https://www.opengamingstore.com/products/melee-tactics-toolbox-pathfinder-player-companion",
+                    "text": "PZO9455",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "unrolled",
+            "literal": "–"
+          },
+          "targets": [
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/alchemist-s-suit/",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/alchemist-s-suit/",
+                "text": "Alchemist’s suit",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "source_reference",
+              "cell_index": 3,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.opengamingstore.com/products/melee-tactics-toolbox-pathfinder-player-companion",
+                "url": "https://www.opengamingstore.com/products/melee-tactics-toolbox-pathfinder-player-companion",
+                "text": "PZO9455",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 6,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "29—32",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Scarab breastplate",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/scarab-breastplate",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/scarab-breastplate",
+                    "text": "Scarab breastplate",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "32,350",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 29,
+            "max": 32,
+            "literal": "29—32"
+          },
+          "targets": [
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/scarab-breastplate",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/scarab-breastplate",
+                "text": "Scarab breastplate",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "source_reference",
+              "cell_index": 3,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "text": "PZO1123",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 7,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "–",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Advocate’s armor",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/advocate-s-armor/",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/advocate-s-armor/",
+                    "text": "Advocate’s armor",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "33,160",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO9455",
+                "links": [
+                  {
+                    "href": "https://www.opengamingstore.com/products/melee-tactics-toolbox-pathfinder-player-companion",
+                    "url": "https://www.opengamingstore.com/products/melee-tactics-toolbox-pathfinder-player-companion",
+                    "text": "PZO9455",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "unrolled",
+            "literal": "–"
+          },
+          "targets": [
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/advocate-s-armor/",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/advocate-s-armor/",
+                "text": "Advocate’s armor",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "source_reference",
+              "cell_index": 3,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.opengamingstore.com/products/melee-tactics-toolbox-pathfinder-player-companion",
+                "url": "https://www.opengamingstore.com/products/melee-tactics-toolbox-pathfinder-player-companion",
+                "text": "PZO9455",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 8,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "33—38",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Giant-hide armor (ogre)",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                    "text": "Giant-hide armor",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  },
+                  {
+                    "href": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/ogre",
+                    "url": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/ogre",
+                    "text": "ogre",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "39,165",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 33,
+            "max": 38,
+            "literal": "33—38"
+          },
+          "targets": [
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                "text": "Giant-hide armor",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 1,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/ogre",
+                "url": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/ogre",
+                "text": "ogre",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "source_reference",
+              "cell_index": 3,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "text": "PZO1123",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            }
+          ],
+          "flags": [
+            "multiple item-cell links; individual semantics not verified"
+          ]
+        },
+        {
+          "row_index": 9,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "39—42",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Hamatula hide",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/hamatula-hide",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/hamatula-hide",
+                    "text": "Hamatula hide",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "44,215",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 39,
+            "max": 42,
+            "literal": "39—42"
+          },
+          "targets": [
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/hamatula-hide",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/hamatula-hide",
+                "text": "Hamatula hide",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "source_reference",
+              "cell_index": 3,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "text": "PZO1123",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 10,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "43—48",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Giant-hide armor (hill giant)",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                    "text": "Giant-hide armor",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  },
+                  {
+                    "href": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/giant-true/giant-hill",
+                    "url": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/giant-true/giant-hill",
+                    "text": "hill giant",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "46,665",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 43,
+            "max": 48,
+            "literal": "43—48"
+          },
+          "targets": [
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                "text": "Giant-hide armor",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 1,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/giant-true/giant-hill",
+                "url": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/giant-true/giant-hill",
+                "text": "hill giant",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "source_reference",
+              "cell_index": 3,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "text": "PZO1123",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            }
+          ],
+          "flags": [
+            "multiple item-cell links; individual semantics not verified"
+          ]
+        },
+        {
+          "row_index": 11,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "49—52",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Demon armor",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/demon-armor",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/demon-armor",
+                    "text": "Demon armor",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "52,260",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 49,
+            "max": 52,
+            "literal": "49—52"
+          },
+          "targets": [
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/demon-armor",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/demon-armor",
+                "text": "Demon armor",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "source_reference",
+              "cell_index": 3,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "text": "PZO1123",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 12,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "53—58",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Giant-hide armor (stone, fire, or frost giant)",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                    "text": "Giant-hide armor",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  },
+                  {
+                    "href": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/giant-true/giant-frost",
+                    "url": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/giant-true/giant-frost",
+                    "text": "frost giant",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "54,165",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 53,
+            "max": 58,
+            "literal": "53—58"
+          },
+          "targets": [
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                "text": "Giant-hide armor",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 1,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/giant-true/giant-frost",
+                "url": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/giant-true/giant-frost",
+                "text": "frost giant",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "source_reference",
+              "cell_index": 3,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "text": "PZO1123",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            }
+          ],
+          "flags": [
+            "multiple item-cell links; individual semantics not verified"
+          ]
+        },
+        {
+          "row_index": 13,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "59—64",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Giant-hide armor (troll)",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                    "text": "Giant-hide armor",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  },
+                  {
+                    "href": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/troll",
+                    "url": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/troll",
+                    "text": "troll",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "59,165",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 59,
+            "max": 64,
+            "literal": "59—64"
+          },
+          "targets": [
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                "text": "Giant-hide armor",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 1,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/troll",
+                "url": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/troll",
+                "text": "troll",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "source_reference",
+              "cell_index": 3,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "text": "PZO1123",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            }
+          ],
+          "flags": [
+            "multiple item-cell links; individual semantics not verified"
+          ]
+        },
+        {
+          "row_index": 14,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "65—70",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Mail of malevolence",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/mail-of-malevolence",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/mail-of-malevolence",
+                    "text": "Mail of malevolence",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "61,300",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 65,
+            "max": 70,
+            "literal": "65—70"
+          },
+          "targets": [
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/mail-of-malevolence",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/mail-of-malevolence",
+                "text": "Mail of malevolence",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "source_reference",
+              "cell_index": 3,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "text": "PZO1123",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 15,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "–",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Coruscating raiment",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/coruscating-raiment/",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/coruscating-raiment/",
+                    "text": "Coruscating raiment",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "63,150",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PRG:PA",
+                "links": [
+                  {
+                    "href": "https://amzn.to/2K0LTdJ",
+                    "url": "https://amzn.to/2K0LTdJ",
+                    "text": "PRG:PA",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "unrolled",
+            "literal": "–"
+          },
+          "targets": [
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/coruscating-raiment/",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/coruscating-raiment/",
+                "text": "Coruscating raiment",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "source_reference",
+              "cell_index": 3,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://amzn.to/2K0LTdJ",
+                "url": "https://amzn.to/2K0LTdJ",
+                "text": "PRG:PA",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 16,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "71—76",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Giant-hide armor (cloud giant)",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                    "text": "Giant-hide armor",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  },
+                  {
+                    "href": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/giant-true/giant-cloud",
+                    "url": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/giant-true/giant-cloud",
+                    "text": "cloud giant",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "69,165",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 71,
+            "max": 76,
+            "literal": "71—76"
+          },
+          "targets": [
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                "text": "Giant-hide armor",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 1,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/giant-true/giant-cloud",
+                "url": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/giant-true/giant-cloud",
+                "text": "cloud giant",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "source_reference",
+              "cell_index": 3,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "text": "PZO1123",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            }
+          ],
+          "flags": [
+            "multiple item-cell links; individual semantics not verified"
+          ]
+        },
+        {
+          "row_index": 17,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "77—82",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Giant-hide armor (storm giant)",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                    "text": "Giant-hide armor",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  },
+                  {
+                    "href": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/giant-true/giant-storm",
+                    "url": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/giant-true/giant-storm",
+                    "text": "storm giant",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "76,665",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 77,
+            "max": 82,
+            "literal": "77—82"
+          },
+          "targets": [
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/giant-hide-armor",
+                "text": "Giant-hide armor",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 1,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/giant-true/giant-storm",
+                "url": "https://www.d20pfsrd.com/bestiary/monster-listings/humanoids/giants/giant-true/giant-storm",
+                "text": "storm giant",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "source_reference",
+              "cell_index": 3,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "text": "PZO1123",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            }
+          ],
+          "flags": [
+            "multiple item-cell links; individual semantics not verified"
+          ]
+        },
+        {
+          "row_index": 18,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "83—88",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Daystar half-plate",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/daystar-half-plate",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/daystar-half-plate",
+                    "text": "Daystar half-plate",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "81,250",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 83,
+            "max": 88,
+            "literal": "83—88"
+          },
+          "targets": [
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/daystar-half-plate",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/daystar-half-plate",
+                "text": "Daystar half-plate",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "source_reference",
+              "cell_index": 3,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "text": "PZO1123",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 19,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "89—96",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Invincible armor",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/invincible-armor",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/invincible-armor",
+                    "text": "Invincible armor",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "137,650",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 89,
+            "max": 96,
+            "literal": "89—96"
+          },
+          "targets": [
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/invincible-armor",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/invincible-armor",
+                "text": "Invincible armor",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "source_reference",
+              "cell_index": 3,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "text": "PZO1123",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "row_index": 20,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "97—100",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Prismatic plate",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/prismatic-plate",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/prismatic-plate",
+                    "text": "Prismatic plate",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "160,650",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 97,
+            "max": 100,
+            "literal": "97—100"
+          },
+          "targets": [
+            {
+              "type": "item_or_related_definition",
+              "cell_index": 1,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/prismatic-plate",
+                "url": "https://www.d20pfsrd.com/magic-items/magic-armor/specific-magic-armor/prismatic-plate",
+                "text": "Prismatic plate",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            },
+            {
+              "type": "source_reference",
+              "cell_index": 3,
+              "link_index": 0,
+              "literal_link": {
+                "href": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "url": "https://www.opengamingstore.com/products/pathfinder-roleplaying-game-ultimate-equipment",
+                "text": "PZO1123",
+                "status": "unverified_target",
+                "role": "unclassified"
+              },
+              "status": "unverified_target"
+            }
+          ],
+          "flags": []
+        }
+      ]
+    }
+  ]
+}

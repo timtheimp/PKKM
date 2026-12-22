@@ -1,12 +1,28 @@
 #include "pkkm/kingdom.hpp"
+#include "pkkm/commission_catalog.hpp"
 #include "pkkm/buildings.hpp"
+#include "pkkm/greenbelt.hpp"
+#include "pkkm/frozen_armor.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
+#include <atomic>
+#include <cerrno>
+#include <cstdio>
 #include <cctype>
+#include <fcntl.h>
+#ifdef _WIN32
+#include <io.h>
+#include <process.h>
+#include <share.h>
+#include <sys/stat.h>
+#else
+#include <unistd.h>
+#endif
 #include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <limits>
+#include <set>
 #include <stdexcept>
 #ifdef _WIN32
 #define NOMINMAX
@@ -14,6 +30,20 @@
 #endif
 
 namespace pkkm {
+void validate_random_magic_item_audit_category(const std::string& tier, const SettlementMagicItemAudit& audit) {
+    if (audit.algorithm != "mt19937_64-std-uniform-int-distribution-two-stream-v1")
+        throw std::invalid_argument("Unsupported random magic-item audit algorithm");
+    if ((tier != "minor" && tier != "medium" && tier != "major") || audit.category_roll < 1 || audit.category_roll > 100)
+        throw std::invalid_argument("Invalid random magic-item audit tier or category roll");
+    const int minor[] = {4,9,44,46,46,81,81,91,100};
+    const int medium[] = {10,20,30,40,50,65,68,83,100};
+    const int major[] = {10,20,25,35,45,55,75,80,100};
+    const char* names[] = {"Armor and shields","Weapons","Potions","Rings","Rods","Scrolls","Staves","Wands","Wondrous items"};
+    const int* limits = tier == "minor" ? minor : tier == "medium" ? medium : major;
+    int index = 0; while (index < 8 && audit.category_roll > limits[index]) ++index;
+    if (audit.category != names[index])
+        throw std::invalid_argument("Random magic-item audit category contradicts roll");
+}
 namespace {
 using Json = nlohmann::json;
 
@@ -73,6 +103,17 @@ bool is_template_chrome_cell(const SettlementMap& map, int row, int column) {
 }
 
 void reject_spreadsheet_destination(const std::filesystem::path& destination) {
+#ifdef _WIN32
+    const auto root = destination.root_name().native();
+    if (!root.empty() && (root.back() == L'.' || root.back() == L' '))
+        throw std::invalid_argument("Refusing ambiguous Windows save path root");
+    for (const auto& component : destination.relative_path()) {
+        const auto& name = component.native();
+        if (name.empty() || name == L"." || name == L"..") continue;
+        if (name.back() == L'.' || name.back() == L' ')
+            throw std::invalid_argument("Refusing ambiguous Windows save path component");
+    }
+#endif
     auto extension = destination.extension().string();
     std::transform(extension.begin(), extension.end(), extension.begin(),
                    [](unsigned char character) { return static_cast<char>(std::tolower(character)); });
@@ -188,10 +229,26 @@ void require_fields(const Json& root) {
     if (!root.at("settlements").is_array()) throw std::runtime_error("settlements must be an array");
     if (!root.at("buildings").is_array()) throw std::runtime_error("buildings must be an array");
 }
+
+void validate_commission_source_assertion(const CommissionSourceAssertion& s,
+                                          const std::string& item_name,
+                                          int market_price_gp) {
+    if (s.version != 1 || s.selected_name != item_name || s.selected_name.empty()
+        || s.listed_price_gp < 0 || s.listed_price_gp != market_price_gp
+        || s.page_url.empty() || s.captured_at_utc.empty()
+        || s.table_index < 0 || s.row_index < 0 || s.table_heading.empty()
+        || s.table_column.empty() || s.book_label.empty() || s.page_sha256.size() != 64
+        || !std::all_of(s.page_sha256.begin(), s.page_sha256.end(), [](unsigned char c) {
+            return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
+        })) throw std::invalid_argument("Invalid commission source assertion");
+}
 }
 
 void validate(const Kingdom& k) {
-    if (k.schema_version != 10) throw std::invalid_argument("Unsupported schema version");
+    (void)spell_item_profile_name(k.spell_item_source_profile);
+    if (k.magic_item_upkeep_source != "legacy-catalog" && k.magic_item_upkeep_source != "capture-tables")
+        throw std::invalid_argument("Unsupported city magic-item upkeep source");
+    if (k.schema_version != 11) throw std::invalid_argument("Unsupported schema version");
     if (k.name.empty()) throw std::invalid_argument("Kingdom name must not be empty");
     if (k.turn < 1) throw std::invalid_argument("Turn must be at least 1");
 
@@ -205,8 +262,37 @@ void validate(const Kingdom& k) {
         for (const auto& building : s.building_inventory) {
             if (building.name.empty() || building.count < 0)
                 throw std::invalid_argument("Settlement building must have a name and nonnegative count");
+            if (building.bp_cost < 0)
+                throw std::invalid_argument("Settlement building BP cost cannot be negative");
+            if (building.stat_effects.size() > 5)
+                throw std::invalid_argument("Settlement building supports at most five structured stat effects");
+            if (!building.custom && (!building.stat_effects.empty() || building.bp_cost != 0))
+                throw std::invalid_argument("Non-custom settlement buildings cannot define custom cost or stat effects");
+            for (const auto& effect : building.stat_effects) {
+                static const std::vector<std::string> supported_stats{
+                    "Economy", "Loyalty", "Stability", "Defense", "Unrest", "Consumption"};
+                if (std::find(supported_stats.begin(), supported_stats.end(), effect.stat) == supported_stats.end()
+                    || effect.delta == 0)
+                    throw std::invalid_argument("Settlement custom building effects need a supported nonzero stat delta");
+            }
         }
-        for (const auto& stock : s.random_magic_item_stock) {
+        for (const auto& ack : s.magic_item_upkeep_acknowledgements) {
+            const bool reason_present = std::any_of(ack.reason.begin(), ack.reason.end(), [](unsigned char ch) { return !std::isspace(ch); });
+            if (s.id.empty() || ack.settlement_id != s.id || ack.turn < 1 || ack.turn > k.turn || !reason_present
+                || (ack.status != "unlinked" && ack.status != "legacy_ambiguous"))
+                throw std::invalid_argument("Invalid city upkeep acknowledgement");
+        }
+        if (s.magic_item_upkeep_turn < 0 || s.magic_item_upkeep_turn > k.turn)
+            throw std::invalid_argument("Invalid settlement magic-item upkeep turn");
+        std::set<std::pair<std::string, int>> stock_slots;
+        const auto validate_stock = [&](const SettlementMagicItemStock& stock, bool history) {
+            if (!stock.source_validation_identity.empty()) {
+                if (!history || stock.source_validation_identity != "armor-source-category-v1" || stock.armor_resolution
+                    || stock.state != "manual_resolution" || !stock.audit)
+                    throw std::invalid_argument("Invalid archived source validation identity");
+                // The frozen resolver checks the v1 category audit and all source inputs.
+                resolve_frozen_armor("armor-capture-v1-001eb067cb9da1ae982e56be1f43c19a10b2084800de6686856aa490c0b2bc66", stock, ArmorChoice::armor, std::nullopt);
+            }
             if (stock.tier != "minor" && stock.tier != "medium" && stock.tier != "major")
                 throw std::invalid_argument("Settlement random magic-item stock has an unsupported tier");
             if (stock.slot_index < 1 || stock.state.empty())
@@ -218,7 +304,75 @@ void validate(const Kingdom& k) {
                 throw std::invalid_argument("Settlement random magic-item stock values cannot be negative");
             if (stock.state == "generated" && stock.item_name.empty())
                 throw std::invalid_argument("Generated random magic-item stock requires an item name");
+            const bool has_provenance = std::any_of(stock.resolution_provenance.begin(), stock.resolution_provenance.end(),
+                [](unsigned char ch) { return !std::isspace(ch); });
+            if ((stock.resolution_kind == "manual" && !has_provenance)
+                || (stock.resolution_kind != "manual" && !stock.resolution_provenance.empty()))
+                throw std::invalid_argument("Manual random magic-item resolution requires provenance exclusively");
+            if ((stock.resolution_kind == "armor_confirmed") != stock.armor_resolution.has_value())
+                throw std::invalid_argument("Confirmed armor requires structured resolution");
+            if (stock.armor_resolution) {
+                const auto& r = *stock.armor_resolution;
+                const auto valid_row = [](const ArmorReferenceRow& row) {
+                    return row.minimum >= 1 && row.maximum <= 100 && row.minimum <= row.maximum
+                        && row.roll >= row.minimum && row.roll <= row.maximum && row.row_index >= 0
+                        && !row.name.empty() && !row.provenance_json.empty();
+                };
+                if (!stock.audit || (stock.state != "generated" && stock.state != "sold")
+                    || (r.choice != ArmorChoice::armor && r.choice != ArmorChoice::shield)
+                    || r.nested_roll != r.selected_row.roll || r.parent_row.roll != stock.audit->item_roll
+                    || r.source_profile != stock.audit->source_profile || r.source_profile.empty()
+                    || r.parent_provenance_json.empty() || r.nested_provenance_json.empty()
+                    || !valid_row(r.parent_row) || !valid_row(r.selected_row))
+                    throw std::invalid_argument("Invalid confirmed armor resolution");
+                for (const auto* text : {&r.parent_provenance_json, &r.nested_provenance_json,
+                                         &r.parent_row.provenance_json, &r.selected_row.provenance_json})
+                    if (!nlohmann::json::accept(*text) || !nlohmann::json::parse(*text).is_object())
+                        throw std::invalid_argument("Invalid armor provenance JSON");
+                auto pending = stock;
+                pending.state = "manual_resolution";
+                const auto expected = resolve_frozen_armor(r.source_identity, pending, r.choice, r.nested_roll);
+                const auto equal_row = [](const ArmorReferenceRow& a, const ArmorReferenceRow& b) {
+                    return a.minimum == b.minimum && a.maximum == b.maximum && a.row_index == b.row_index
+                        && a.roll == b.roll && a.name == b.name && a.price_gp == b.price_gp
+                        && a.source_code == b.source_code && nlohmann::json::parse(a.provenance_json) == nlohmann::json::parse(b.provenance_json);
+                };
+                if (!equal_row(r.parent_row, expected.parent) || !equal_row(r.selected_row, expected.item)
+                    || nlohmann::json::parse(r.parent_provenance_json) != nlohmann::json::parse(expected.parent_provenance_json)
+                    || nlohmann::json::parse(r.nested_provenance_json) != nlohmann::json::parse(expected.nested_provenance_json))
+                    throw std::invalid_argument("Armor resolution does not match captured source");
+            }
+            if (stock.audit) {
+                const auto& a = *stock.audit;
+                if (a.category_roll < 1 || a.category_roll > 100 || a.item_roll < 1 || a.item_roll > 100
+                    || a.category.empty() || (a.variant != "lesser" && a.variant != "greater")
+                    || a.algorithm.empty())
+                    throw std::invalid_argument("Invalid random magic-item stock audit");
+                if (a.capture && (a.capture->profile.empty() || a.capture->verification_status.empty()
+                    || a.capture->source_code.empty() || a.capture->source_url.empty()))
+                    throw std::invalid_argument("Incomplete magic-item capture provenance");
+                if (a.metamagic_rod) {
+                    const auto& m = *a.metamagic_rod;
+                    if (m.spell_level < 1 || m.spell_level > 3 || m.roll < 1 || m.roll > 100
+                        || m.outcome.empty() || m.capture.profile.empty() || m.capture.verification_status.empty()
+                        || m.capture.source_code.empty() || m.capture.source_url.empty())
+                        throw std::invalid_argument("Invalid metamagic rod audit");
+                }
+                if (!stock.armor_resolution && stock.source_validation_identity.empty() && a.algorithm == "mt19937_64-std-uniform-int-distribution-two-stream-v1")
+                    validate_random_magic_item_audit_category(stock.tier, a);
+            }
+            if (stock.generated_turn > k.turn || stock.last_changed_turn > k.turn || stock.removal_turn > k.turn
+                || (stock.generated_turn && stock.last_changed_turn && stock.last_changed_turn < stock.generated_turn)
+                || stock.removal_turn < 0 || (stock.removal_turn &&
+                   (stock.removal_turn < stock.generated_turn || stock.removal_turn < stock.last_changed_turn)))
+                throw std::invalid_argument("Invalid random magic-item chronology");
+        };
+        for (const auto& stock : s.random_magic_item_stock) {
+            if (!stock_slots.emplace(stock.tier, stock.slot_index).second)
+                throw std::invalid_argument("Duplicate settlement magic-item stock slot");
+            validate_stock(stock, false);
         }
+        for (const auto& stock : s.random_magic_item_history) validate_stock(stock, true);
         const auto& map = s.map;
         if (!is_known_map_template_id(map.template_id))
             throw std::invalid_argument("Settlement map has an unsupported template identity");
@@ -275,7 +429,20 @@ void validate(const Kingdom& k) {
             }
         }
     }
-    for (const auto& b : k.buildings) if (b.name.empty() || b.count < 0) throw std::invalid_argument("Building must have a name and nonnegative count");
+    for (const auto& b : k.buildings) {
+        if (b.name.empty() || b.count < 0) throw std::invalid_argument("Building must have a name and nonnegative count");
+        if (b.bp_cost < 0 || b.stat_effects.size() > 5)
+            throw std::invalid_argument("Building custom cost/effect fields are invalid");
+        if (!b.custom && (!b.stat_effects.empty() || b.bp_cost != 0))
+            throw std::invalid_argument("Non-custom buildings cannot define custom cost or stat effects");
+        for (const auto& effect : b.stat_effects) {
+            static const std::vector<std::string> supported_stats{
+                "Economy", "Loyalty", "Stability", "Defense", "Unrest", "Consumption"};
+            if (std::find(supported_stats.begin(), supported_stats.end(), effect.stat) == supported_stats.end()
+                || effect.delta == 0)
+                throw std::invalid_argument("Building custom effects need a supported nonzero stat delta");
+        }
+    }
     std::vector<std::string> settlement_ids;
     for (const auto& settlement : k.settlements) {
         if (settlement.id.empty()) continue;
@@ -315,11 +482,24 @@ void validate(const Kingdom& k) {
         if (std::find(custom_improvement_ids.begin(), custom_improvement_ids.end(), improvement.id)
             != custom_improvement_ids.end())
             throw std::invalid_argument("Greenbelt custom improvement IDs must be unique");
+        if (improvement.effects.size() > 5)
+            throw std::invalid_argument("Greenbelt custom improvements support at most five effect entries");
+        if (improvement.stat_effects.size() > 5)
+            throw std::invalid_argument("Greenbelt custom improvements support at most five structured stat effects");
+        if (improvement.bp_cost < 0)
+            throw std::invalid_argument("Greenbelt custom improvement BP cost cannot be negative");
         if (std::any_of(improvement.effects.begin(), improvement.effects.end(),
                 [](const auto& effect) { return effect.empty(); })
             || std::any_of(improvement.costs.begin(), improvement.costs.end(),
                 [](const auto& cost) { return cost.empty(); }))
             throw std::invalid_argument("Greenbelt custom improvement effect and cost entries must not be empty");
+        for (const auto& effect : improvement.stat_effects) {
+            static const std::vector<std::string> supported_stats{
+                "Economy", "Loyalty", "Stability", "Defense", "Unrest", "Consumption"};
+            if (std::find(supported_stats.begin(), supported_stats.end(), effect.stat) == supported_stats.end()
+                || effect.delta == 0)
+                throw std::invalid_argument("Greenbelt custom structured stat effects need a supported nonzero stat delta");
+        }
         custom_improvement_ids.push_back(improvement.id);
     }
     std::vector<int> seen_turns;
@@ -389,6 +569,16 @@ void validate(const Kingdom& k) {
                 record.result_input, record.other_bp_gained))
             throw std::invalid_argument("Tax record has an inconsistent treasury delta");
     }
+    for (const auto& record : k.economy_checks) {
+        if (record.turn < 1 || record.d20_roll < 1 || record.d20_roll > 20
+            || record.unrest < 0 || record.command_dc < 0)
+            throw std::invalid_argument("Economy Check records have invalid inputs");
+        if (record.check_modifier != record.economy_score - record.unrest + record.check_specific_modifiers
+            || record.roll_total != record.d20_roll + record.check_modifier
+            || record.success != (record.roll_total >= record.command_dc)
+            || record.treasury_delta != (record.success ? record.roll_total / 5 : 0))
+            throw std::invalid_argument("Economy Check record has inconsistent results");
+    }
     for (const auto& record : k.gold_withdrawals) {
         const long long expected_gold = static_cast<long long>(record.bp_withdrawn) * 2000;
         if (record.turn < 1 || record.bp_withdrawn < 1
@@ -448,8 +638,17 @@ void validate(const Kingdom& k) {
     std::map<int, int> commissions_by_turn;
     for (const auto& record : k.commissions) {
         if (record.turn < 1 || record.item_name.empty() || record.recipient.empty()
-            || record.cost_bp < 1 || record.exotic_crafters_available < 1)
+                    || (record.market_price_gp ? (*record.market_price_gp < 1 || record.cost_bp != std::max(1, *record.market_price_gp / 8000))
+                                               : record.cost_bp < 1)
+                    || record.exotic_crafters_available < 1
+                    || (record.source_assertion && record.market_price_gp
+                        && record.source_assertion->listed_price_gp != *record.market_price_gp))
             throw std::invalid_argument("Commission record has invalid values");
+        if (record.source_assertion) {
+            const auto& s = *record.source_assertion;
+            validate_commission_source_assertion(s, record.item_name,
+                record.market_price_gp.value_or(s.listed_price_gp));
+        }
         const int count = ++commissions_by_turn[record.turn];
         if (count > record.exotic_crafters_available)
             throw std::invalid_argument("Commission records exceed available exotic crafters");
@@ -469,7 +668,7 @@ void validate(const Kingdom& k) {
         const auto city = std::find_if(k.settlements.begin(), k.settlements.end(),
             [&record](const Settlement& settlement) { return settlement.id == record.city_id; });
         if (record.turn < 1 || record.item_name.empty() || record.city_id.empty() || record.district < 1
-            || city == k.settlements.end() || record.district > city->districts
+            || city == k.settlements.end() || record.district > effective_settlement_district_count(*city)
             || record.item_value_gp <= 4000 || record.economy_check_dc != expected_dc
             || record.sold != expected_sold || record.bp_received != expected_bp)
             throw std::invalid_argument("Valuable-item sale record has inconsistent values");
@@ -570,10 +769,10 @@ const std::vector<TurnChecklistStep>& turn_checklist_steps() {
         {"income.withdraw_gold", "Phase 3 Income", "Step 1", "Withdrawal Gold", false},
         {"income.deposit_gold", "Phase 3 Income", "Step 2", "Deposit Gold", false},
         {"income.deposit_items", "Phase 3 Income", "Step 3", "Deposit Items", false},
+        {"income.economy_check", "Phase 3 Income", "Step 4", "Economy Check / Generate Income", false},
+        {"income.taxes", "Phase 3 Income", "Step 5", "Taxes: Econ Check", false},
         {"income.buy_magic_item", "Phase 3 Income", "Optional 1", "Buy Magic Item", true},
-        {"income.economy_check", "Phase 3 Income", "Optional 2", "Economy Check", true},
-        {"income.buy_for_kingdom", "Phase 3 Income", "Optional 3", "Buy for kingdom", true},
-        {"income.taxes", "Phase 3 Income", "Step 4", "Taxes: Econ Check", false},
+        {"income.buy_for_kingdom", "Phase 3 Income", "Optional 2", "Buy for kingdom", true},
         {"events.roll_d100", "Phase 4 Events", "Step 1", "Roll d% for event", false}
     };
     return steps;
@@ -615,6 +814,11 @@ bool complete_current_turn_checklist_step(Kingdom& kingdom, int turn, const std:
     if (find_turn_checklist_step(step_id) == nullptr)
         throw std::invalid_argument("Turn checklist contains an unknown step id");
     if (turn_checklist_status(kingdom, turn).next_step_id != step_id) return false;
+    if (turn == kingdom.turn && step_id == "upkeep.magic_items" && kingdom.auto_generate_city_magic_items) {
+        const auto query = query_city_magic_item_upkeep(kingdom);
+        if (std::any_of(query.cities.begin(), query.cities.end(),
+                        [](const auto& city) { return city.blocks_progress; })) return false;
+    }
     set_turn_checklist_step(kingdom, turn, step_id, true);
     return true;
 }
@@ -824,12 +1028,45 @@ TurnActionOutcome resolve_turn_action(TurnAction action) {
     }
 }
 
-void advance_turn(Kingdom& kingdom) {
+static void check_city_upkeep_and_record(Kingdom& candidate,
+    const std::vector<CityUpkeepAcknowledgement>& acknowledgements) {
+    const auto query = query_city_magic_item_upkeep(candidate);
+    std::vector<bool> used(acknowledgements.size(), false);
+    for (const auto& city : query.cities) {
+        if (!city.blocks_progress) continue;
+        const char* status = city.classification == CityUpkeepClassification::Unlinked ? "unlinked" :
+            city.classification == CityUpkeepClassification::LegacyAmbiguous ? "legacy_ambiguous" : nullptr;
+        if (!status) throw std::logic_error("City upkeep requires resolution before advancing");
+        std::size_t found = acknowledgements.size();
+        for (std::size_t i = 0; i < acknowledgements.size(); ++i) {
+            const auto& ack = acknowledgements[i];
+            if (!used[i] && ack.settlement_id == city.settlement_id && ack.turn == candidate.turn && ack.status == status) {
+                if (found != acknowledgements.size()) throw std::invalid_argument("Duplicate city upkeep acknowledgement");
+                found = i;
+            }
+        }
+        if (found == acknowledgements.size()) throw std::logic_error("City upkeep requires explicit acknowledgement");
+        const auto& ack = acknowledgements[found];
+        if (std::none_of(ack.reason.begin(), ack.reason.end(), [](unsigned char c) { return !std::isspace(c); }))
+            throw std::invalid_argument("City upkeep acknowledgement requires a reason");
+        used[found] = true;
+        candidate.settlements[city.settlement_index].magic_item_upkeep_acknowledgements.push_back(ack);
+    }
+    if (std::find(used.begin(), used.end(), false) != used.end())
+        throw std::invalid_argument("Acknowledgement does not match a current blocker");
+}
+
+void advance_turn(Kingdom& kingdom) { advance_turn(kingdom, {}); }
+
+void advance_turn(Kingdom& kingdom, const std::vector<CityUpkeepAcknowledgement>& acknowledgements) {
     validate(kingdom);
     if (kingdom.turn == std::numeric_limits<int>::max())
         throw std::overflow_error("Cannot advance beyond the maximum supported turn");
-    ++kingdom.turn;
-    validate(kingdom);
+    Kingdom candidate = kingdom;
+    check_city_upkeep_and_record(candidate, acknowledgements);
+    ++candidate.turn;
+    validate(candidate);
+    kingdom = std::move(candidate);
 }
 
 TurnResolutionPreview preview_turn_resolution(const Kingdom& kingdom,
@@ -844,11 +1081,17 @@ TurnResolutionPreview preview_turn_resolution(const Kingdom& kingdom,
 }
 
 void apply_turn_resolution(Kingdom& kingdom, const TurnResolutionRequest& request) {
+    apply_turn_resolution(kingdom, request, {});
+}
+
+void apply_turn_resolution(Kingdom& kingdom, const TurnResolutionRequest& request,
+    const std::vector<CityUpkeepAcknowledgement>& acknowledgements) {
     validate(kingdom);
     const auto preview = preview_turn_resolution(kingdom, request);
     if (preview.upkeep.loses_hex || preview.upkeep.anarchy)
         throw std::logic_error("Turn resolution requires manual threshold consequence resolution");
     Kingdom candidate = kingdom;
+    check_city_upkeep_and_record(candidate, acknowledgements);
     if (!preview.upkeep.skipped_for_no_hexes) {
         candidate.treasury_bp = preview.upkeep.projected_treasury;
         candidate.unrest = preview.upkeep.projected_unrest;
@@ -882,17 +1125,15 @@ void apply_manual_event_consequence(Kingdom& kingdom, std::size_t event_index) {
     validate(kingdom);
     if (event_index >= kingdom.kingdom_events.size())
         throw std::out_of_range("Kingdom event index is out of range");
+    const auto preview = preview_event_consequence(kingdom, event_index);
     Kingdom candidate = kingdom;
     auto& event = candidate.kingdom_events[event_index];
     if (event.consequences_applied)
         throw std::invalid_argument("Manual event consequences were already applied");
-    const long long treasury = static_cast<long long>(candidate.treasury_bp) + event.treasury_delta;
-    const long long unrest = static_cast<long long>(candidate.unrest) + event.unrest_delta;
-    if (treasury < std::numeric_limits<int>::min() || treasury > std::numeric_limits<int>::max()
-        || unrest < 0 || unrest > std::numeric_limits<int>::max())
-        throw std::overflow_error("Manual event consequence exceeds supported kingdom state");
-    candidate.treasury_bp = static_cast<int>(treasury);
-    candidate.unrest = static_cast<int>(unrest);
+    if (preview.state == EventConsequenceState::ManualResolutionRequired)
+        throw std::logic_error("Manual event consequence still requires non-numeric resolution");
+    candidate.treasury_bp = preview.projected_treasury;
+    candidate.unrest = preview.projected_unrest;
     event.consequences_applied = true;
     validate(candidate);
     kingdom = std::move(candidate);
@@ -1334,6 +1575,47 @@ int resolve_tax_bp_delta(bool economy_check_success, int result_input, int other
         result_input, other_bp_gained);
 }
 
+EconomyCheckPreview preview_economy_check(const Kingdom& kingdom, int d20_roll,
+                                           int check_specific_modifiers,
+                                           const std::vector<BuildingCatalogEntry>* catalog) {
+    if (d20_roll < 1 || d20_roll > 20)
+        throw std::invalid_argument("Economy Check d20 roll must be between 1 and 20");
+    const auto summary = calculate_kingdom_summary(kingdom.unrest, kingdom.rule_inputs,
+        kingdom.settlements, catalog, &kingdom.greenbelt_map);
+    const long long economy_score = static_cast<long long>(summary.economy.total) + kingdom.unrest;
+    const long long check_modifier = economy_score - kingdom.unrest + check_specific_modifiers;
+    const long long roll_total = d20_roll + check_modifier;
+    const bool success = roll_total >= summary.control_dc;
+    const long long treasury_delta = success ? roll_total / 5 : 0;
+    if (economy_score < std::numeric_limits<int>::min() || economy_score > std::numeric_limits<int>::max()
+        || check_modifier < std::numeric_limits<int>::min() || check_modifier > std::numeric_limits<int>::max()
+        || roll_total < std::numeric_limits<int>::min() || roll_total > std::numeric_limits<int>::max()
+        || treasury_delta < 0 || treasury_delta > std::numeric_limits<int>::max())
+        throw std::overflow_error("Economy Check result exceeds supported kingdom state");
+    return {static_cast<int>(economy_score), kingdom.unrest, check_specific_modifiers,
+        static_cast<int>(check_modifier), d20_roll, static_cast<int>(roll_total),
+        summary.control_dc, success, static_cast<int>(treasury_delta)};
+}
+
+void apply_economy_check(Kingdom& kingdom, int d20_roll, int check_specific_modifiers,
+                         const std::vector<BuildingCatalogEntry>* catalog) {
+    validate(kingdom);
+    const auto workflow = turn_checklist_status(kingdom, kingdom.turn);
+    if (workflow.next_step_id != "income.economy_check")
+        throw std::invalid_argument("Economy Check is not the current Turn Checklist step");
+    const auto preview = preview_economy_check(kingdom, d20_roll, check_specific_modifiers, catalog);
+    if (preview.treasury_delta > 0
+        && kingdom.treasury_bp > std::numeric_limits<int>::max() - preview.treasury_delta)
+        throw std::overflow_error("Economy Check would overflow treasury");
+    kingdom.treasury_bp += preview.treasury_delta;
+    kingdom.economy_checks.push_back({kingdom.turn, preview.economy_score, preview.unrest,
+        preview.check_specific_modifiers, preview.check_modifier, preview.d20_roll,
+        preview.roll_total, preview.command_dc, preview.success, preview.treasury_delta});
+    if (!complete_current_turn_checklist_step(kingdom, kingdom.turn, "income.economy_check"))
+        throw std::logic_error("Economy Check could not complete its checklist step");
+    validate(kingdom);
+}
+
 int resolve_tax_bp_delta(RuleProfile profile, bool economy_check_success,
                          int result_input, int other_bp_gained) {
     if (result_input < 0 || other_bp_gained < 0)
@@ -1487,7 +1769,8 @@ int valuable_item_sale_dc(MagicItemCategory category) {
     throw std::invalid_argument("Unknown valuable-item category");
 }
 
-void apply_valuable_item_sale(Kingdom& kingdom, const ValuableItemSaleRequest& request) {
+ValuableItemSalePreview preview_valuable_item_sale(const Kingdom& kingdom,
+                                                   const ValuableItemSaleRequest& request) {
     validate(kingdom);
     if (request.item_name.empty() || request.city_id.empty())
         throw std::invalid_argument("Valuable-item sale requires an item name and market city");
@@ -1497,7 +1780,7 @@ void apply_valuable_item_sale(Kingdom& kingdom, const ValuableItemSaleRequest& r
         [&request](const Settlement& settlement) { return settlement.id == request.city_id; });
     if (city == kingdom.settlements.end())
         throw std::invalid_argument("Valuable-item sale requires an existing market city");
-    if (request.district > city->districts)
+    if (request.district > effective_settlement_district_count(*city))
         throw std::invalid_argument("Valuable-item sale district exceeds the market city's districts");
     if (request.item_value_gp <= 4000)
         throw std::invalid_argument("Valuable-item sale requires an item worth more than 4,000 gp");
@@ -1511,6 +1794,14 @@ void apply_valuable_item_sale(Kingdom& kingdom, const ValuableItemSaleRequest& r
     const int bp_received = sold ? magic_item_sale_bp(request.category) : 0;
     if (bp_received > 0 && kingdom.treasury_bp > std::numeric_limits<int>::max() - bp_received)
         throw std::overflow_error("Valuable-item sale would overflow treasury");
+    return {economy_check_dc, sold, bp_received};
+}
+
+void apply_valuable_item_sale(Kingdom& kingdom, const ValuableItemSaleRequest& request) {
+    const auto preview = preview_valuable_item_sale(kingdom, request);
+    const int economy_check_dc = preview.economy_check_dc;
+    const bool sold = preview.sold;
+    const int bp_received = preview.bp_received;
     kingdom.treasury_bp += bp_received;
     kingdom.valuable_item_sales.push_back({kingdom.turn, request.item_name, request.city_id,
         request.district, request.item_value_gp, request.category, economy_check_dc,
@@ -1537,9 +1828,9 @@ void apply_loyalty_check(Kingdom& kingdom, bool success) {
     validate(kingdom);
 }
 
-void apply_commission(Kingdom& kingdom, const std::string& item_name,
-                      const std::string& recipient, int cost_bp,
-                      int exotic_crafters_available) {
+CommissionPreview preview_commission(const Kingdom& kingdom, const std::string& item_name,
+                                      const std::string& recipient, int cost_bp,
+                                      int exotic_crafters_available) {
     validate(kingdom);
     if (item_name.empty() || recipient.empty())
         throw std::invalid_argument("Commission requires an item name and recipient");
@@ -1553,10 +1844,74 @@ void apply_commission(Kingdom& kingdom, const std::string& item_name,
         [&kingdom](const CommissionRecord& record) { return record.turn == kingdom.turn; }));
     if (current_turn_commissions >= exotic_crafters_available)
         throw std::invalid_argument("Available exotic crafters cannot support another commission this turn");
-    kingdom.treasury_bp -= cost_bp;
-    kingdom.commissions.push_back({kingdom.turn, item_name, recipient, cost_bp,
-        exotic_crafters_available});
+    return {cost_bp, kingdom.treasury_bp - cost_bp, current_turn_commissions + 1,
+        exotic_crafters_available};
+}
+
+void apply_commission(Kingdom& kingdom, const std::string& item_name,
+                      const std::string& recipient, int cost_bp,
+                      int exotic_crafters_available) {
+    const auto preview = preview_commission(kingdom, item_name, recipient, cost_bp,
+                                            exotic_crafters_available);
+    Kingdom candidate = kingdom;
+    candidate.treasury_bp -= preview.cost_bp;
+    candidate.commissions.push_back({candidate.turn, item_name, recipient, cost_bp,
+        exotic_crafters_available, std::nullopt});
+    validate(candidate);
+    kingdom = std::move(candidate);
+}
+
+CommissionPreview preview_market_price_commission(const Kingdom& kingdom, const std::string& item_name,
+                                                  const std::string& recipient, int market_price_gp,
+                                                  int exotic_crafters_available,
+                                                  const std::optional<CommissionSourceAssertion>& source_assertion) {
+    if (market_price_gp < 1) throw std::invalid_argument("Commission market price must be positive");
     validate(kingdom);
+    if (item_name.empty() || recipient.empty()) throw std::invalid_argument("Commission requires an item name and recipient");
+    if (exotic_crafters_available < 1) throw std::invalid_argument("Commission requires at least one available exotic crafter");
+    const int cost_bp = std::max(1, market_price_gp / 8000);
+    if (kingdom.treasury_bp < cost_bp) throw std::invalid_argument("Commission would make treasury negative");
+    const int count = static_cast<int>(std::count_if(kingdom.commissions.begin(), kingdom.commissions.end(),
+        [&kingdom](const CommissionRecord& r) { return r.turn == kingdom.turn; }));
+    if (count >= exotic_crafters_available) throw std::invalid_argument("Available exotic crafters cannot support another commission this turn");
+    if (source_assertion)
+        validate_commission_source_assertion(*source_assertion, item_name, market_price_gp);
+    return {cost_bp, kingdom.treasury_bp - cost_bp, count + 1, exotic_crafters_available};
+}
+
+void apply_market_price_commission(Kingdom& kingdom, const std::string& item_name,
+                                   const std::string& recipient, int market_price_gp,
+                                   int exotic_crafters_available,
+                                   const std::optional<CommissionSourceAssertion>& source_assertion) {
+    const auto preview = preview_market_price_commission(kingdom, item_name, recipient, market_price_gp,
+                                                         exotic_crafters_available, source_assertion);
+    Kingdom candidate = kingdom;
+    candidate.treasury_bp -= preview.cost_bp;
+    CommissionRecord record;
+    record.turn = candidate.turn; record.item_name = item_name; record.recipient = recipient;
+    record.cost_bp = preview.cost_bp; record.exotic_crafters_available = exotic_crafters_available;
+    record.market_price_gp = market_price_gp;
+    record.source_assertion = source_assertion;
+    candidate.commissions.push_back(std::move(record));
+    validate(candidate);
+    kingdom = std::move(candidate);
+}
+
+void apply_commission_selected(Kingdom& kingdom, const std::string& item_name,
+                              const std::string& recipient, int cost_bp,
+                              int exotic_crafters_available, const std::string& selected_name) {
+    const auto* selected = find_commission_reference(selected_name);
+    if (!selected || selected_name != item_name)
+        throw std::invalid_argument("Commission selection does not match item name");
+    const auto& s = selected->source;
+    CommissionSourceAssertion assertion{1, selected->name, selected->market_price_gp,
+        s.page_url, s.page_sha256, s.captured_at_utc, s.table_index, s.row_index,
+        s.table_heading, s.table_column, s.book_label};
+    Kingdom candidate = kingdom;
+    apply_commission(candidate, item_name, recipient, cost_bp, exotic_crafters_available);
+    candidate.commissions.back().source_assertion = std::move(assertion);
+    validate(candidate);
+    kingdom = std::move(candidate);
 }
 
 int magic_item_sale_bp(MagicItemCategory category) {
@@ -1643,6 +1998,40 @@ const char* kingdom_event_kind_name(KingdomEventKind kind) {
         if (definition.kind == kind) return definition.name;
     }
     throw std::invalid_argument("Unknown Kingdom event kind");
+}
+
+EventConsequenceState event_consequence_state(const KingdomEventRecord& event) {
+    if (event.consequences_applied) return EventConsequenceState::Applied;
+    if (event.kingdom_size_delta != 0 || event.hex_loss_confirmed || event.anarchy_confirmed)
+        return EventConsequenceState::ManualResolutionRequired;
+    if (event.treasury_delta != 0 || event.unrest_delta != 0)
+        return EventConsequenceState::NumericPending;
+    return EventConsequenceState::Recorded;
+}
+
+const char* event_consequence_state_name(EventConsequenceState state) {
+    switch (state) {
+        case EventConsequenceState::Recorded: return "recorded";
+        case EventConsequenceState::NumericPending: return "numeric_pending";
+        case EventConsequenceState::ManualResolutionRequired: return "manual_resolution_required";
+        case EventConsequenceState::Applied: return "applied";
+    }
+    throw std::invalid_argument("Unknown event consequence state");
+}
+
+EventConsequencePreview preview_event_consequence(const Kingdom& kingdom, std::size_t event_index) {
+    validate(kingdom);
+    if (event_index >= kingdom.kingdom_events.size())
+        throw std::out_of_range("Kingdom event index is out of range");
+    const auto& event = kingdom.kingdom_events[event_index];
+    const long long treasury = static_cast<long long>(kingdom.treasury_bp) + event.treasury_delta;
+    const long long unrest = static_cast<long long>(kingdom.unrest) + event.unrest_delta;
+    if (treasury < std::numeric_limits<int>::min() || treasury > std::numeric_limits<int>::max()
+        || unrest < 0 || unrest > std::numeric_limits<int>::max())
+        throw std::overflow_error("Manual event consequence exceeds supported kingdom state");
+    const auto state = event_consequence_state(event);
+    return {event.treasury_delta, event.unrest_delta, static_cast<int>(treasury),
+        static_cast<int>(unrest), state, state == EventConsequenceState::NumericPending};
 }
 
 TurnTransitionPreview preview_turn_transition(const Kingdom& kingdom, bool event_occurred_last_turn) {
@@ -1795,18 +2184,11 @@ int map_occupied_district_count(const SettlementMap& map) {
     } else {
         return 0;
     }
-    int occupied = 0;
-    for (const auto& district : districts) {
-        const int row_end = district.row + district.height;
-        const int column_end = district.column + district.width;
-        const bool has_building = std::any_of(map.placements.begin(), map.placements.end(),
-            [district, row_end, column_end](const MapPlacement& placement) {
-                return placement.row < row_end && district.row < placement.row + placement.height
-                    && placement.column < column_end && district.column < placement.column + placement.width;
-            });
-        if (has_building) ++occupied;
-    }
-    return occupied;
+    return static_cast<int>(districts.size());
+}
+
+int effective_settlement_district_count(const Settlement& settlement) {
+    return std::max(settlement.districts, map_occupied_district_count(settlement.map));
 }
 
 KingdomStatResult calculate_stat(const KingdomStatInput& input, int control_dc) {
@@ -1898,11 +2280,12 @@ SettlementTotals aggregate_settlements(const std::vector<Settlement>& settlement
         if (settlement.apply_catalog_stat_effects)
             throw std::invalid_argument("Building catalog is required when catalog stat effects are enabled");
         population += settlement.population;
-        districts += std::max(settlement.districts, map_occupied_district_count(settlement.map));
-        economy += settlement.economy;
-        loyalty += settlement.loyalty;
-        stability += settlement.stability;
-        defense += settlement.defense;
+        districts += effective_settlement_district_count(settlement);
+        const auto custom_effects = calculate_custom_settlement_building_totals(settlement);
+        economy += static_cast<long long>(settlement.economy) + custom_effects.economy;
+        loyalty += static_cast<long long>(settlement.loyalty) + custom_effects.loyalty;
+        stability += static_cast<long long>(settlement.stability) + custom_effects.stability;
+        defense += static_cast<long long>(settlement.defense) + custom_effects.defense;
     }
     return {checked_int(static_cast<long long>(settlements.size()), "Settlement count"),
         checked_int(population, "Settlement population"), checked_int(districts, "Settlement districts"),
@@ -1917,12 +2300,29 @@ SettlementTotals aggregate_settlements(const std::vector<Settlement>& settlement
         const auto size = calculate_settlement_size(settlement, catalog);
         population += size.population;
         districts += size.districts;
-        const auto effects = settlement.apply_catalog_stat_effects
+        const auto custom_effects = calculate_custom_settlement_building_totals(settlement);
+        const auto catalog_effects = settlement.apply_catalog_stat_effects
             ? calculate_settlement_building_totals(settlement, catalog) : SettlementBuildingTotals{};
+        const auto effects = SettlementBuildingTotals{
+            catalog_effects.lots + (settlement.apply_catalog_stat_effects ? 0 : custom_effects.lots),
+            catalog_effects.economy + (settlement.apply_catalog_stat_effects ? 0 : custom_effects.economy),
+            catalog_effects.loyalty + (settlement.apply_catalog_stat_effects ? 0 : custom_effects.loyalty),
+            catalog_effects.stability + (settlement.apply_catalog_stat_effects ? 0 : custom_effects.stability),
+            catalog_effects.defense + (settlement.apply_catalog_stat_effects ? 0 : custom_effects.defense),
+            catalog_effects.unrest + (settlement.apply_catalog_stat_effects ? 0 : custom_effects.unrest),
+            catalog_effects.consumption + (settlement.apply_catalog_stat_effects ? 0 : custom_effects.consumption),
+            catalog_effects.corruption + (settlement.apply_catalog_stat_effects ? 0 : custom_effects.corruption),
+            catalog_effects.crime + (settlement.apply_catalog_stat_effects ? 0 : custom_effects.crime),
+            catalog_effects.law + (settlement.apply_catalog_stat_effects ? 0 : custom_effects.law),
+            catalog_effects.lore + (settlement.apply_catalog_stat_effects ? 0 : custom_effects.lore),
+            catalog_effects.society + (settlement.apply_catalog_stat_effects ? 0 : custom_effects.society),
+            catalog_effects.productivity + (settlement.apply_catalog_stat_effects ? 0 : custom_effects.productivity),
+            catalog_effects.fame + (settlement.apply_catalog_stat_effects ? 0 : custom_effects.fame)};
         economy += static_cast<long long>(settlement.economy) + effects.economy;
         loyalty += static_cast<long long>(settlement.loyalty) + effects.loyalty;
         stability += static_cast<long long>(settlement.stability) + effects.stability;
-        defense += settlement.defense;
+        // Custom effects are explicit; catalog Defense remains preview-only.
+        defense += static_cast<long long>(settlement.defense) + custom_effects.defense;
         lots += size.lots;
     }
     return {checked_int(static_cast<long long>(settlements.size()), "Settlement count"),
@@ -1953,7 +2353,8 @@ KingdomLeadershipResult calculate_leadership(const KingdomLeadershipInput& input
         case KingdomStatFocus::Stability: stability += input.spymaster.bonus; break;
         default: throw std::invalid_argument("Unsupported Spymaster benefit");
     }
-    const int economy_vacancy = (input.magister.filled ? 0 : 4) + (input.marshal.filled ? 0 : 4) + (input.treasurer.filled ? 0 : 4);
+    const int economy_vacancy = (input.magister.filled ? 0 : 4) + (input.marshal.filled ? 0 : 4)
+        + (input.spymaster.filled ? 0 : 4) + (input.treasurer.filled ? 0 : 4);
     const int loyalty_vacancy = (input.general.filled ? 0 : 4) + (input.high_priest.filled ? 0 : 2) + (input.warden.filled ? 0 : 2);
     const int stability_vacancy = (input.grand_diplomat.filled ? 0 : 2) + (input.warden.filled ? 0 : 2);
     return {checked_int(economy, "Economy leadership bonus"), checked_int(loyalty, "Loyalty leadership bonus"),
@@ -1969,9 +2370,62 @@ int population_total(int kingdom_size, int city_count, int total_city_population
         "Kingdom population");
 }
 
+namespace {
+std::string lowercase(std::string value) {
+    std::transform(value.begin(), value.end(), value.begin(), [](unsigned char character) {
+        return static_cast<char>(std::tolower(character));
+    });
+    return value;
+}
+
+bool has_greenbelt_token(const std::string& value, const char* expected) {
+    const auto tokens = greenbelt_terrain_tokens(value);
+    return std::find(tokens.begin(), tokens.end(), expected) != tokens.end();
+}
+
+bool is_mine_improvement(const std::string& name) {
+    return lowercase(name) == "mine";
+}
+
+bool is_resource_terrain(const std::string& terrain) {
+    return has_greenbelt_token(terrain, "resource");
+}
+
+bool is_qualifying_corridor(const std::string& type) {
+    return has_greenbelt_token(type, "river") || has_greenbelt_token(type, "road")
+        || has_greenbelt_token(type, "highway");
+}
+
+int greenbelt_economy_bonus(const GreenbeltMap& map) {
+    std::set<std::pair<int, int>> claimed_hexes;
+    std::set<std::pair<int, int>> corridor_hexes;
+    int bonus = 0;
+    for (const auto& hex : map.hexes) {
+        if (!hex.claimed) continue;
+        const std::pair<int, int> coordinate{hex.q, hex.r};
+        claimed_hexes.insert(coordinate);
+        const bool resource = is_resource_terrain(hex.terrain);
+        if (resource) ++bonus;
+        if (is_qualifying_corridor(hex.terrain)) corridor_hexes.insert(coordinate);
+        for (const auto& improvement : hex.improvements) {
+            if (is_mine_improvement(improvement)) bonus += resource ? 2 : 1;
+            if (is_qualifying_corridor(improvement)) corridor_hexes.insert(coordinate);
+        }
+    }
+    for (const auto& terrain : map.special_terrain) {
+        const std::pair<int, int> coordinate{terrain.q, terrain.r};
+        if (claimed_hexes.count(coordinate) != 0 && is_qualifying_corridor(terrain.type))
+            corridor_hexes.insert(coordinate);
+    }
+    bonus += static_cast<int>(corridor_hexes.size() / 4);
+    return bonus;
+}
+}
+
 KingdomSummary calculate_kingdom_summary(int unrest, const KingdomRuleInputs& input,
                                          const std::vector<Settlement>& settlements,
-                                         const std::vector<BuildingCatalogEntry>* catalog) {
+                                         const std::vector<BuildingCatalogEntry>* catalog,
+                                         const GreenbeltMap* greenbelt_map) {
     const auto alignment = alignment_bonuses(input.alignment);
     const auto laws = calculate_laws(input.laws);
     const auto leadership = calculate_leadership(input.leadership);
@@ -1982,19 +2436,21 @@ KingdomSummary calculate_kingdom_summary(int unrest, const KingdomRuleInputs& in
     const int city_count = has_settlements ? totals.count : input.city_count;
     const int city_population = has_settlements ? totals.population : input.total_city_population;
     const int dc = control_dc(input.kingdom_size, district_count, input.control_dc_other);
+    const int economy_terrain = greenbelt_map ? greenbelt_economy_bonus(*greenbelt_map) : 0;
     const auto make_stat = [unrest, dc](const KingdomStatBaseInput& base, int settlement_bonus, int alignment_bonus,
-                                        int leadership_bonus, int law_bonus, int vacancy) {
+                                        int leadership_bonus, int law_bonus, int vacancy, int terrain_bonus = 0) {
         const int improvements = checked_int(static_cast<long long>(base.improvements) + settlement_bonus,
                                              "Kingdom improvement modifier");
         return calculate_stat_breakdown({base.events, alignment_bonus, improvements, leadership_bonus,
-                                         law_bonus, unrest, vacancy, base.other}, dc);
+                                         law_bonus, unrest, vacancy, checked_int(static_cast<long long>(base.other) + terrain_bonus,
+                                                                                  "Kingdom other modifier")}, dc);
     };
     return {dc,
-        make_stat(input.economy, totals.economy, alignment.economy, leadership.economy_bonus, laws.economy, leadership.economy_vacancy),
+        make_stat(input.economy, totals.economy, alignment.economy, leadership.economy_bonus, laws.economy, leadership.economy_vacancy, economy_terrain),
         make_stat(input.loyalty, totals.loyalty, alignment.loyalty, leadership.loyalty_bonus, laws.loyalty, leadership.loyalty_vacancy),
         make_stat(input.stability, totals.stability, alignment.stability, leadership.stability_bonus, laws.stability, leadership.stability_vacancy),
         laws, leadership, totals,
-        population_total(input.kingdom_size, city_count, city_population)};
+        population_total(input.kingdom_size, city_count, city_population), economy_terrain};
 }
 
 const char* rule_profile_name(RuleProfile profile) {
@@ -2068,18 +2524,15 @@ void apply_army_creation(Kingdom& kingdom, const ArmyCreationRequest& request) {
     kingdom = std::move(candidate);
 }
 
-void save(const Kingdom& k, const std::string& path) {
-    validate(k);
-    const auto dest = std::filesystem::u8path(path);
-    reject_spreadsheet_destination(dest);
-    auto temp = dest;
-    temp += ".tmp";
+static Json kingdom_document(const Kingdom& k) {
     const Json document = {
         {"schema_version", k.schema_version}, {"name", k.name}, {"turn", k.turn},
         {"treasury_bp", k.treasury_bp}, {"unrest", k.unrest}, {"rule_profile", rule_profile_name(k.rule_profile)},
         {"use_optional_mine_rule", k.use_optional_mine_rule},
+        {"auto_generate_city_magic_items", k.auto_generate_city_magic_items},
+        {"magic_item_upkeep_source", k.magic_item_upkeep_source},
         {"settlements", Json::array()}, {"buildings", Json::array()},
-        {"turn_progress", Json::array()}, {"turn_actions", Json::array()}, {"tax_actions", Json::array()},
+        {"turn_progress", Json::array()}, {"turn_actions", Json::array()}, {"tax_actions", Json::array()}, {"economy_checks", Json::array()},
                 {"stability_checks", Json::array()}, {"consumption_actions", Json::array()}, {"unrest_modifications", Json::array()}, {"gold_withdrawals", Json::array()}, {"gold_deposits", Json::array()}, {"item_deposits", Json::array()}, {"loyalty_checks", Json::array()}, {"commissions", Json::array()}, {"magic_item_outcomes", Json::array()}, {"valuable_item_sales", Json::array()}, {"calendar_notes", Json::array()},
         {"kingdom_events", Json::array()}, {"construction_transactions", Json::array()}, {"armies", Json::array()},
         {"greenbelt_map", {{"asset_path", k.greenbelt_map.asset_path},
@@ -2094,10 +2547,12 @@ void save(const Kingdom& k, const std::string& path) {
         {"rules", rule_inputs_json(k.rule_inputs)}
     };
     Json output = document;
+    write_spell_item_profile(output, k.spell_item_source_profile);
     for (const auto& s : k.settlements) {
         Json item = {{"name", s.name}, {"id", s.id}, {"population", s.population}, {"districts", s.districts},
             {"economy", s.economy}, {"loyalty", s.loyalty}, {"stability", s.stability},
             {"defense", s.defense}, {"building_inventory", Json::array()}, {"random_magic_item_stock", Json::array()},
+            {"magic_item_upkeep_turn", s.magic_item_upkeep_turn},
             {"apply_catalog_stat_effects", s.apply_catalog_stat_effects},
             {"city_layout", {{"north", city_boundary_surface_name(s.city_layout.north)},
                 {"south", city_boundary_surface_name(s.city_layout.south)},
@@ -2106,14 +2561,63 @@ void save(const Kingdom& k, const std::string& path) {
                 {"base_value", s.city_layout.base_value}, {"item_columns", Json::array()}}},
             {"map", {{"rows", s.map.rows}, {"columns", s.map.columns}, {"template_id", s.map.template_id},
                 {"placements", Json::array()}, {"labels", Json::array()}}}};
-        for (const auto& building : s.building_inventory)
-            item["building_inventory"].push_back({{"name", building.name}, {"count", building.count}});
-        for (const auto& stock : s.random_magic_item_stock)
-            item["random_magic_item_stock"].push_back({
+        item["magic_item_upkeep_acknowledgements"] = Json::array();
+        for (const auto& ack : s.magic_item_upkeep_acknowledgements)
+            item["magic_item_upkeep_acknowledgements"].push_back({{"settlement_id", ack.settlement_id}, {"turn", ack.turn}, {"status", ack.status}, {"reason", ack.reason}});
+        for (const auto& building : s.building_inventory) {
+            Json building_json = {{"name", building.name}, {"count", building.count},
+                {"description", building.description}, {"bp_cost", building.bp_cost},
+                {"custom", building.custom}, {"stat_effects", Json::array()}};
+            for (const auto& effect : building.stat_effects)
+                building_json["stat_effects"].push_back({{"stat", effect.stat}, {"delta", effect.delta}});
+            item["building_inventory"].push_back(std::move(building_json));
+        }
+        const auto write_stock = [&](const auto& stocks, const char* key) {
+        item[key] = Json::array();
+        for (const auto& stock : stocks) {
+            Json stock_json = {
                 {"tier", stock.tier}, {"slot_index", stock.slot_index}, {"state", stock.state},
                 {"item_name", stock.item_name}, {"price_gp", stock.price_gp},
                 {"source_table", stock.source_table}, {"source_url", stock.source_url},
-                {"generated_turn", stock.generated_turn}, {"last_changed_turn", stock.last_changed_turn}});
+                {"generated_turn", stock.generated_turn}, {"last_changed_turn", stock.last_changed_turn}};
+            if (!stock.price_known) stock_json["price_gp"] = nullptr;
+            if (!stock.resolution_kind.empty()) stock_json["resolution_kind"] = stock.resolution_kind;
+            if (!stock.resolution_provenance.empty()) stock_json["resolution_provenance"] = stock.resolution_provenance;
+            if (!stock.source_validation_identity.empty()) stock_json["source_validation_identity"] = stock.source_validation_identity;
+            if (stock.armor_resolution) {
+                const auto& r = *stock.armor_resolution;
+                const auto row = [](const ArmorReferenceRow& x) -> Json {
+                    return {{"minimum", x.minimum}, {"maximum", x.maximum}, {"row_index", x.row_index}, {"roll", x.roll},
+                        {"name", x.name}, {"price_gp", x.price_gp}, {"source_code", x.source_code},
+                        {"provenance", Json::parse(x.provenance_json)}};
+                };
+                stock_json["armor_resolution"] = {{"choice", r.choice == ArmorChoice::armor ? "armor" : "shield"},
+                    {"nested_roll", r.nested_roll}, {"parent_row", row(r.parent_row)}, {"selected_row", row(r.selected_row)},
+                    {"source_profile", r.source_profile}, {"source_identity", r.source_identity}, {"parent_provenance", Json::parse(r.parent_provenance_json)},
+                    {"nested_provenance", Json::parse(r.nested_provenance_json)}};
+            }
+            if (stock.removal_turn) stock_json["removal_turn"] = stock.removal_turn;
+            if (stock.audit) {
+                const auto& a = *stock.audit;
+                stock_json["audit"] = {{"seed", a.seed}, {"category_roll", a.category_roll},
+                    {"category", a.category}, {"variant", a.variant}, {"item_roll", a.item_roll},
+                    {"source_profile", a.source_profile}, {"algorithm", a.algorithm}};
+                if (a.capture) stock_json["audit"]["capture"] = {{"profile", a.capture->profile},
+                    {"verification_status", a.capture->verification_status}, {"source_code", a.capture->source_code},
+                    {"source_url", a.capture->source_url}};
+                if (a.metamagic_rod) {
+                    const auto& m = *a.metamagic_rod;
+                    stock_json["audit"]["metamagic_rod"] = {{"spell_level", m.spell_level}, {"roll", m.roll},
+                        {"outcome", m.outcome}, {"capture", {{"profile", m.capture.profile},
+                        {"verification_status", m.capture.verification_status}, {"source_code", m.capture.source_code},
+                        {"source_url", m.capture.source_url}}}};
+                }
+            }
+            item[key].push_back(std::move(stock_json));
+        }
+        };
+        write_stock(s.random_magic_item_stock, "random_magic_item_stock");
+        write_stock(s.random_magic_item_history, "random_magic_item_history");
         for (const auto& placement : s.map.placements)
             item["map"]["placements"].push_back({{"building_name", placement.building_name},
                 {"row", placement.row}, {"column", placement.column},
@@ -2125,7 +2629,13 @@ void save(const Kingdom& k, const std::string& path) {
             item["city_layout"]["item_columns"].push_back(column);
         output["settlements"].push_back(std::move(item));
     }
-    for (const auto& b : k.buildings) output["buildings"].push_back({{"name", b.name}, {"count", b.count}});
+    for (const auto& b : k.buildings) {
+        Json building_json = {{"name", b.name}, {"count", b.count}, {"description", b.description},
+            {"bp_cost", b.bp_cost}, {"custom", b.custom}, {"stat_effects", Json::array()}};
+        for (const auto& effect : b.stat_effects)
+            building_json["stat_effects"].push_back({{"stat", effect.stat}, {"delta", effect.delta}});
+        output["buildings"].push_back(std::move(building_json));
+    }
     for (const auto& progress : k.turn_progress)
         output["turn_progress"].push_back({{"turn", progress.turn},
             {"completed_step_ids", progress.completed_step_ids},
@@ -2141,6 +2651,13 @@ void save(const Kingdom& k, const std::string& path) {
             {"result_input", tax.result_input},
             {"other_bp_gained", tax.other_bp_gained}, {"treasury_delta", tax.treasury_delta},
             {"rule_profile", rule_profile_name(tax.rule_profile)}});
+    for (const auto& check : k.economy_checks)
+        output["economy_checks"].push_back({{"turn", check.turn},
+            {"economy_score", check.economy_score}, {"unrest", check.unrest},
+            {"check_specific_modifiers", check.check_specific_modifiers},
+            {"check_modifier", check.check_modifier}, {"d20_roll", check.d20_roll},
+            {"roll_total", check.roll_total}, {"command_dc", check.command_dc},
+            {"success", check.success}, {"treasury_delta", check.treasury_delta}});
     for (const auto& withdrawal : k.gold_withdrawals)
         output["gold_withdrawals"].push_back({{"turn", withdrawal.turn},
             {"bp_withdrawn", withdrawal.bp_withdrawn}, {"gold_received", withdrawal.gold_received},
@@ -2171,10 +2688,21 @@ void save(const Kingdom& k, const std::string& path) {
     for (const auto& check : k.loyalty_checks)
         output["loyalty_checks"].push_back({{"turn", check.turn}, {"success", check.success},
             {"unrest_delta", check.unrest_delta}, {"loyalty_delta", check.loyalty_delta}});
-    for (const auto& commission : k.commissions)
-        output["commissions"].push_back({{"turn", commission.turn}, {"item_name", commission.item_name},
+    for (const auto& commission : k.commissions) {
+        Json entry = {{"turn", commission.turn}, {"item_name", commission.item_name},
             {"recipient", commission.recipient}, {"cost_bp", commission.cost_bp},
-            {"exotic_crafters_available", commission.exotic_crafters_available}});
+            {"exotic_crafters_available", commission.exotic_crafters_available}};
+        if (commission.market_price_gp) entry["market_price_gp"] = *commission.market_price_gp;
+        if (commission.source_assertion) {
+            const auto& s = *commission.source_assertion;
+            entry["source_assertion"] = {{"version", s.version}, {"selected_name", s.selected_name},
+                {"listed_price_gp", s.listed_price_gp}, {"page_url", s.page_url},
+                {"page_sha256", s.page_sha256}, {"captured_at_utc", s.captured_at_utc},
+                {"table_index", s.table_index}, {"row_index", s.row_index},
+                {"table_heading", s.table_heading}, {"table_column", s.table_column}, {"book_label", s.book_label}};
+        }
+        output["commissions"].push_back(std::move(entry));
+    }
     for (const auto& outcome : k.magic_item_outcomes)
         output["magic_item_outcomes"].push_back({{"turn", outcome.turn},
             {"category", magic_item_category_name(outcome.category)}, {"sold", outcome.sold},
@@ -2242,36 +2770,95 @@ void save(const Kingdom& k, const std::string& path) {
     for (const auto& terrain : k.greenbelt_map.special_terrain)
         output["greenbelt_map"]["special_terrain"].push_back({{"q", terrain.q}, {"r", terrain.r},
             {"type", terrain.type}, {"name", terrain.name}, {"notes", terrain.notes}});
-    for (const auto& improvement : k.greenbelt_map.custom_improvements)
-        output["greenbelt_map"]["custom_improvements"].push_back({{"id", improvement.id},
-            {"name", improvement.name}, {"effect_preview", improvement.effect_preview},
-            {"cost_description", improvement.cost_description}, {"manual_only", improvement.manual_only},
-            {"effects", improvement.effects}, {"costs", improvement.costs}});
-    {
-        std::ofstream file(temp, std::ios::binary | std::ios::trunc);
-        if (!file) throw std::runtime_error("Cannot create temporary save file");
-        const auto serialized = output.dump(2, ' ', false, Json::error_handler_t::strict);
-        file.write(serialized.data(), static_cast<std::streamsize>(serialized.size()));
-        file.put('\n');
-        file.flush();
-        if (!file) throw std::runtime_error("Failed writing temporary save file");
-        file.close();
-        if (file.fail()) throw std::runtime_error("Failed closing temporary save file");
+    for (const auto& improvement : k.greenbelt_map.custom_improvements) {
+        Json item = {{"id", improvement.id}, {"name", improvement.name},
+            {"effect_preview", improvement.effect_preview}, {"cost_description", improvement.cost_description},
+            {"manual_only", improvement.manual_only}, {"effects", improvement.effects},
+            {"costs", improvement.costs}, {"bp_cost", improvement.bp_cost}, {"stat_effects", Json::array()}};
+        for (const auto& effect : improvement.stat_effects)
+            item["stat_effects"].push_back({{"stat", effect.stat}, {"delta", effect.delta}});
+        output["greenbelt_map"]["custom_improvements"].push_back(std::move(item));
     }
+    return output;
+}
+
+std::string serialize_kingdom(const Kingdom& k) {
+    validate(k);
+    return kingdom_document(k).dump(2, ' ', false, Json::error_handler_t::strict) + '\n';
+}
+
+void save(const Kingdom& k, const std::string& path) {
+    validate(k);
+    const auto dest = std::filesystem::u8path(path);
+    reject_spreadsheet_destination(dest);
+    const auto serialized = serialize_kingdom(k);
+    static std::atomic<unsigned long long> sequence{0};
+    std::filesystem::path temp;
+    int fd = -1;
+    for (int attempt = 0; attempt < 1024; ++attempt) {
+#ifdef _WIN32
+        temp = dest.parent_path() / (".pkkm-save-" + std::to_string(_getpid()) + "-" + std::to_string(sequence.fetch_add(1)) + ".tmp");
+        if (temp == dest) continue;
+        const auto open_error = _wsopen_s(&fd, temp.c_str(), _O_WRONLY | _O_CREAT | _O_EXCL | _O_BINARY,
+                                          _SH_DENYNO, _S_IREAD | _S_IWRITE);
+        if (open_error != 0) errno = open_error;
+#else
+        temp = dest.parent_path() / (".pkkm-save-" + std::to_string(getpid()) + "-" + std::to_string(sequence.fetch_add(1)) + ".tmp");
+        if (temp == dest) continue;
+        fd = open(temp.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
+#endif
+        if (fd >= 0) break;
+        if (errno != EEXIST) throw std::runtime_error("Cannot create temporary save file");
+    }
+    if (fd < 0) throw std::runtime_error("Cannot create unique temporary save file");
+    struct OwnedTemp {
+        std::filesystem::path& path;
+        int fd;
+        bool owned = true;
+        ~OwnedTemp() {
+            if (fd >= 0) {
+#ifdef _WIN32
+                _close(fd);
+#else
+                close(fd);
+#endif
+            }
+            if (owned) { std::error_code ignored; std::filesystem::remove(path, ignored); }
+        }
+    } cleanup{temp, fd};
+    std::size_t offset = 0;
+    while (offset < serialized.size()) {
+        const auto remaining = serialized.size() - offset;
+        const auto chunk = static_cast<unsigned int>(std::min<std::size_t>(remaining, 1u << 30));
+#ifdef _WIN32
+        const auto written = _write(fd, serialized.data() + offset, chunk);
+#else
+        const auto written = write(fd, serialized.data() + offset, chunk);
+#endif
+        if (written < 0 && errno == EINTR) continue;
+        if (written <= 0) throw std::runtime_error("Failed writing temporary save file");
+        offset += static_cast<std::size_t>(written);
+    }
+#ifdef _WIN32
+    const int close_result = _close(fd);
+#else
+    const int close_result = close(fd);
+#endif
+    cleanup.fd = -1;
+    if (close_result != 0) throw std::runtime_error("Failed closing temporary save file");
 #ifdef _WIN32
     if (!MoveFileExW(temp.c_str(), dest.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
         const auto error = GetLastError();
-        DeleteFileW(temp.c_str());
         throw std::runtime_error("Cannot finalize save (Windows error " + std::to_string(error) + ")");
     }
 #else
     std::error_code error;
     std::filesystem::rename(temp, dest, error);
     if (error) {
-        std::filesystem::remove(temp);
         throw std::runtime_error("Cannot finalize save: " + error.message());
     }
 #endif
+    cleanup.owned = false;
 }
 
 Kingdom load(const std::string& path) {
@@ -2282,13 +2869,13 @@ Kingdom load(const std::string& path) {
     require_fields(root);
     Kingdom k;
     const int document_version = required_int(root, "schema_version");
-    if (document_version < 1 || document_version > 10) throw std::runtime_error("Unsupported schema version: " + std::to_string(document_version));
+    if (document_version < 1 || document_version > 11) throw std::runtime_error("Unsupported schema version: " + std::to_string(document_version));
     if (document_version >= 2 && !root.contains("rules")) throw std::runtime_error("Missing JSON field: rules");
     if (document_version >= 8 && (!root.contains("turn_progress") || !root.at("turn_progress").is_array()))
         throw std::runtime_error("turn_progress must be an array");
     if (document_version >= 9 && (!root.contains("calendar_notes") || !root.at("calendar_notes").is_array()))
         throw std::runtime_error("calendar_notes must be an array");
-    k.schema_version = 10;
+    k.schema_version = 11;
     k.name = required_string(root, "name");
     k.turn = required_int(root, "turn");
     k.treasury_bp = required_int(root, "treasury_bp");
@@ -2296,7 +2883,24 @@ Kingdom load(const std::string& path) {
     if (root.contains("rule_profile")) k.rule_profile = rule_profile_from_name(required_string(root, "rule_profile"));
     else k.rule_profile = RuleProfile::Workbook;
     if (root.contains("use_optional_mine_rule")) k.use_optional_mine_rule = required_bool(root, "use_optional_mine_rule");
+    k.spell_item_source_profile = read_spell_item_profile(root);
+    if (root.contains("auto_generate_city_magic_items")) k.auto_generate_city_magic_items = required_bool(root, "auto_generate_city_magic_items");
+    if (root.contains("magic_item_upkeep_source")) k.magic_item_upkeep_source = required_string(root, "magic_item_upkeep_source");
     if (root.contains("rules")) k.rule_inputs = read_rule_inputs(root.at("rules"));
+    const auto read_building = [](const Json& building) {
+        Building result{required_string(building, "name"), required_int(building, "count"),
+            building.contains("description") ? required_string(building, "description") : std::string{}};
+        result.bp_cost = optional_int(building, "bp_cost", 0);
+        result.custom = building.contains("custom") ? required_bool(building, "custom") : false;
+        if (building.contains("stat_effects")) {
+            if (!building.at("stat_effects").is_array()) throw std::runtime_error("Building stat_effects must be an array");
+            for (const auto& effect : building.at("stat_effects")) {
+                if (!effect.is_object()) throw std::runtime_error("Building stat effect must be an object");
+                result.stat_effects.push_back({required_string(effect, "stat"), required_int(effect, "delta")});
+            }
+        }
+        return result;
+    };
     for (const auto& item : root.at("settlements")) {
         if (!item.is_object() || !item.contains("name") || !item.contains("population")) throw std::runtime_error("Invalid settlement entry");
         const auto read_settlement_int = [document_version, &item](const char* key) {
@@ -2338,28 +2942,101 @@ Kingdom load(const std::string& path) {
             for (const auto& building : item.at("building_inventory")) {
                 if (!building.is_object() || !building.contains("name") || !building.contains("count"))
                     throw std::runtime_error("Invalid settlement building entry");
-                k.settlements.back().building_inventory.push_back(
-                    {required_string(building, "name"), required_int(building, "count")});
+                k.settlements.back().building_inventory.push_back(read_building(building));
             }
         }
-        if (item.contains("random_magic_item_stock")) {
-            const auto& stock_array = item.at("random_magic_item_stock");
+        k.settlements.back().magic_item_upkeep_turn = optional_int(item, "magic_item_upkeep_turn", 0);
+        if (item.contains("magic_item_upkeep_acknowledgements")) {
+            const auto& entries = item.at("magic_item_upkeep_acknowledgements");
+            if (!entries.is_array()) throw std::runtime_error("City upkeep acknowledgements must be an array");
+            for (const auto& ack : entries) {
+                if (!ack.is_object()) throw std::runtime_error("Invalid city upkeep acknowledgement");
+                k.settlements.back().magic_item_upkeep_acknowledgements.push_back({required_string(ack, "settlement_id"), required_int(ack, "turn"), required_string(ack, "status"), required_string(ack, "reason")});
+            }
+        }
+        const auto read_stock = [&](const char* key, std::vector<SettlementMagicItemStock>& destination) {
+        if (item.contains(key)) {
+            const auto& stock_array = item.at(key);
             if (!stock_array.is_array()) throw std::runtime_error("Settlement random_magic_item_stock must be an array");
             for (const auto& stock : stock_array) {
                 if (!stock.is_object()) throw std::runtime_error("Invalid settlement random magic-item stock entry");
+                if (std::string(key) == "random_magic_item_history") {
+                    for (const char* field : {"tier", "slot_index", "state", "item_name",
+                            "source_table", "source_url", "generated_turn", "last_changed_turn"})
+                        if (!stock.contains(field)) throw std::runtime_error("Incomplete random magic-item history entry");
+                }
                 SettlementMagicItemStock entry;
                 entry.tier = required_string(stock, "tier");
                 entry.slot_index = required_int(stock, "slot_index");
                 entry.state = stock.contains("state") ? required_string(stock, "state") : "empty";
                 entry.item_name = stock.contains("item_name") ? required_string(stock, "item_name") : std::string{};
-                entry.price_gp = optional_int(stock, "price_gp", 0);
+                entry.price_known = !stock.contains("price_gp") || !stock.at("price_gp").is_null();
+                if (stock.contains("price_gp") && entry.price_known) entry.price_gp = required_int(stock, "price_gp");
+                entry.resolution_kind = stock.contains("resolution_kind") ? required_string(stock, "resolution_kind") : std::string{};
+                entry.resolution_provenance = stock.contains("resolution_provenance") ? required_string(stock, "resolution_provenance") : std::string{};
+                if (stock.contains("source_validation_identity")) {
+                    entry.source_validation_identity = required_string(stock, "source_validation_identity");
+                    if (entry.source_validation_identity.empty()) throw std::runtime_error("Empty source validation identity");
+                }
+                if (stock.contains("armor_resolution")) {
+                    const auto& r = stock.at("armor_resolution");
+                    if (!r.is_object()) throw std::runtime_error("Invalid armor resolution");
+                    const auto choice = required_string(r, "choice");
+                    if (choice != "armor" && choice != "shield") throw std::runtime_error("Invalid armor choice");
+                    const auto row = [&](const char* key) {
+                        const auto& x = r.at(key);
+                        if (!x.is_object() || !x.contains("provenance") || !x.at("provenance").is_object())
+                            throw std::runtime_error("Invalid armor row");
+                        return ArmorReferenceRow{required_int(x, "minimum"), required_int(x, "maximum"),
+                            required_int(x, "row_index"), required_int(x, "roll"), required_string(x, "name"),
+                            required_string(x, "price_gp"), required_string(x, "source_code"), x.at("provenance").dump()};
+                    };
+                    if (!r.contains("parent_provenance") || !r.at("parent_provenance").is_object()
+                        || !r.contains("nested_provenance") || !r.at("nested_provenance").is_object())
+                        throw std::runtime_error("Invalid armor provenance");
+                    entry.armor_resolution = ConfirmedArmorResolution{choice == "armor" ? ArmorChoice::armor : ArmorChoice::shield,
+                        required_int(r, "nested_roll"), row("parent_row"), row("selected_row"), required_string(r, "source_profile"),
+                        r.at("parent_provenance").dump(), r.at("nested_provenance").dump(), required_string(r, "source_identity")};
+                }
                 entry.source_table = stock.contains("source_table") ? required_string(stock, "source_table") : std::string{};
                 entry.source_url = stock.contains("source_url") ? required_string(stock, "source_url") : std::string{};
                 entry.generated_turn = optional_int(stock, "generated_turn", 0);
                 entry.last_changed_turn = optional_int(stock, "last_changed_turn", 0);
-                k.settlements.back().random_magic_item_stock.push_back(std::move(entry));
+                entry.removal_turn = optional_int(stock, "removal_turn", 0);
+                if (stock.contains("audit")) {
+                    const auto& a = stock.at("audit");
+                    if (!a.is_object() || !a.contains("seed") || !a.at("seed").is_number_integer()
+                        || (!a.at("seed").is_number_unsigned() && a.at("seed").get<std::int64_t>() < 0))
+                        throw std::runtime_error("Invalid random magic-item audit seed");
+                    entry.audit = SettlementMagicItemAudit{a.at("seed").get<std::uint64_t>(),
+                        required_int(a, "category_roll"), required_string(a, "category"),
+                        required_string(a, "variant"), required_int(a, "item_roll"),
+                        required_string(a, "source_profile"), required_string(a, "algorithm")};
+                    if (a.contains("capture")) {
+                        const auto& c = a.at("capture");
+                        if (!c.is_object()) throw std::runtime_error("Invalid magic-item capture provenance");
+                        entry.audit->capture = MagicItemCaptureProvenance{required_string(c, "profile"),
+                            required_string(c, "verification_status"), required_string(c, "source_code"),
+                            required_string(c, "source_url")};
+                    }
+                    if (a.contains("metamagic_rod")) {
+                        if (document_version < 11) throw std::runtime_error("Metamagic audit requires schema 11");
+                        const auto& m = a.at("metamagic_rod");
+                        if (!m.is_object() || !m.contains("capture") || !m.at("capture").is_object())
+                            throw std::runtime_error("Invalid metamagic rod audit");
+                        const auto& c = m.at("capture");
+                        entry.audit->metamagic_rod = MetamagicRodAudit{required_int(m, "spell_level"),
+                            required_int(m, "roll"), required_string(m, "outcome"),
+                            {required_string(c, "profile"), required_string(c, "verification_status"),
+                             required_string(c, "source_code"), required_string(c, "source_url")}};
+                    }
+                }
+                destination.push_back(std::move(entry));
             }
         }
+        };
+        read_stock("random_magic_item_stock", k.settlements.back().random_magic_item_stock);
+        read_stock("random_magic_item_history", k.settlements.back().random_magic_item_history);
         if (document_version >= 6) {
             if (!item.contains("map") || !item.at("map").is_object())
                 throw std::runtime_error("Settlement map must be an object");
@@ -2389,7 +3066,7 @@ Kingdom load(const std::string& path) {
     }
     for (const auto& item : root.at("buildings")) {
         if (!item.is_object() || !item.contains("name") || !item.contains("count")) throw std::runtime_error("Invalid building entry");
-        k.buildings.push_back({required_string(item, "name"), required_int(item, "count")});
+        k.buildings.push_back(read_building(item));
     }
     if (document_version >= 8) {
         for (const auto& item : root.at("turn_progress")) {
@@ -2441,6 +3118,17 @@ Kingdom load(const std::string& path) {
             k.tax_actions.push_back({required_int(item, "turn"), required_bool(item, "economy_check_success"),
                 result_input, required_int(item, "other_bp_gained"),
                 required_int(item, "treasury_delta"), profile});
+        }
+    }
+    if (root.contains("economy_checks")) {
+        if (!root.at("economy_checks").is_array()) throw std::runtime_error("economy_checks must be an array");
+        for (const auto& item : root.at("economy_checks")) {
+            if (!item.is_object()) throw std::runtime_error("Invalid Economy Check record");
+            k.economy_checks.push_back({required_int(item, "turn"), required_int(item, "economy_score"),
+                required_int(item, "unrest"), optional_int(item, "check_specific_modifiers", 0),
+                required_int(item, "check_modifier"), required_int(item, "d20_roll"),
+                required_int(item, "roll_total"), required_int(item, "command_dc"),
+                required_bool(item, "success"), required_int(item, "treasury_delta")});
         }
     }
     if (root.contains("gold_withdrawals")) {
@@ -2515,9 +3203,22 @@ Kingdom load(const std::string& path) {
         if (!root.at("commissions").is_array()) throw std::runtime_error("commissions must be an array");
         for (const auto& item : root.at("commissions")) {
             if (!item.is_object()) throw std::runtime_error("Invalid commission record");
-            k.commissions.push_back({required_int(item, "turn"), required_string(item, "item_name"),
+            CommissionRecord record{required_int(item, "turn"), required_string(item, "item_name"),
                 required_string(item, "recipient"), required_int(item, "cost_bp"),
-                required_int(item, "exotic_crafters_available")});
+                required_int(item, "exotic_crafters_available"), std::nullopt,
+                item.contains("market_price_gp") ? std::optional<int>(required_int(item, "market_price_gp")) : std::nullopt};
+            if (item.contains("source_assertion")) {
+                const auto& s = item.at("source_assertion");
+                if (!s.is_object()) throw std::runtime_error("Invalid commission source assertion");
+                record.source_assertion = CommissionSourceAssertion{
+                    required_int(s, "version"), required_string(s, "selected_name"),
+                    required_int(s, "listed_price_gp"), required_string(s, "page_url"),
+                    required_string(s, "page_sha256"), required_string(s, "captured_at_utc"),
+                    required_int(s, "table_index"), required_int(s, "row_index"),
+                    required_string(s, "table_heading"), required_string(s, "table_column"),
+                    required_string(s, "book_label")};
+            }
+            k.commissions.push_back(std::move(record));
         }
     }
     if (root.contains("magic_item_outcomes")) {
@@ -2699,6 +3400,7 @@ Kingdom load(const std::string& path) {
                     required_string(item, "id"), required_string(item, "name"),
                     required_string(item, "effect_preview"), required_string(item, "cost_description"),
                     required_bool(item, "manual_only")};
+                improvement.bp_cost = optional_int(item, "bp_cost", 0);
                 if (item.contains("effects")) {
                     if (!item.at("effects").is_array()) throw std::runtime_error("Greenbelt custom improvement effects must be an array");
                     for (const auto& effect : item.at("effects")) {
@@ -2716,6 +3418,13 @@ Kingdom load(const std::string& path) {
                     }
                 } else if (!improvement.cost_description.empty()) {
                     improvement.costs.push_back(improvement.cost_description);
+                }
+                if (item.contains("stat_effects")) {
+                    if (!item.at("stat_effects").is_array()) throw std::runtime_error("Greenbelt custom improvement stat_effects must be an array");
+                    for (const auto& effect : item.at("stat_effects")) {
+                        if (!effect.is_object()) throw std::runtime_error("Greenbelt custom improvement stat effect must be an object");
+                        improvement.stat_effects.push_back({required_string(effect, "stat"), required_int(effect, "delta")});
+                    }
                 }
                 k.greenbelt_map.custom_improvements.push_back(std::move(improvement));
             }

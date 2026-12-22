@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "scope": "Review-only live source binding; not a runtime asset, resolver, license grant, or authorization to redistribute source content.",
+  "source_url": "https://www.d20pfsrd.com/magic-items/wondrous-items/",
+  "accessed_at_utc": "2026-10-30",
+  "access_method": "Live HTTP HTML parsed with BeautifulSoup: six ordered navigation fragment links and named anchors observed, each named anchor immediately precedes its corresponding table, with direct-child caption and document table index. Complete cell text and ordered literal links compared to inventory.",
+  "inventory_path": "references/magic-item-link-inventory.json",
+  "inventory_captured_at_utc": "2026-10-27T18:00:07.333512+00:00",
+  "inventory_file_sha256": "001eb067cb9da1ae982e56be1f43c19a10b2084800de6686856aa490c0b2bc66",
+  "inventory_page_index": 7,
+  "inventory_page_response_sha256": "1f007e0afe93f9f42321936ef9c576beec819ea349988d379380e33473f169c5",
+  "live_response_sha256": "97399699f163955b0798be5ef47c7f36f50e0da9f6843348ce5240c23a397ef2",
+  "fingerprint_encoding": "SHA-256 of UTF-8 compact JSON, ensure_ascii=false, separators comma and colon, no newline. Row hash uses complete cell-text matrix including headers; links hash uses nested rows, cells, and ordered [link text, literal href] pairs.",
+  "bindings": [
+    {"tier":"lesser-minor","inventory_table_index":21,"rendered_document_table_index":21,"caption":"Lesser Minor Eye","anchor_name":"table-eyes-slot-lesser-minor","row_count":7,"row_text_sha256":"077cf346a12a4c11ea5d839127b8db75970b21a6e76dc552752435c95f08bce6","cell_links_sha256":"862c1cb99e4c1622658355abca934c163fc4dcef45b869dc6faa6e7527b88664"},
+    {"tier":"greater-minor","inventory_table_index":22,"rendered_document_table_index":22,"caption":"Greater Minor Eye","anchor_name":"table-eyes-slot-greater-minor","row_count":6,"row_text_sha256":"6f8d85b9fabf76265368c9ee117572c9c7cd286bb040da1ca3bd8d1352aec754","cell_links_sha256":"eae418a0df87406a40c1ee33ae732be582e2a4ab0ca6a0853f90ded903a6638b"},
+    {"tier":"lesser-medium","inventory_table_index":23,"rendered_document_table_index":23,"caption":"Lesser Medium Eye","anchor_name":"table-eyes-slot-lesser-medium","row_count":7,"row_text_sha256":"935ad19349f7b6ec3da68f59cdf1112cb1a479d3db8f75566665b82b87104fcf","cell_links_sha256":"ea11460476f9a8dd6bac533a76ebfbd3f0c6b21c419b9012a5bc0198307ed864"},
+    {"tier":"greater-medium","inventory_table_index":24,"rendered_document_table_index":24,"caption":"Greater Medium Eye","anchor_name":"table-eyes-slot-greater-medium","row_count":6,"row_text_sha256":"af9276b771b2bd10c528efa75e350443044fb5de378c6812d072ca989660972d","cell_links_sha256":"dbe5851a7f6a6ee2b22c0db0d84d4ee08248a0a9ba7623e7f559d1023fa322fd"},
+    {"tier":"lesser-major","inventory_table_index":25,"rendered_document_table_index":25,"caption":"Lesser Major Eye","anchor_name":"table-eyes-slot-lesser-major","row_count":3,"row_text_sha256":"a773d2003663e94d03c7e553ce9c1491600d24ca0bb1a7888e7f79dc01ed8998","cell_links_sha256":"78eb990112737c09011d23a89764344ced8d007ff3556f7a8f7d5dd596f96949"},
+    {"tier":"greater-major","inventory_table_index":26,"rendered_document_table_index":26,"caption":"Greater Major Eye Item","anchor_name":"table-eyes-slot-greater-major","row_count":8,"row_text_sha256":"96222d2fdd47bea1703aab1532545834a95f6c924aa3b91e5a3030b98f07f37a","cell_links_sha256":"162c9e550715d35915719817322c49361bee34949c86e84b6787c3b4eb0a95ef"}
+  ],
+  "limitations": [
+    "The fingerprints compare live HTML content with the recorded inventory; they do not verify historical response bytes, item-target correctness, source-book parity, surrounding rules, or redistribution rights.",
+    "The literal final caption is 'Greater Major Eye Item' and is preserved as observed.",
+    "Anchors are named targets, not table IDs. Binding is supported by observed navigation fragments, immediately preceding anchors, captions, document indices, and matching full-table fingerprints."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "status": "review_only_not_primary_verified",
+  "scope": "One direct greater-major-staff table; no upstream routing asserted.",
+  "captured_inventory": "references/magic-item-link-inventory.json",
+  "capture_time_utc": "2026-10-27T18:00:07.333512+00:00",
+  "source_url": "https://www.d20pfsrd.com/magic-items/staves/",
+  "page_sha256": "d0874717005e1d8d169bfe4a736026e60748508e7316705048090de685c34849",
+  "table_index_zero_based": 5,
+  "identifying_header": "Greater Major Staff",
+  "provenance_limit": "d20PFSRD is a third-party reproduction, not the original publisher; source-book labels in individual rows are not independent verification of a primary source.",
+  "limitations": [
+    "The inventory stores parsed rows, not source HTML; hash alone cannot recreate it.",
+    "Original Paizo publication and licensing have not been independently verified.",
+    "No result details, prices, descriptions or unverified inter-table links are included.",
+    "Not integrated into the domain, product or generator."
+  ]
+}

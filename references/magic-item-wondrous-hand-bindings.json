@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "scope": "Review-only; not a runtime asset, resolver, license grant, or authorization to redistribute.",
+  "selection": "GM-selected manual reference; not a type-table route",
+  "source_url": "https://www.d20pfsrd.com/magic-items/wondrous-items/",
+  "accessed_at_utc": "2026-10-30T04:27:52.700018+00:00",
+  "access_method": "Live HTTP HTML parsed with BeautifulSoup for unique named anchors, immediately adjacent captioned tables, and tier navigation; complete rows and ordered literal links fingerprinted with inventory parser and uniquely matched independent of document order.",
+  "inventory_path": "references/magic-item-link-inventory.json",
+  "inventory_captured_at_utc": "2026-10-27T18:00:07.333512+00:00",
+  "inventory_file_sha256": "001eb067cb9da1ae982e56be1f43c19a10b2084800de6686856aa490c0b2bc66",
+  "inventory_page_index": 7,
+  "inventory_page_response_sha256": "1f007e0afe93f9f42321936ef9c576beec819ea349988d379380e33473f169c5",
+  "live_response_sha256": "db586fde5c423972975c985bf334db21aaaa8098f1999b4f96a2b346ba520812",
+  "fingerprint_encoding": "SHA-256 of compact UTF-8 JSON, ensure_ascii=false, separators comma and colon, no newline; complete cell-text matrix and ordered nested [link text, literal href] pairs.",
+  "type_route_href": "#table-hands-slot-wondrous-items",
+  "type_route_status": "broken_fragment",
+  "bindings": [
+    {
+      "tier": "lesser-minor",
+      "inventory_table_index": 33,
+      "rendered_document_table_index": 33,
+      "caption": "Lesser Minor Hand",
+      "anchor_name": "table-hand-slot-lesser-minor",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Lesser Minor",
+      "navigation_href": "#table-hand-slot-lesser-minor",
+      "row_count": 10,
+      "row_text_sha256": "e3566ad42c92364b3c79561b4ff2dccfc91ad423cbfc4c532bfbd97df37607ec",
+      "cell_links_sha256": "8b61231b8a700c2ad82e0f4960d6877ec872b24694d87674e0be18e03c0fb18f"
+    },
+    {
+      "tier": "greater-minor",
+      "inventory_table_index": 34,
+      "rendered_document_table_index": 34,
+      "caption": "Greater Minor Hand",
+      "anchor_name": "table-hand-slot-greater-minor",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Greater Minor",
+      "navigation_href": "#table-hand-slot-greater-minor",
+      "row_count": 9,
+      "row_text_sha256": "d7d9e672ee2a12016121f85d96fa017f29ecf9847a9af86a64586c66555228a7",
+      "cell_links_sha256": "94611a534bdae2e38f6fd05ef9aff30bf72b84d43ce82c0a10e0de1f597b83eb"
+    },
+    {
+      "tier": "lesser-medium",
+      "inventory_table_index": 35,
+      "rendered_document_table_index": 35,
+      "caption": "Lesser Medium Hand",
+      "anchor_name": "table-hand-slot-lesser-medium",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Lesser Medium",
+      "navigation_href": "#table-hand-slot-lesser-medium",
+      "row_count": 12,
+      "row_text_sha256": "dce6dbba1e794f93c5812ebb13d4c5fdf350e78e0a109d76a62dd45413177da1",
+      "cell_links_sha256": "9e3925ddebbff0859a503fb65f788e9a2e146e1f188a745f91bd52be8126e2cc"
+    },
+    {
+      "tier": "greater-medium",
+      "inventory_table_index": 36,
+      "rendered_document_table_index": 36,
+      "caption": "Greater Medium Hand",
+      "anchor_name": "table-hand-slot-greater-medium",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Greater Medium",
+      "navigation_href": "#table-hand-slot-greater-medium",
+      "row_count": 4,
+      "row_text_sha256": "6c29381bdf4d0e61d26abe367e4eb52f98fe18b3cff055f5597b80435b16ff77",
+      "cell_links_sha256": "2e38adc176289afcebc52ecfa5158cad683b168966c56534bcf5af4507e301d7"
+    },
+    {
+      "tier": "lesser-major",
+      "inventory_table_index": 37,
+      "rendered_document_table_index": 37,
+      "caption": "Lesser Major Hand",
+      "anchor_name": "table-hand-slot-lesser-major",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Lesser Major",
+      "navigation_href": "#table-hand-slot-lesser-major",
+      "row_count": 3,
+      "row_text_sha256": "f8b7a98d2460760510dfe0d2b9e19045f81bc3ca41f7b1e27243d4a4062e6f7f",
+      "cell_links_sha256": "dd52ddb4990804d158b174bf9c4f269805a2e60a8c641dcb3e4d331bfb3165fc"
+    },
+    {
+      "tier": "greater-major",
+      "inventory_table_index": 38,
+      "rendered_document_table_index": 38,
+      "caption": "Greater Major Hand",
+      "anchor_name": "table-hand-slot-greater-major",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Greater Major",
+      "navigation_href": "#table-hand-slot-greater-major",
+      "row_count": 3,
+      "row_text_sha256": "860a446d746dc7010182072955d878071f36a760a369439f428e657db48d0f59",
+      "cell_links_sha256": "1780899f9fdb7bdde3bfbe2d14f8dd2886590b020a67d66e5d30db3dd32e50ca"
+    }
+  ],
+  "limitations": [
+    "Manual references are independent of the broken literal type-table route; no corrected route is inferred.",
+    "Hash matches do not establish source-book parity, item-target correctness, surrounding rules, or redistribution rights.",
+    "No automatic selection or probability redistribution is authorized."
+  ]
+}

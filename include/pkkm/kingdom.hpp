@@ -1,10 +1,26 @@
 #pragma once
+#include "pkkm/magic_armor_reference.hpp"
+#include "pkkm/spell_item_profiles.hpp"
 #include <cstddef>
+#include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 namespace pkkm {
 struct BuildingCatalogEntry;
-struct Building { std::string name; int count = 0; };
+struct Settlement;
+struct CustomStatEffect {
+ std::string stat;
+ int delta = 0;
+};
+struct Building {
+ std::string name;
+ int count = 0;
+ std::string description;
+ int bp_cost = 0;
+ bool custom = false;
+ std::vector<CustomStatEffect> stat_effects;
+};
 // Placement coordinates are zero-based; saved dimensions are explicit, while the editor may seed editable defaults from catalog lot counts.
 struct MapPlacement { std::string building_name; int row = 0; int column = 0; int width = 1; int height = 1; };
 struct MapFootprint { int width = 1; int height = 1; };
@@ -23,9 +39,11 @@ enum class WorkbookMapTemplate { Capital, City, Example, MultiDistrict, CityLayo
 const char* workbook_map_template_name(WorkbookMapTemplate preset);
 SettlementMap workbook_map_template(WorkbookMapTemplate preset);
 int city_layout_district_index(const SettlementMap& map, int row, int column);
-// Counts occupied six-by-six city districts for the supported workbook map geometries.
-// The PDF City Layout is one district containing nine visual two-by-two city squares.
+// Returns the number of districts represented by a recognized explicit map template.
+// Generic maps do not infer district counts from their dimensions.
 int map_occupied_district_count(const SettlementMap& map);
+// Effective district count is the maximum of the persisted manual count and recognized map areas.
+int effective_settlement_district_count(const Settlement& settlement);
 enum class CityBoundarySurface { Land, Water };
 const char* city_boundary_surface_name(CityBoundarySurface surface);
 CityBoundarySurface city_boundary_surface_from_name(const std::string& name);
@@ -37,6 +55,45 @@ struct CityLayoutWorksheet {
  int base_value = 0;
  std::vector<std::string> item_columns[4];
 };
+struct MagicItemCaptureProvenance {
+ std::string profile, verification_status, source_code, source_url;
+};
+inline bool operator==(const MagicItemCaptureProvenance& a, const MagicItemCaptureProvenance& b) {
+ return a.profile == b.profile && a.verification_status == b.verification_status
+  && a.source_code == b.source_code && a.source_url == b.source_url;
+}
+struct MetamagicRodAudit {
+ int spell_level = 0;
+ int roll = 0;
+ std::string outcome;
+ MagicItemCaptureProvenance capture;
+};
+inline bool operator==(const MetamagicRodAudit& a, const MetamagicRodAudit& b) {
+ return a.spell_level == b.spell_level && a.roll == b.roll
+  && a.outcome == b.outcome && a.capture == b.capture;
+}
+struct SettlementMagicItemAudit {
+ std::uint64_t seed = 0;
+ int category_roll = 0;
+ std::string category;
+ std::string variant;
+ int item_roll = 0;
+ std::string source_profile;
+ // std::uniform_int_distribution mapping is implementation-dependent.
+ std::string algorithm;
+ std::optional<MagicItemCaptureProvenance> capture;
+ std::optional<MetamagicRodAudit> metamagic_rod;
+};
+// Validate an audit whose algorithm is the currently supported two-stream generator.
+// Unknown historical algorithms remain readable, but cannot be verified by this helper.
+void validate_random_magic_item_audit_category(const std::string& tier, const SettlementMagicItemAudit& audit);
+// This version identifies the current embedded parent/nested capture and resolver.
+// Keep them immutable for v1; a new capture must add a separate versioned resolver.
+struct ConfirmedArmorResolution {
+ ArmorChoice choice; int nested_roll; ArmorReferenceRow parent_row, selected_row;
+ std::string source_profile, parent_provenance_json, nested_provenance_json;
+ std::string source_identity;
+};
 struct SettlementMagicItemStock {
  std::string tier; // minor, medium, or major
  int slot_index = 0;
@@ -47,6 +104,17 @@ struct SettlementMagicItemStock {
  std::string source_url;
  int generated_turn = 0;
  int last_changed_turn = 0;
+ std::optional<SettlementMagicItemAudit> audit; // absent for legacy records
+ int removal_turn = 0; // history only; zero means unknown
+ bool price_known = true; // legacy integer prices remain explicit
+ std::string resolution_kind;
+ std::string resolution_provenance;
+ std::optional<ConfirmedArmorResolution> armor_resolution;
+ // Validation rule identity only; it does not assert generator provenance.
+ std::string source_validation_identity;
+};
+struct CityUpkeepAcknowledgement {
+ std::string settlement_id; int turn = 0; std::string status; std::string reason;
 };
 struct Settlement {
  std::string name;
@@ -58,6 +126,9 @@ struct Settlement {
  std::string id;
  CityLayoutWorksheet city_layout;
  std::vector<SettlementMagicItemStock> random_magic_item_stock;
+ std::vector<SettlementMagicItemStock> random_magic_item_history;
+ int magic_item_upkeep_turn = 0; // last processed turn, zero for legacy/unprocessed
+ std::vector<CityUpkeepAcknowledgement> magic_item_upkeep_acknowledgements;
 };
 struct GreenbeltCalibration {
  double origin_x = 0.0; double origin_y = 0.0;
@@ -86,6 +157,8 @@ struct GreenbeltCustomImprovement {
  bool manual_only = true;
  std::vector<std::string> effects;
  std::vector<std::string> costs;
+ int bp_cost = 0;
+ std::vector<CustomStatEffect> stat_effects;
 };
 struct GreenbeltMap {
  std::string asset_path;
@@ -172,10 +245,12 @@ struct KingdomSummary {
  KingdomLeadershipResult leadership;
  SettlementTotals settlement_totals;
  int population = 0;
+ int economy_terrain = 0;
 };
 KingdomSummary calculate_kingdom_summary(int unrest, const KingdomRuleInputs& input,
  const std::vector<Settlement>& settlements = std::vector<Settlement>{},
- const std::vector<BuildingCatalogEntry>* catalog = nullptr);
+ const std::vector<BuildingCatalogEntry>* catalog = nullptr,
+ const GreenbeltMap* greenbelt_map = nullptr);
 struct TurnChecklistStep {
  std::string id;
  std::string phase;
@@ -256,6 +331,35 @@ struct TaxCollectionRecord {
  int treasury_delta = 0;
  RuleProfile rule_profile = RuleProfile::Pdf;
 };
+struct EconomyCheckPreview {
+ int economy_score = 0;
+ int unrest = 0;
+ int check_specific_modifiers = 0;
+ int check_modifier = 0;
+ int d20_roll = 0;
+ int roll_total = 0;
+ int command_dc = 0;
+ bool success = false;
+ int treasury_delta = 0;
+};
+struct EconomyCheckRecord {
+ int turn = 1;
+ int economy_score = 0;
+ int unrest = 0;
+ int check_specific_modifiers = 0;
+ int check_modifier = 0;
+ int d20_roll = 0;
+ int roll_total = 0;
+ int command_dc = 0;
+ bool success = false;
+ int treasury_delta = 0;
+};
+EconomyCheckPreview preview_economy_check(const Kingdom& kingdom,
+ int d20_roll, int check_specific_modifiers = 0,
+ const std::vector<BuildingCatalogEntry>* catalog = nullptr);
+void apply_economy_check(Kingdom& kingdom, int d20_roll,
+ int check_specific_modifiers = 0,
+ const std::vector<BuildingCatalogEntry>* catalog = nullptr);
 void apply_tax_action(Kingdom& kingdom, bool economy_check_success,
  int result_input, int other_bp_gained);
 void apply_stability_check(Kingdom& kingdom, bool success, int failure_by = 0, int rolled_unrest = 0);
@@ -359,15 +463,43 @@ struct LoyaltyCheckRecord {
  int loyalty_delta = 0;
 };
 void apply_loyalty_check(Kingdom& kingdom, bool success);
+// Captured catalog metadata is an informational assertion, not authentication.
+struct CommissionSourceAssertion {
+ int version = 1;
+ std::string selected_name;
+ int listed_price_gp = 0;
+ std::string page_url, page_sha256, captured_at_utc;
+ int table_index = 0, row_index = 0;
+ std::string table_heading, table_column, book_label;
+};
 struct CommissionRecord {
  int turn = 1;
  std::string item_name;
  std::string recipient;
  int cost_bp = 0;
  int exotic_crafters_available = 0;
+ std::optional<CommissionSourceAssertion> source_assertion;
+ std::optional<int> market_price_gp;
 };
+struct CommissionPreview {
+ int cost_bp = 0;
+ int remaining_treasury_bp = 0;
+ int commission_count_after = 0;
+ int exotic_crafters_available = 0;
+};
+CommissionPreview preview_commission(const Kingdom& kingdom, const std::string& item_name,
+ const std::string& recipient, int cost_bp, int exotic_crafters_available);
 void apply_commission(Kingdom& kingdom, const std::string& item_name,
  const std::string& recipient, int cost_bp, int exotic_crafters_available);
+CommissionPreview preview_market_price_commission(const Kingdom& kingdom, const std::string& item_name,
+ const std::string& recipient, int market_price_gp, int exotic_crafters_available,
+ const std::optional<CommissionSourceAssertion>& source_assertion = std::nullopt);
+void apply_market_price_commission(Kingdom& kingdom, const std::string& item_name,
+ const std::string& recipient, int market_price_gp, int exotic_crafters_available,
+ const std::optional<CommissionSourceAssertion>& source_assertion = std::nullopt);
+void apply_commission_selected(Kingdom& kingdom, const std::string& item_name,
+ const std::string& recipient, int cost_bp, int exotic_crafters_available,
+ const std::string& selected_name);
 enum class MagicItemCategory { Minor, Medium, Major };
 struct ValuableItemSaleRequest {
  std::string item_name;
@@ -376,6 +508,11 @@ struct ValuableItemSaleRequest {
  int item_value_gp = 0;
  MagicItemCategory category = MagicItemCategory::Minor;
  int economy_check_result = 0;
+};
+struct ValuableItemSalePreview {
+ int economy_check_dc = 0;
+ bool sold = false;
+ int bp_received = 0;
 };
 struct ValuableItemSaleRecord {
  int turn = 1;
@@ -390,6 +527,8 @@ struct ValuableItemSaleRecord {
  int bp_received = 0;
 };
 int valuable_item_sale_dc(MagicItemCategory category);
+ValuableItemSalePreview preview_valuable_item_sale(const Kingdom& kingdom,
+ const ValuableItemSaleRequest& request);
 void apply_valuable_item_sale(Kingdom& kingdom, const ValuableItemSaleRequest& request);
 int magic_item_sale_bp(MagicItemCategory category);
 const char* magic_item_category_name(MagicItemCategory category);
@@ -434,6 +573,7 @@ struct KingdomEventDefinition {
 const std::vector<KingdomEventDefinition>& kingdom_event_definitions();
 const KingdomEventDefinition& kingdom_event_from_d100(int roll);
 const char* kingdom_event_kind_name(KingdomEventKind kind);
+enum class EventConsequenceState { Recorded, NumericPending, ManualResolutionRequired, Applied };
 struct KingdomEventRecord {
  int turn = 1;
  int d100_roll = 1;
@@ -452,6 +592,17 @@ struct KingdomEventRecord {
  bool anarchy_confirmed = false;
  bool consequences_applied = false;
 };
+EventConsequenceState event_consequence_state(const KingdomEventRecord& event);
+const char* event_consequence_state_name(EventConsequenceState state);
+struct EventConsequencePreview {
+ int treasury_delta = 0;
+ int unrest_delta = 0;
+ int projected_treasury = 0;
+ int projected_unrest = 0;
+ EventConsequenceState state = EventConsequenceState::Recorded;
+ bool can_apply_numeric = false;
+};
+EventConsequencePreview preview_event_consequence(const Kingdom& kingdom, std::size_t event_index);
 struct ConstructionLine {
  std::string building_name;
  int count = 1;
@@ -554,6 +705,8 @@ struct TurnResolutionPreview {
 TurnResolutionPreview preview_turn_resolution(const Kingdom& kingdom,
  const TurnResolutionRequest& request);
 void apply_turn_resolution(Kingdom& kingdom, const TurnResolutionRequest& request);
+void apply_turn_resolution(Kingdom& kingdom, const TurnResolutionRequest& request,
+    const std::vector<CityUpkeepAcknowledgement>& acknowledgements);
 enum class EventResolution { NoEvent, ManualResolutionRequired };
 EventResolution classify_event_resolution(bool event_triggered);
 struct CalendarTemplateEntry {
@@ -573,7 +726,7 @@ const std::vector<CalendarTemplateEntry>& calendar_template_entries();
 const char* rule_profile_name(RuleProfile profile);
 RuleProfile rule_profile_from_name(const std::string& name);
 struct Kingdom {
- int schema_version = 10;
+ int schema_version = 11;
  std::string name = "New Kingdom";
  int turn = 1;
  int treasury_bp = 0;
@@ -586,6 +739,7 @@ struct Kingdom {
  std::vector<TurnProgress> turn_progress;
  std::vector<TurnActionRecord> turn_actions;
  std::vector<TaxCollectionRecord> tax_actions;
+ std::vector<EconomyCheckRecord> economy_checks;
  std::vector<StabilityCheckRecord> stability_checks;
  std::vector<ConsumptionRecord> consumption_actions;
  std::vector<UnrestModificationRecord> unrest_modifications;
@@ -601,6 +755,9 @@ struct Kingdom {
  std::vector<ArmyRecord> armies;
  std::vector<CalendarNote> calendar_notes;
  GreenbeltMap greenbelt_map;
+ bool auto_generate_city_magic_items = false;
+ std::string magic_item_upkeep_source = "legacy-catalog";
+ SpellItemProfile spell_item_source_profile = SpellItemProfile::UltimateEquipment;
 };
 struct TurnChecklistStatus {
  int turn = 1;
@@ -615,6 +772,7 @@ bool skip_current_turn_checklist_step(Kingdom& kingdom, int turn, const std::str
 void set_turn_checklist_step(Kingdom& kingdom, int turn, const std::string& step_id, bool completed);
 void skip_turn_checklist_step(Kingdom& kingdom, int turn, const std::string& step_id);
 void advance_turn(Kingdom& kingdom);
+void advance_turn(Kingdom& kingdom, const std::vector<CityUpkeepAcknowledgement>& acknowledgements);
 void apply_turn_action(Kingdom& kingdom, TurnAction action, int count = 1);
 void reverse_last_turn_action(Kingdom& kingdom);
 void reverse_turn_action(Kingdom& kingdom, std::size_t index);
@@ -624,6 +782,9 @@ ConstructionPreview apply_construction(Kingdom& kingdom,
 void reverse_construction(Kingdom& kingdom, std::size_t index,
  const std::vector<BuildingCatalogEntry>& catalog, bool override_reversal);
 void validate(const Kingdom& kingdom);
+// Validates and returns deterministic save bytes without file I/O.
+// Equality compares persisted state only; invalid kingdoms throw.
+std::string serialize_kingdom(const Kingdom& kingdom);
 void save(const Kingdom& kingdom, const std::string& path);
 Kingdom load(const std::string& path);
 }

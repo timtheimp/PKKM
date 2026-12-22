@@ -10,6 +10,26 @@
 #include "pkkm/greenbelt.hpp"
 #include "pkkm/map_editor.hpp"
 #include "pkkm/city_layout_editor.hpp"
+#include "pkkm/pending_spell_preview.hpp"
+#include "pkkm/pending_armor_preview.hpp"
+#include "pkkm/pending_weapon_preview.hpp"
+#include "pkkm/commission_catalog.hpp"
+#include "pkkm/commission_armor_reference.hpp"
+#include "pkkm/commission_draft_guard.hpp"
+#include "pkkm/magic_item_tables.hpp"
+#include "pkkm/wondrous_eyes_reference.hpp"
+#include "pkkm/wondrous_belt_reference.hpp"
+#include "pkkm/wondrous_type_reference.hpp"
+#include "pkkm/wondrous_body_reference.hpp"
+#include "pkkm/wondrous_chest_reference.hpp"
+#include "pkkm/wondrous_head_reference.hpp"
+#include "pkkm/wondrous_feet_reference.hpp"
+#include "pkkm/wondrous_neck_reference.hpp"
+#include "pkkm/wondrous_shoulders_reference.hpp"
+#include "pkkm/wondrous_hand_reference.hpp"
+#include "pkkm/wondrous_wrists_reference.hpp"
+#include "pkkm/wondrous_slotless_reference.hpp"
+#include "pkkm/city_stock_report.hpp"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -20,6 +40,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -44,6 +65,7 @@ constexpr int kSettlementList = 5100;
 constexpr int kSettlementName = 5101;
 constexpr int kSettlementPopulation = 5102;
 constexpr int kSettlementDistricts = 5103;
+constexpr int kSettlementEffectiveDistricts = 5199;
 constexpr int kSettlementEconomy = 5104;
 constexpr int kSettlementLoyalty = 5105;
 constexpr int kSettlementStability = 5106;
@@ -61,6 +83,19 @@ constexpr int kCancelSettlements = 5118;
 constexpr int kCloseSettlements = 5121;
 constexpr int kConstruction = 5122;
 constexpr int kCityWorksheet = 5123;
+constexpr int kInventoryDescription = 5124;
+constexpr int kInventoryPromptDescription = 8300;
+constexpr int kInventoryPromptApply = 8301;
+constexpr int kInventoryPromptCancel = 8302;
+constexpr int kAddCustomBuilding = 8303;
+constexpr int kCustomBuildingName = 8310;
+constexpr int kCustomBuildingCount = 8311;
+constexpr int kCustomBuildingBpCost = 8312;
+constexpr int kCustomBuildingDescription = 8313;
+constexpr int kCustomBuildingEffectStatBase = 8320;
+constexpr int kCustomBuildingEffectDeltaBase = 8330;
+constexpr int kCustomBuildingApply = 8340;
+constexpr int kCustomBuildingCancel = 8341;
 constexpr int kArmyName = 7000;
 constexpr int kArmyUnit = 7001;
 constexpr int kArmySize = 7002;
@@ -84,7 +119,7 @@ constexpr int kArmyTactics = 7019;
 constexpr int kArmyAbilities = 7020;
 constexpr int kArmyPrerequisites = 7021;
 constexpr int kArmyNotes = 7022;
-constexpr int kMagicStockList = 5124;
+constexpr int kMagicStockList = 5130;
 constexpr int kRemoveMagicStock = 5125;
 constexpr int kMagicAvailabilityBase = 5126;
 constexpr int kMagicAvailabilitySeed = 5127;
@@ -111,6 +146,7 @@ constexpr int kMapSummary = 5120;
 constexpr int kChecklistApply = 6201;
 constexpr int kChecklistCancel = 6202;
 constexpr int kChecklistClose = 6203;
+constexpr int kChecklistApplyProgress = 6233;
 constexpr int kChecklistEventLastTurn = 6204;
 constexpr int kChecklistTransitionStatus = 6205;
 constexpr int kChecklistCurrentStep = 6206;
@@ -153,14 +189,99 @@ constexpr int kActionDetails = 6408;
 constexpr int kActionFilterOriginal = 6409;
 constexpr int kActionFilterReversal = 6410;
 constexpr int kActionSkipOptional = 6600;
+constexpr int kManualStockSpellRoll = 6720;
+constexpr int kManualStockSpellPreview = 6721;
+constexpr int kManualStockSpellStatus = 6722;
+constexpr int kPreviewManualStockSpell = 6723;
+constexpr int kManualStockSpellRun = 6724;
+constexpr int kManualCityOpen = 6740;
+constexpr int kManualCityChoice = 6741;
+constexpr int kManualCitySeed = 6742;
+constexpr int kManualCityGenerate = 6743;
+constexpr int kManualCityStatus = 6744;
+constexpr int kAutoCityStockGenerate = 6745;
+constexpr int kManualStockName = 6750;
+constexpr int kManualStockPrice = 6751;
+constexpr int kManualStockProvenance = 6752;
+constexpr int kManualStockCommit = 6753;
+constexpr int kManualStockCancel = 6754;
+constexpr int kManualStockStageRoll = 6755;
+constexpr int kManualStockEyesTier = 6760;
+constexpr int kManualStockEyesRoll = 6761;
+constexpr int kManualStockEyesPreview = 6762;
+constexpr int kManualStockEyesStatus = 6763;
+constexpr int kManualStockSpellRollLabel = 6764;
+constexpr int kManualStockWondrousRoll = 6770;
+constexpr int kManualStockWondrousPreview = 6771;
+constexpr int kManualStockWondrousStatus = 6772;
+constexpr int kManualStockWondrousRollLabel = 6773;
+constexpr int kManualStockBeltTier = 6780;
+constexpr int kManualStockBeltRoll = 6781;
+constexpr int kManualStockBeltPreview = 6782;
+constexpr int kManualStockBeltStatus = 6783;
+constexpr int kManualStockBodyTier = 6790;
+constexpr int kManualStockBodyRoll = 6791;
+constexpr int kManualStockBodyPreview = 6792;
+constexpr int kManualStockBodyStatus = 6793;
+constexpr int kManualStockChestTier = 6800;
+constexpr int kManualStockChestRoll = 6801;
+constexpr int kManualStockChestPreview = 6802;
+constexpr int kManualStockChestStatus = 6803;
+constexpr int kManualStockHeadTier = 6804;
+constexpr int kManualStockHeadRoll = 6805;
+constexpr int kManualStockHeadPreview = 6806;
+constexpr int kManualStockHeadStatus = 6807;
+constexpr int kManualStockFeetTier = 6808;
+constexpr int kManualStockFeetRoll = 6809;
+constexpr int kManualStockFeetPreview = 6810;
+constexpr int kManualStockFeetStatus = 6811;
+constexpr int kManualStockNeckTier = 6812;
+constexpr int kManualStockNeckRoll = 6813;
+constexpr int kManualStockNeckPreview = 6814;
+constexpr int kManualStockNeckStatus = 6815;
+constexpr int kManualStockShouldersTier = 6816;
+constexpr int kManualStockShouldersRoll = 6817;
+constexpr int kManualStockShouldersPreview = 6818;
+constexpr int kManualStockShouldersStatus = 6819;
+constexpr int kManualStockHandTier = 6820;
+constexpr int kManualStockHandRoll = 6821;
+constexpr int kManualStockHandPreview = 6822;
+constexpr int kManualStockHandStatus = 6823;
+constexpr int kManualStockWristsTier = 6824;
+constexpr int kManualStockWristsRoll = 6825;
+constexpr int kManualStockWristsPreview = 6826;
+constexpr int kManualStockWristsStatus = 6827;
+constexpr int kManualStockSlotlessTier = 6828;
+constexpr int kManualStockSlotlessRoll = 6829;
+constexpr int kManualStockSlotlessPreview = 6830;
+constexpr int kManualStockSlotlessStatus = 6831;
+constexpr int kManualStockWeaponRoll = 6832;
+constexpr int kManualStockWeaponPreview = 6833;
+constexpr int kManualStockWeaponStatus = 6834;
+constexpr int kManualStockArmorChoice = 6840;
+constexpr int kManualStockArmorRoll = 6841;
+constexpr int kManualStockArmorPreview = 6842;
+constexpr int kManualStockArmorStatus = 6843;
+constexpr int kManualStockWondrousContentHeight = 6400;
+constexpr int kManualStockArmorContentHeight = 600;
 constexpr int kActionWorkflowStatus = 6601;
 constexpr int kActionOpenGreenbelt = 6602;
+constexpr int kCityStockOverviewButton = 6603;
+constexpr int kCityStockOverviewText = 6604;
+constexpr int kCityStockOverviewRefresh = 6605;
+constexpr int kCityStockOverviewClose = 6606;
 constexpr int kTaxSuccess = 6411;
 constexpr int kTaxResult = 6412;
 constexpr int kTaxOther = 6413;
 constexpr int kTaxApply = 6414;
 constexpr int kTaxStatus = 6415;
 constexpr int kTaxHistory = 6416;
+constexpr int kEconomyRoll = 6460;
+constexpr int kEconomyModifier = 6461;
+constexpr int kEconomyApply = 6462;
+constexpr int kEconomyStatus = 6463;
+constexpr int kEconomyHistory = 6464;
+constexpr int kEconomyAutoRoll = 6465;
 constexpr int kWithdrawalBp = 6417;
 constexpr int kWithdrawalApply = 6418;
 constexpr int kWithdrawalStatus = 6419;
@@ -184,14 +305,19 @@ constexpr int kCommissionCrafters = 6450;
 constexpr int kCommissionApply = 6451;
 constexpr int kCommissionStatus = 6452;
 constexpr int kCommissionHistory = 6453;
+constexpr int kCommissionPicker = 6510;
+constexpr int kCommissionMarketPrice = 6511;
+constexpr int kCommissionPreview = 6512;
 constexpr int kRuleProfileChoice = 6454;
 constexpr int kWithdrawalLoyaltySuccess = 6455;
 constexpr int kMagicItemCategory = 6456;
+// Preserve the three-row popup extent when responsive layout repositions a combo.
+constexpr int kTurnActionsCategoryDropdownHeight = 120;
 constexpr int kMagicItemSold = 6457;
 constexpr int kMagicItemCommissioned = 6458;
 constexpr int kMagicItemApply = 6459;
-constexpr int kMagicItemStatus = 6460;
-constexpr int kMagicItemHistory = 6461;
+constexpr int kMagicItemStatus = 6700;
+constexpr int kMagicItemHistory = 6701;
 constexpr int kStabilitySuccess = 6425;
 constexpr int kStabilityFailureBy = 6426;
 constexpr int kStabilityRoll = 6427;
@@ -202,12 +328,12 @@ constexpr int kConsumptionBp = 6431;
 constexpr int kConsumptionApply = 6432;
 constexpr int kConsumptionStatus = 6433;
 constexpr int kConsumptionHistory = 6434;
-constexpr int kOptionalMineRule = 6462;
-constexpr int kRoyalAssassinEmployed = 6463;
-constexpr int kUpkeepPreview = 6464;
-constexpr int kUpkeepStatus = 6465;
+constexpr int kOptionalMineRule = 6702;
+constexpr int kRoyalAssassinEmployed = 6703;
+constexpr int kUpkeepPreview = 6704;
+constexpr int kUpkeepStatus = 6705;
 constexpr int kFoodStartingConsumption = 6466;
-constexpr int kTurnResolutionApply = 6470;
+constexpr int kTurnResolutionApply = 6706;
 constexpr int kFoodFarmCount = 6467;
 constexpr int kFoodExtraReduction = 6468;
 constexpr int kFoodPreview = 6469;
@@ -328,7 +454,14 @@ constexpr int kGreenbeltCustomPopupCostAdd = 8164;
 constexpr int kGreenbeltCustomPopupCostRemove = 8165;
 constexpr int kGreenbeltCustomPopupEffectUpdate = 8166;
 constexpr int kGreenbeltCustomPopupCostUpdate = 8167;
+constexpr int kGreenbeltCustomPopupBpCost = 8168;
 constexpr int kGreenbeltCustomPopupSaveAdd = 8180;
+constexpr int kGreenbeltApplyCalibration = 8181;
+constexpr int kGreenbeltCalibrationOriginXLabel = 8182;
+constexpr int kGreenbeltCalibrationOriginYLabel = 8183;
+constexpr int kGreenbeltCalibrationWidthLabel = 8184;
+constexpr int kGreenbeltCalibrationHeightLabel = 8185;
+constexpr int kGreenbeltCalibrationScaleLabel = 8186;
 constexpr int kGreenbeltFactWater = 8168;
 constexpr int kGreenbeltFactRiver = 8169;
 constexpr int kGreenbeltFactCanal = 8170;
@@ -348,12 +481,48 @@ constexpr int kGreenbeltViewportWidth = 700;
 constexpr int kGreenbeltViewportHeight = 250;
 constexpr int kGreenbeltContentHeight = 1310;
 constexpr int kTurnActionsContentHeight = 3850;
+constexpr UINT kTurnActionsDeferredLayout = WM_APP + 41;
+constexpr UINT kTurnActionsPositionDropdown = WM_APP + 42;
 constexpr int kWindowOriginX = 80;
 constexpr int kWindowOriginY = 80;
 
 pkkm::Kingdom kingdom;
 pkkm::Kingdom edit_draft;
 std::wstring current_path;
+std::string editor_baseline_document;
+std::wstring editor_baseline_path;
+std::uint64_t document_generation = 0;
+std::uint64_t editor_baseline_generation = 0;
+struct CommissionSelection {
+    HWND window = nullptr;
+    std::uint64_t document = 0;
+    std::string name;
+    int market_price_gp = 0;
+    std::optional<pkkm::CommissionSourceAssertion> source_assertion;
+    void clear() {
+        window = nullptr;
+        document = 0;
+        name.clear();
+        market_price_gp = 0;
+        source_assertion.reset();
+    }
+};
+struct CommissionInputSnapshot {
+    std::string item_name;
+    std::string recipient;
+    int market_price_gp = 0;
+    int exotic_crafters = 0;
+};
+struct CommissionPreviewState {
+    std::uint64_t document = 0;
+    std::string kingdom_snapshot;
+    CommissionInputSnapshot inputs;
+    pkkm::CommissionPreview result;
+};
+CommissionSelection commission_selection;
+std::optional<CommissionPreviewState> commission_preview;
+std::uint64_t commission_revision = 0;
+bool commission_picker_text_update = false;
 HWND editor_window = nullptr;
 HWND settlement_window = nullptr;
 HWND construction_window = nullptr;
@@ -364,6 +533,13 @@ HWND calendar_window = nullptr;
 HWND greenbelt_window = nullptr;
 HWND greenbelt_popout_window = nullptr;
 HWND greenbelt_custom_popup_window = nullptr;
+HWND inventory_description_prompt_window = nullptr;
+HWND inventory_description_prompt_owner = nullptr;
+std::string inventory_prompt_building_name;
+int inventory_prompt_building_count = 0;
+HWND custom_building_popup_window = nullptr;
+HWND custom_building_popup_owner = nullptr;
+int custom_building_popup_edit_index = -1;
 int greenbelt_custom_popup_edit_index = -1;
 double greenbelt_popout_zoom = 1.0;
 double greenbelt_popout_pan_x = 0.0;
@@ -382,6 +558,25 @@ HWND army_window = nullptr;
 HINSTANCE app_instance = nullptr;
 bool dirty = false;
 std::vector<pkkm::Settlement> settlement_draft;
+std::vector<pkkm::Settlement> settlement_applied_baseline;
+std::wstring settlement_baseline_path;
+std::uint64_t settlement_baseline_generation = 0;
+int settlement_baseline_turn = 0;
+int manual_stock_settlement_index = -1;
+int manual_stock_stock_index = -1;
+pkkm::SpellItemProfile manual_stock_spell_profile = pkkm::SpellItemProfile::UltimateEquipment;
+pkkm::Settlement manual_stock_snapshot;
+std::string manual_stock_document_snapshot;
+std::wstring manual_stock_document_path;
+std::uint64_t manual_stock_document_generation = 0;
+pkkm::SettlementMagicItemStock manual_stock_target_snapshot;
+std::string manual_stock_settlement_id;
+bool manual_stock_preview_context_ready = false;
+std::optional<pkkm::MetamagicRodAudit> manual_stock_previewed_rod;
+HWND manual_stock_window = nullptr;
+HWND manual_stock_owner_snapshot = nullptr;
+HWND manual_city_picker = nullptr;
+std::vector<std::string> manual_city_picker_ids;
 std::vector<pkkm::BuildingCatalogEntry> settlement_catalog;
 std::vector<pkkm::BuildingCatalogEntry> building_catalog;
 std::vector<HWND> checklist_controls;
@@ -392,6 +587,7 @@ int checklist_review_index = -1;
 std::vector<pkkm::CalendarNote> calendar_note_draft;
 int calendar_active_index = -1;
 int settlement_active_index = -1;
+int inventory_active_index = -1;
 std::vector<pkkm::ConstructionLine> construction_lines;
 std::string construction_settlement_id;
 int greenbelt_active_index = -1;
@@ -399,26 +595,43 @@ int greenbelt_special_active_index = -1;
 int greenbelt_custom_active_index = -1;
 pkkm::GreenbeltMap greenbelt_draft;
 std::vector<pkkm::GreenbeltImprovementDefinition> greenbelt_catalog;
+std::vector<std::string> greenbelt_settlement_ids;
 ULONG_PTR gdiplus_token = 0;
 int greenbelt_scroll_y = 0;
 int greenbelt_popout_scroll_y = 0;
 int greenbelt_popout_layout_width = 1250;
 int turn_actions_scroll_y = 0;
+int manual_stock_scroll_y = 0;
+int manual_stock_content_height = kManualStockWondrousContentHeight;
+bool manual_stock_scroll_enabled = false;
 int turn_action_filter = 0;
 double turn_actions_layout_scale_y = 1.0;
 int turn_actions_content_height = kTurnActionsContentHeight;
 std::vector<std::pair<HWND, RECT>> turn_actions_layout_rects;
+std::vector<std::pair<HWND, int>> turn_actions_control_sections;
+std::vector<HWND> turn_actions_tab_order;
+HWND city_stock_overview_window = nullptr;
 
 void open_greenbelt_popout(HWND owner);
+bool initialize_greenbelt_draft(HWND dashboard);
+void open_pending_spell_preview(HWND owner);
 void open_greenbelt_from_turn_actions(HWND owner);
 void open_army_worksheet_from_checklist(HWND window);
 void open_law_inputs_from_checklist(HWND window);
 void open_turn_rules_window(HWND owner);
-void apply_turn_checklist(HWND window);
+void refresh_open_applied_views(HWND display);
+bool turn_checklist_draft_matches_applied();
+void refresh_turn_checklist_controls();
+void apply_turn_checklist(HWND window, bool advance = false, bool* committed = nullptr);
 void create_army_worksheet_controls(HWND window);
 void apply_army_worksheet(HWND window);
 LRESULT CALLBACK army_worksheet_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 LRESULT CALLBACK greenbelt_custom_popup_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+LRESULT CALLBACK inventory_description_prompt_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+LRESULT CALLBACK custom_building_popup_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+LRESULT CALLBACK manual_stock_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
+void open_custom_building_popup(HWND owner, int edit_index = -1);
+bool parse_custom_stat_effect_text(const std::string& value, pkkm::CustomStatEffect& result);
 LRESULT CALLBACK turn_rules_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 
 void set_minimum_track_size(LPARAM lparam, int width, int height) {
@@ -551,14 +764,36 @@ void add_choice_field(const wchar_t* label, int column, std::vector<std::wstring
     editor_fields.push_back(std::move(field));
 }
 
+void capture_editor_baseline() {
+    editor_baseline_document = pkkm::serialize_kingdom(kingdom);
+    editor_baseline_path = current_path;
+    editor_baseline_generation = document_generation;
+}
+
 void prepare_editor_fields() {
     edit_draft = kingdom;
+    capture_editor_baseline();
     editor_fields.clear();
     auto& rules = edit_draft.rule_inputs;
     add_text_field(L"Kingdom name", 0, edit_draft.name);
     add_integer_field(L"Turn", 0, edit_draft.turn);
     add_integer_field(L"Treasury (BP)", 0, edit_draft.treasury_bp);
     add_integer_field(L"Unrest", 0, edit_draft.unrest);
+    add_boolean_field(L"Automatic city magic items", 0, edit_draft.auto_generate_city_magic_items);
+    add_choice_field(L"Spell item source", 1,
+        {L"Legacy unspecified", L"d20PFSRD", L"Ultimate Equipment (unverified)"},
+        {static_cast<int>(pkkm::SpellItemProfile::LegacyUnspecified),
+         static_cast<int>(pkkm::SpellItemProfile::D20PFSRD),
+         static_cast<int>(pkkm::SpellItemProfile::UltimateEquipment)},
+        [] { return static_cast<int>(edit_draft.spell_item_source_profile); },
+        [](int value) { edit_draft.spell_item_source_profile = static_cast<pkkm::SpellItemProfile>(value); });
+    add_choice_field(L"City stock source", 0, {L"Legacy catalog", L"Captured tables (partial)"}, {0, 1},
+        [] { return edit_draft.magic_item_upkeep_source == "capture-tables" ? 1
+                  : edit_draft.magic_item_upkeep_source == "legacy-catalog" ? 0 : -1; },
+        [](int value) {
+            if (value != 0 && value != 1) throw std::invalid_argument("Unsupported city stock source");
+            edit_draft.magic_item_upkeep_source = value == 1 ? "capture-tables" : "legacy-catalog";
+        });
     add_text_field(L"Alignment code", 0, rules.alignment);
     add_integer_field(L"Kingdom size", 0, rules.kingdom_size);
     add_integer_field(L"City districts", 0, rules.total_city_districts);
@@ -619,7 +854,7 @@ void prepare_editor_fields() {
 
 void refresh(HWND display) {
     const auto summary = pkkm::calculate_kingdom_summary(
-        kingdom.unrest, kingdom.rule_inputs, kingdom.settlements, &building_catalog);
+        kingdom.unrest, kingdom.rule_inputs, kingdom.settlements, &building_catalog, &kingdom.greenbelt_map);
     const auto signed_component = [](int value) {
         return value > 0 ? L"+" + std::to_wstring(value) : std::to_wstring(value);
     };
@@ -826,11 +1061,17 @@ void refresh_editor_controls() {
 
 void cancel_editor() {
     edit_draft = kingdom;
+    capture_editor_baseline();
     refresh_editor_controls();
 }
 
 void apply_editor(HWND window) {
     try {
+        if (editor_baseline_generation != document_generation || editor_baseline_path != current_path ||
+            editor_baseline_document != pkkm::serialize_kingdom(kingdom)) {
+            MessageBoxW(window, L"The kingdom changed while this editor was open. Your draft has not been applied. Copy any needed inputs, then Cancel to reload the current kingdom.", L"Kingdom changed", MB_OK | MB_ICONWARNING);
+            return;
+        }
         for (auto& field : editor_fields) {
             switch (field.kind) {
                 case FieldKind::Text:
@@ -853,14 +1094,34 @@ void apply_editor(HWND window) {
                 }
             }
         }
-        pkkm::validate(edit_draft);
+        pkkm::Kingdom candidate = edit_draft;
+        const bool turn_changed = candidate.turn != kingdom.turn;
+        if (turn_changed && checklist_window && IsWindow(checklist_window) &&
+            !turn_checklist_draft_matches_applied()) {
+            MessageBoxW(window,
+                L"Apply or cancel the checklist draft before changing the turn. Neither draft was changed.",
+                L"Checklist draft pending", MB_OK | MB_ICONWARNING);
+            return;
+        }
+        pkkm::validate_city_stock_option_change(kingdom, candidate);
+        pkkm::validate(candidate);
         (void)pkkm::calculate_kingdom_summary(
-            edit_draft.unrest, edit_draft.rule_inputs, edit_draft.settlements, &building_catalog);
-        kingdom = edit_draft;
+            candidate.unrest, candidate.rule_inputs, candidate.settlements, &building_catalog, &candidate.greenbelt_map);
+        kingdom = std::move(candidate);
         dirty = true;
         edit_draft = kingdom;
+        capture_editor_baseline();
         refresh_editor_controls();
-        refresh(GetDlgItem(GetParent(window), kDisplay));
+        if (turn_changed && checklist_window && IsWindow(checklist_window)) {
+            const auto progress = std::find_if(kingdom.turn_progress.begin(), kingdom.turn_progress.end(),
+                [](const auto& item) { return item.turn == kingdom.turn; });
+            checklist_skipped_step_ids = progress == kingdom.turn_progress.end()
+                ? std::vector<std::string>{} : progress->skipped_step_ids;
+            refresh_turn_checklist_controls();
+            SetWindowTextW(checklist_window,
+                (L"Turn Checklist - Turn " + std::to_wstring(kingdom.turn)).c_str());
+        }
+        refresh_open_applied_views(GetDlgItem(GetParent(window), kDisplay));
     } catch (const std::exception& error) {
         MessageBoxW(window, widen(error.what()).c_str(), L"Invalid kingdom input", MB_OK | MB_ICONWARNING);
     }
@@ -922,7 +1183,21 @@ std::wstring manager_text(HWND window, int id) {
 }
 
 void set_manager_text(HWND window, int id, const std::wstring& text) {
-    SetWindowTextW(GetDlgItem(window, id), text.c_str());
+    const HWND control = GetDlgItem(window, id);
+    wchar_t class_name[16]{};
+    GetClassNameW(control, class_name, 16);
+    if (std::wstring(class_name) == L"Edit"
+            && (GetWindowLongPtrW(control, GWL_STYLE) & ES_MULTILINE)) {
+        std::wstring display;
+        display.reserve(text.size());
+        for (std::size_t i = 0; i < text.size(); ++i) {
+            if (text[i] == L'\n' && (i == 0 || text[i - 1] != L'\r')) display += L'\r';
+            display += text[i];
+        }
+        SetWindowTextW(control, display.c_str());
+    } else {
+        SetWindowTextW(control, text.c_str());
+    }
 }
 
 void create_settlement_controls(HWND window) {
@@ -959,27 +1234,38 @@ void create_settlement_controls(HWND window) {
         385, 400, 145, 28, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCityWorksheet)), app_instance, nullptr);
     CreateWindowExW(0, L"STATIC", L"Map: none", WS_CHILD | WS_VISIBLE | SS_LEFT,
         385, 365, 145, 28, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kMapSummary)), app_instance, nullptr);
+    CreateWindowExW(0, L"STATIC", L"Effective districts: --", WS_CHILD | WS_VISIBLE | SS_LEFT,
+        250, 440, 280, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kSettlementEffectiveDistricts)), app_instance, nullptr);
 
     manager_label(window, L"Building inventory", 540, 40, 240);
     CreateWindowExW(WS_EX_CLIENTEDGE, L"LISTBOX", L"",
-        WS_CHILD | WS_VISIBLE | WS_VSCROLL | LBS_NOTIFY, 540, 68, 480, 325, window,
+        WS_CHILD | WS_VISIBLE | WS_VSCROLL | LBS_NOTIFY, 540, 68, 480, 261, window,
         reinterpret_cast<HMENU>(static_cast<INT_PTR>(kInventoryList)), app_instance, nullptr);
-    manager_label(window, L"Catalog improvement", 540, 405, 250);
-    manager_label(window, L"Qty", 865, 405, 45);
+    manager_label(window, L"Catalog improvement", 540, 341, 250);
+    manager_label(window, L"Qty", 865, 341, 45);
     CreateWindowExW(0, L"COMBOBOX", L"",
-        WS_CHILD | WS_VISIBLE | CBS_DROPDOWNLIST | WS_VSCROLL, 540, 434, 310, 190,
+        WS_CHILD | WS_VISIBLE | CBS_DROPDOWNLIST | WS_VSCROLL, 540, 370, 310, 190,
         window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCatalogChoice)), app_instance, nullptr);
-    manager_edit(window, kBuildingCount, L"1", 865, 434, 55);
+    manager_edit(window, kBuildingCount, L"1", 865, 370, 55);
     CreateWindowExW(0, L"BUTTON", L"Add", WS_CHILD | WS_VISIBLE,
-        930, 434, 90, 26, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kAddBuilding)), app_instance, nullptr);
+        930, 370, 90, 26, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kAddBuilding)), app_instance, nullptr);
     CreateWindowExW(0, L"BUTTON", L"Remove Selected Building", WS_CHILD | WS_VISIBLE,
-        540, 472, 190, 28, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kRemoveBuilding)), app_instance, nullptr);
-    manager_label(window, L"Settlement magic-item stock", 540, 510, 260);
+        540, 408, 190, 28, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kRemoveBuilding)), app_instance, nullptr);
+    CreateWindowExW(0, L"BUTTON", L"Custom Building...", WS_CHILD | WS_VISIBLE,
+        740, 408, 150, 28, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kAddCustomBuilding)), app_instance, nullptr);
+    manager_label(window, L"New or selected building description (Shop and custom notes)", 540, 446, 420);
+    CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"",
+        WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_AUTOVSCROLL | WS_VSCROLL,
+        540, 468, 480, 48, window,
+        reinterpret_cast<HMENU>(static_cast<INT_PTR>(kInventoryDescription)), app_instance, nullptr);
+    manager_label(window, L"Settlement magic-item stock", 540, 526, 260);
     CreateWindowExW(WS_EX_CLIENTEDGE, L"LISTBOX", L"",
-        WS_CHILD | WS_VISIBLE | WS_VSCROLL | LBS_NOTIFY, 540, 532, 480, 42, window,
+        WS_CHILD | WS_VISIBLE | WS_VSCROLL | LBS_NOTIFY, 540, 548, 480, 106, window,
         reinterpret_cast<HMENU>(static_cast<INT_PTR>(kMagicStockList)), app_instance, nullptr);
     CreateWindowExW(0, L"BUTTON", L"Remove Selected Stock", WS_CHILD | WS_VISIBLE,
-        540, 578, 190, 26, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kRemoveMagicStock)), app_instance, nullptr);
+        540, 662, 190, 26, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kRemoveMagicStock)), app_instance, nullptr);
+    CreateWindowExW(0, L"BUTTON", L"Resolve Pending...", WS_CHILD | WS_VISIBLE,
+        740, 662, 190, 26, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kPreviewManualStockSpell)), app_instance, nullptr);
     manager_label(window, L"Base value gp", 20, 540, 125);
     manager_edit(window, kMagicAvailabilityBase, L"0", 150, 540, 75);
     manager_label(window, L"Seed", 240, 540, 45);
@@ -989,11 +1275,11 @@ void create_settlement_controls(HWND window) {
     CreateWindowExW(0, L"STATIC", L"No availability preview.", WS_CHILD | WS_VISIBLE | SS_LEFT,
         200, 575, 330, 40, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kMagicAvailabilityStatus)), app_instance, nullptr);
     CreateWindowExW(0, L"BUTTON", L"Apply", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON,
-        732, 600, 88, 30, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kApplySettlements)), app_instance, nullptr);
+        732, 700, 88, 30, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kApplySettlements)), app_instance, nullptr);
     CreateWindowExW(0, L"BUTTON", L"Cancel", WS_CHILD | WS_VISIBLE,
-        830, 600, 88, 30, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCancelSettlements)), app_instance, nullptr);
+        830, 700, 88, 30, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCancelSettlements)), app_instance, nullptr);
     CreateWindowExW(0, L"BUTTON", L"Close", WS_CHILD | WS_VISIBLE,
-        928, 600, 88, 30, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCloseSettlements)), app_instance, nullptr);
+        928, 700, 88, 30, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCloseSettlements)), app_instance, nullptr);
 }
 
 void refresh_settlement_list(HWND window, int selection) {
@@ -1019,12 +1305,36 @@ void refresh_inventory_list(HWND window) {
     const auto& inventory = settlement_draft[static_cast<size_t>(settlement_active_index)].building_inventory;
     for (const auto& building : inventory) {
         std::wstring label = widen(building.name) + L" x " + std::to_wstring(building.count);
+        if (!building.description.empty()) label += L" | " + widen(building.description);
         if (const auto* definition = catalog_entry(building.name)) {
             label += L" | " + std::to_wstring(definition->cost) + L" BP | "
                 + std::to_wstring(definition->lots) + L" lots each";
+        } else if (building.custom) {
+            label += L" | custom | " + std::to_wstring(building.bp_cost) + L" BP | 1 lot each";
         }
         SendMessageW(list, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label.c_str()));
     }
+}
+
+void refresh_inventory_description(HWND window) {
+    if (settlement_active_index < 0 || settlement_active_index >= static_cast<int>(settlement_draft.size())
+        || inventory_active_index < 0
+        || inventory_active_index >= static_cast<int>(settlement_draft[static_cast<size_t>(settlement_active_index)].building_inventory.size())) {
+        set_manager_text(window, kInventoryDescription, L"");
+        return;
+    }
+    set_manager_text(window, kInventoryDescription,
+        widen(settlement_draft[static_cast<size_t>(settlement_active_index)]
+            .building_inventory[static_cast<size_t>(inventory_active_index)].description));
+}
+
+void save_inventory_description(HWND window) {
+    if (settlement_active_index < 0 || settlement_active_index >= static_cast<int>(settlement_draft.size())
+        || inventory_active_index < 0
+        || inventory_active_index >= static_cast<int>(settlement_draft[static_cast<size_t>(settlement_active_index)].building_inventory.size())) return;
+    settlement_draft[static_cast<size_t>(settlement_active_index)]
+        .building_inventory[static_cast<size_t>(inventory_active_index)].description =
+        narrow(manager_text(window, kInventoryDescription));
 }
 
 void refresh_magic_stock_list(HWND window) {
@@ -1032,11 +1342,52 @@ void refresh_magic_stock_list(HWND window) {
     SendMessageW(list, LB_RESETCONTENT, 0, 0);
     if (settlement_active_index < 0 || settlement_active_index >= static_cast<int>(settlement_draft.size())) return;
     for (const auto& stock : settlement_draft[static_cast<size_t>(settlement_active_index)].random_magic_item_stock) {
-        std::wstring label = widen(stock.tier) + L" slot " + std::to_wstring(stock.slot_index)
-            + L" | " + widen(stock.state);
+        std::wstring label = widen(stock.tier) + L" slot " + std::to_wstring(stock.slot_index);
+        if (stock.state == "manual_resolution" && stock.audit && stock.audit->metamagic_rod) {
+            const auto& draft_city = settlement_draft[static_cast<size_t>(settlement_active_index)];
+            const auto live_city = std::find_if(kingdom.settlements.begin(), kingdom.settlements.end(),
+                [&](const auto& item) { return !draft_city.id.empty() && item.id == draft_city.id; });
+            bool recorded = false;
+            if (live_city != kingdom.settlements.end()) {
+                const auto live_stock = std::find_if(live_city->random_magic_item_stock.begin(), live_city->random_magic_item_stock.end(),
+                    [&](const auto& item) { return item.tier == stock.tier && item.slot_index == stock.slot_index; });
+                recorded = live_stock != live_city->random_magic_item_stock.end() && live_stock->audit
+                    && live_stock->audit->metamagic_rod == stock.audit->metamagic_rod;
+            }
+            label += recorded ? L" | pending | roll recorded" : L" | pending | roll staged: Apply";
+        }
+        if (stock.state == "manual_resolution") {
+            if (stock.audit && !stock.audit->category.empty())
+                label += L" | category: " + widen(stock.audit->category);
+            else
+                label += L" | category unknown";
+        }
+        label += L" | " + widen(stock.state);
         if (!stock.item_name.empty()) label += L" | " + widen(stock.item_name);
-        if (stock.price_gp > 0) label += L" | " + std::to_wstring(stock.price_gp) + L" gp";
+        if (!stock.item_name.empty()) {
+            if (stock.price_known)
+                label += L" | " + std::to_wstring(stock.price_gp) + L" gp";
+            else
+                label += L" | price unknown";
+        }
         SendMessageW(list, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label.c_str()));
+    }
+}
+
+void update_effective_district_display(HWND window) {
+    if (!GetDlgItem(window, kSettlementEffectiveDistricts)) return;
+    if (settlement_active_index < 0 || settlement_active_index >= static_cast<int>(settlement_draft.size())) {
+        set_manager_text(window, kSettlementEffectiveDistricts, L"Effective districts: --");
+        return;
+    }
+    try {
+        auto preview = settlement_draft[static_cast<std::size_t>(settlement_active_index)];
+        preview.districts = parse_integer(manager_text(window, kSettlementDistricts));
+        if (preview.districts < 0) throw std::invalid_argument("Negative district override");
+        set_manager_text(window, kSettlementEffectiveDistricts,
+            L"Effective districts: " + std::to_wstring(pkkm::effective_settlement_district_count(preview)));
+    } catch (const std::exception&) {
+        set_manager_text(window, kSettlementEffectiveDistricts, L"Effective districts: invalid override");
     }
 }
 
@@ -1047,7 +1398,9 @@ void refresh_settlement_form(HWND window) {
         kSettlementEconomy, kSettlementLoyalty, kSettlementStability, kSettlementDefense,
         kSettlementApplyCatalogStats, kInventoryList, kCatalogChoice, kBuildingCount, kAddBuilding,
         kRemoveBuilding, kEditMap, kConstruction, kCityWorksheet, kMagicStockList, kRemoveMagicStock,
-        kMagicAvailabilityBase, kMagicAvailabilitySeed, kMagicAvailabilityPreview, kMagicAvailabilityStatus};
+        kPreviewManualStockSpell,
+        kInventoryDescription, kMagicAvailabilityBase, kMagicAvailabilitySeed,
+        kMagicAvailabilityPreview, kMagicAvailabilityStatus};
     for (const int id : field_ids) EnableWindow(GetDlgItem(window, id), has_selection);
     if (!has_selection) {
         for (const int id : {kSettlementName, kSettlementPopulation, kSettlementDistricts,
@@ -1055,8 +1408,11 @@ void refresh_settlement_form(HWND window) {
             set_manager_text(window, id, L"");
         SendMessageW(GetDlgItem(window, kSettlementApplyCatalogStats), BM_SETCHECK, BST_UNCHECKED, 0);
         set_manager_text(window, kMapSummary, L"Map: none");
+        inventory_active_index = -1;
+        refresh_inventory_description(window);
         refresh_inventory_list(window);
         refresh_magic_stock_list(window);
+        update_effective_district_display(window);
         return;
     }
     const auto& settlement = settlement_draft[static_cast<size_t>(settlement_active_index)];
@@ -1074,12 +1430,17 @@ void refresh_settlement_form(HWND window) {
             + L" | B" + std::to_wstring(settlement.map.placements.size())
             + L" L" + std::to_wstring(settlement.map.labels.size())
         : L"Map: none");
+    inventory_active_index = -1;
     refresh_inventory_list(window);
+    SendMessageW(GetDlgItem(window, kInventoryList), LB_SETCURSEL, static_cast<WPARAM>(-1), 0);
+    refresh_inventory_description(window);
     refresh_magic_stock_list(window);
+    update_effective_district_display(window);
 }
 
 void save_active_settlement(HWND window) {
     if (settlement_active_index < 0 || settlement_active_index >= static_cast<int>(settlement_draft.size())) return;
+    save_inventory_description(window);
     auto& settlement = settlement_draft[static_cast<size_t>(settlement_active_index)];
     settlement.name = narrow(manager_text(window, kSettlementName));
     settlement.population = parse_integer(manager_text(window, kSettlementPopulation));
@@ -1092,6 +1453,19 @@ void save_active_settlement(HWND window) {
         SendMessageW(GetDlgItem(window, kSettlementApplyCatalogStats), BM_GETCHECK, 0, 0) == BST_CHECKED;
     if (settlement.name.empty() || settlement.population < 0 || settlement.districts < 0)
         throw std::invalid_argument("Settlement name must be set; population and districts cannot be negative.");
+}
+
+void handle_inventory_selection(HWND window, bool begin_edit) {
+    save_inventory_description(window);
+    inventory_active_index = static_cast<int>(SendMessageW(
+        GetDlgItem(window, kInventoryList), LB_GETCURSEL, 0, 0));
+    refresh_inventory_description(window);
+    if (begin_edit && inventory_active_index >= 0
+        && inventory_active_index < static_cast<int>(settlement_draft[static_cast<size_t>(settlement_active_index)].building_inventory.size())
+        && settlement_draft[static_cast<size_t>(settlement_active_index)]
+            .building_inventory[static_cast<size_t>(inventory_active_index)].custom) {
+        open_custom_building_popup(window, inventory_active_index);
+    } else if (begin_edit) SetFocus(GetDlgItem(window, kInventoryDescription));
 }
 
 void handle_settlement_selection(HWND window) {
@@ -1133,8 +1507,64 @@ void remove_settlement(HWND window) {
     refresh_settlement_form(window);
 }
 
+void commit_inventory_building(HWND window, const std::string& name, int count, const std::string& description) {
+    auto& inventory = settlement_draft[static_cast<size_t>(settlement_active_index)].building_inventory;
+    const auto found = std::find_if(inventory.begin(), inventory.end(), [&name](const pkkm::Building& item) {
+        return item.name == name;
+    });
+    if (found == inventory.end()) inventory.push_back({name, count, description});
+    else {
+        if (count > std::numeric_limits<int>::max() - found->count)
+            throw std::overflow_error("Building quantity exceeds the supported range.");
+        if (!description.empty()) found->description = description;
+        found->count += count;
+    }
+    set_manager_text(window, kBuildingCount, L"1");
+    refresh_inventory_list(window);
+    const auto active = std::find_if(inventory.begin(), inventory.end(), [&name](const pkkm::Building& item) {
+        return item.name == name;
+    });
+    inventory_active_index = active == inventory.end() ? -1
+        : static_cast<int>(active - inventory.begin());
+    SendMessageW(GetDlgItem(window, kInventoryList), LB_SETCURSEL, inventory_active_index, 0);
+    refresh_inventory_description(window);
+}
+
+void open_inventory_description_prompt(HWND owner, const std::string& name, int count,
+                                       const std::string& initial_description) {
+    if (inventory_description_prompt_window && IsWindow(inventory_description_prompt_window)) {
+        SetForegroundWindow(inventory_description_prompt_window);
+        return;
+    }
+    WNDCLASSW prompt_class{};
+    if (!GetClassInfoW(app_instance, L"PKKMInventoryDescriptionPrompt", &prompt_class)) {
+        prompt_class.lpfnWndProc = inventory_description_prompt_proc;
+        prompt_class.hInstance = app_instance;
+        prompt_class.lpszClassName = L"PKKMInventoryDescriptionPrompt";
+        prompt_class.hCursor = LoadCursor(nullptr, IDC_ARROW);
+        prompt_class.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
+        if (!RegisterClassW(&prompt_class) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
+            throw std::runtime_error("Could not register the inventory description prompt class");
+    }
+    inventory_description_prompt_owner = owner;
+    inventory_prompt_building_name = name;
+    inventory_prompt_building_count = count;
+    inventory_description_prompt_window = CreateWindowExW(WS_EX_DLGMODALFRAME,
+        L"PKKMInventoryDescriptionPrompt", L"Building Description",
+        WS_CAPTION | WS_SYSMENU | WS_POPUP | WS_THICKFRAME,
+        kWindowOriginX + 80, kWindowOriginY + 80, 520, 300,
+        owner, nullptr, app_instance, nullptr);
+    if (!inventory_description_prompt_window)
+        throw std::runtime_error("Could not open the building description prompt");
+    set_manager_text(inventory_description_prompt_window, kInventoryPromptDescription, widen(initial_description));
+    EnableWindow(owner, FALSE);
+    ShowWindow(inventory_description_prompt_window, SW_SHOW);
+    UpdateWindow(inventory_description_prompt_window);
+}
+
 void add_inventory_building(HWND window) {
     if (settlement_active_index < 0) throw std::invalid_argument("Add or select a settlement first.");
+    const std::string description_for_new_building = narrow(manager_text(window, kInventoryDescription));
     save_active_settlement(window);
     const int selected = static_cast<int>(SendMessageW(GetDlgItem(window, kCatalogChoice), CB_GETCURSEL, 0, 0));
     if (selected < 0 || selected >= static_cast<int>(settlement_catalog.size()))
@@ -1142,18 +1572,11 @@ void add_inventory_building(HWND window) {
     const int count = parse_integer(manager_text(window, kBuildingCount));
     if (count < 1) throw std::invalid_argument("Building quantity must be at least 1.");
     const std::string& name = settlement_catalog[static_cast<size_t>(selected)].name;
-    auto& inventory = settlement_draft[static_cast<size_t>(settlement_active_index)].building_inventory;
-    const auto found = std::find_if(inventory.begin(), inventory.end(), [&name](const pkkm::Building& item) {
-        return item.name == name;
-    });
-    if (found == inventory.end()) inventory.push_back({name, count});
-    else {
-        if (count > std::numeric_limits<int>::max() - found->count)
-            throw std::overflow_error("Building quantity exceeds the supported range.");
-        found->count += count;
+    if (name.rfind("Shop", 0) == 0) {
+        open_inventory_description_prompt(window, name, count, description_for_new_building);
+        return;
     }
-    set_manager_text(window, kBuildingCount, L"1");
-    refresh_inventory_list(window);
+    commit_inventory_building(window, name, count, description_for_new_building);
 }
 
 void remove_inventory_building(HWND window) {
@@ -1162,7 +1585,9 @@ void remove_inventory_building(HWND window) {
     auto& inventory = settlement_draft[static_cast<size_t>(settlement_active_index)].building_inventory;
     if (selected < 0 || selected >= static_cast<int>(inventory.size())) return;
     inventory.erase(inventory.begin() + selected);
+    inventory_active_index = -1;
     refresh_inventory_list(window);
+    refresh_inventory_description(window);
 }
 
 void preview_magic_availability(HWND window) {
@@ -1179,16 +1604,18 @@ void preview_magic_availability(HWND window) {
     int unavailable = 0;
     int always = 0;
     int deferred = 0;
+    int unknown = 0;
     for (const auto& result : results) {
         if (result.status == "above_base_value_always_available") ++always;
         else if (result.status.rfind("at_or_below_base_value_available", 0) == 0) ++available;
         else if (result.status.rfind("at_or_below_base_value_unavailable", 0) == 0) ++unavailable;
         else if (result.status == "manual_resolution_required") ++deferred;
+        else if (result.status == "price_unknown") ++unknown;
     }
     set_manager_text(window, kMagicAvailabilityStatus,
         L"Slots: " + std::to_wstring(results.size()) + L" | Available: " + std::to_wstring(available)
         + L" | Unavailable: " + std::to_wstring(unavailable) + L" | Always: " + std::to_wstring(always)
-        + L" | Manual: " + std::to_wstring(deferred));
+        + L" | Manual: " + std::to_wstring(deferred) + L" | Unknown: " + std::to_wstring(unknown));
 }
 
 void remove_magic_stock(HWND window) {
@@ -1209,8 +1636,27 @@ void remove_magic_stock(HWND window) {
     refresh_magic_stock_list(window);
 }
 
+void capture_settlement_apply_baseline() {
+    settlement_applied_baseline = kingdom.settlements;
+    settlement_baseline_path = current_path;
+    settlement_baseline_generation = document_generation;
+    settlement_baseline_turn = kingdom.turn;
+}
+
+bool settlement_apply_baseline_matches() {
+    if (settlement_baseline_generation != document_generation || settlement_baseline_path != current_path ||
+        settlement_baseline_turn != kingdom.turn) return false;
+    try {
+        auto candidate = kingdom;
+        candidate.settlements = settlement_applied_baseline;
+        return pkkm::serialize_kingdom(candidate) == pkkm::serialize_kingdom(kingdom);
+    } catch (const std::exception&) { return false; }
+}
+
 bool apply_settlement_manager(HWND window) {
     try {
+        if (!settlement_apply_baseline_matches())
+            throw std::invalid_argument("Settlements changed since this editor opened. Copy any needed edits, then Cancel to reload before applying.");
         save_active_settlement(window);
         ensure_settlement_ids(settlement_draft);
         pkkm::Kingdom candidate = kingdom;
@@ -1219,8 +1665,11 @@ bool apply_settlement_manager(HWND window) {
         kingdom.settlements = settlement_draft;
         dirty = true;
         settlement_draft = kingdom.settlements;
+        capture_settlement_apply_baseline();
         const HWND owner = GetWindow(window, GW_OWNER);
-        if (owner) refresh(GetDlgItem(owner, kDisplay));
+        if (owner) refresh_open_applied_views(GetDlgItem(owner, kDisplay));
+        refresh_magic_stock_list(window);
+        SetWindowTextW(window, L"Manage Settlements");
         return true;
     } catch (const std::exception& error) {
         MessageBoxW(window, widen(error.what()).c_str(), L"Invalid settlement data", MB_OK | MB_ICONWARNING);
@@ -1231,10 +1680,12 @@ bool apply_settlement_manager(HWND window) {
 void cancel_settlement_manager(HWND window) {
     const int selection = settlement_active_index;
     settlement_draft = kingdom.settlements;
+    capture_settlement_apply_baseline();
     settlement_active_index = settlement_draft.empty() ? -1
         : std::min(selection, static_cast<int>(settlement_draft.size()) - 1);
     refresh_settlement_list(window, settlement_active_index);
     refresh_settlement_form(window);
+    SetWindowTextW(window, L"Manage Settlements");
 }
 
 void refresh_construction_lines(HWND window) {
@@ -1293,7 +1744,13 @@ pkkm::Kingdom construction_candidate() {
 bool settlement_state_matches(const pkkm::Settlement& left, const pkkm::Settlement& right) {
     const auto same_buildings = [](const auto& a, const auto& b) {
         return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](const auto& x, const auto& y) {
-            return x.name == y.name && x.count == y.count;
+            return x.name == y.name && x.count == y.count && x.description == y.description
+                && x.bp_cost == y.bp_cost && x.custom == y.custom
+                && x.stat_effects.size() == y.stat_effects.size()
+                && std::equal(x.stat_effects.begin(), x.stat_effects.end(), y.stat_effects.begin(),
+                    [](const auto& effect, const auto& other) {
+                        return effect.stat == other.stat && effect.delta == other.delta;
+                    });
         });
     };
     const auto same_placements = [](const auto& a, const auto& b) {
@@ -1308,6 +1765,43 @@ bool settlement_state_matches(const pkkm::Settlement& left, const pkkm::Settleme
                 && x.width == y.width && x.height == y.height;
         });
     };
+    const auto same_armor_row = [](const auto& a, const auto& b) {
+        return a.minimum == b.minimum && a.maximum == b.maximum && a.row_index == b.row_index
+            && a.roll == b.roll && a.name == b.name && a.price_gp == b.price_gp
+            && a.source_code == b.source_code && a.provenance_json == b.provenance_json;
+    };
+    const auto same_stock = [&](const auto& a, const auto& b) {
+        return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [&](const auto& x, const auto& y) {
+            const bool audit_matches = x.audit.has_value() == y.audit.has_value()
+                && (!x.audit || (x.audit->seed == y.audit->seed
+                    && x.audit->category_roll == y.audit->category_roll && x.audit->category == y.audit->category
+                    && x.audit->variant == y.audit->variant && x.audit->item_roll == y.audit->item_roll
+                    && x.audit->source_profile == y.audit->source_profile && x.audit->algorithm == y.audit->algorithm
+                    && x.audit->capture == y.audit->capture && x.audit->metamagic_rod == y.audit->metamagic_rod));
+            const bool armor_matches = x.armor_resolution.has_value() == y.armor_resolution.has_value()
+                && (!x.armor_resolution || (x.armor_resolution->choice == y.armor_resolution->choice
+                    && x.armor_resolution->nested_roll == y.armor_resolution->nested_roll
+                    && x.armor_resolution->source_profile == y.armor_resolution->source_profile
+                    && x.armor_resolution->parent_provenance_json == y.armor_resolution->parent_provenance_json
+                    && x.armor_resolution->nested_provenance_json == y.armor_resolution->nested_provenance_json
+                    && x.armor_resolution->source_identity == y.armor_resolution->source_identity
+                    && same_armor_row(x.armor_resolution->parent_row, y.armor_resolution->parent_row)
+                    && same_armor_row(x.armor_resolution->selected_row, y.armor_resolution->selected_row)));
+            return x.tier == y.tier && x.slot_index == y.slot_index && x.state == y.state
+                && x.item_name == y.item_name && x.price_gp == y.price_gp && x.source_table == y.source_table
+                && x.source_url == y.source_url && x.generated_turn == y.generated_turn
+                && x.last_changed_turn == y.last_changed_turn && x.removal_turn == y.removal_turn
+                && x.price_known == y.price_known && x.resolution_kind == y.resolution_kind
+                && x.resolution_provenance == y.resolution_provenance
+                && x.source_validation_identity == y.source_validation_identity && audit_matches && armor_matches;
+        });
+    };
+    const auto same_acknowledgements = [](const auto& a, const auto& b) {
+        return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](const auto& x, const auto& y) {
+            return x.settlement_id == y.settlement_id && x.turn == y.turn
+                && x.status == y.status && x.reason == y.reason;
+        });
+    };
     return left.name == right.name && left.population == right.population
         && left.districts == right.districts && left.economy == right.economy
         && left.loyalty == right.loyalty && left.stability == right.stability
@@ -1319,6 +1813,10 @@ bool settlement_state_matches(const pkkm::Settlement& left, const pkkm::Settleme
             std::begin(right.city_layout.item_columns))
         && left.id == right.id
         && same_buildings(left.building_inventory, right.building_inventory)
+        && same_stock(left.random_magic_item_stock, right.random_magic_item_stock)
+        && same_stock(left.random_magic_item_history, right.random_magic_item_history)
+        && left.magic_item_upkeep_turn == right.magic_item_upkeep_turn
+        && same_acknowledgements(left.magic_item_upkeep_acknowledgements, right.magic_item_upkeep_acknowledgements)
         && left.map.rows == right.map.rows && left.map.columns == right.map.columns
         && left.map.template_id == right.map.template_id
         && same_placements(left.map.placements, right.map.placements)
@@ -1326,9 +1824,1191 @@ bool settlement_state_matches(const pkkm::Settlement& left, const pkkm::Settleme
 }
 
 bool settlement_draft_matches_live() {
-    return settlement_draft.size() == kingdom.settlements.size()
-        && std::equal(settlement_draft.begin(), settlement_draft.end(), kingdom.settlements.begin(),
-            [](const auto& draft, const auto& live) { return settlement_state_matches(draft, live); });
+    try {
+        auto candidate = kingdom;
+        candidate.settlements = settlement_draft;
+        return pkkm::serialize_kingdom(candidate) == pkkm::serialize_kingdom(kingdom);
+    } catch (const std::exception&) {
+        return false;
+    }
+}
+
+bool stock_snapshot_matches(const pkkm::SettlementMagicItemStock& left,
+                            const pkkm::SettlementMagicItemStock& right) {
+    const bool audit_matches = left.audit.has_value() == right.audit.has_value()
+        && (!left.audit || (left.audit->seed == right.audit->seed
+            && left.audit->category_roll == right.audit->category_roll
+            && left.audit->category == right.audit->category
+            && left.audit->variant == right.audit->variant
+            && left.audit->item_roll == right.audit->item_roll
+            && left.audit->source_profile == right.audit->source_profile
+            && left.audit->algorithm == right.audit->algorithm
+            && left.audit->capture == right.audit->capture
+            && left.audit->metamagic_rod == right.audit->metamagic_rod));
+    return left.tier == right.tier && left.slot_index == right.slot_index
+        && left.state == right.state && left.item_name == right.item_name
+        && left.price_gp == right.price_gp && left.source_table == right.source_table
+        && left.source_url == right.source_url && left.generated_turn == right.generated_turn
+        && left.last_changed_turn == right.last_changed_turn && left.removal_turn == right.removal_turn
+        && left.price_known == right.price_known && left.resolution_kind == right.resolution_kind
+        && left.resolution_provenance == right.resolution_provenance
+        && left.source_validation_identity == right.source_validation_identity && audit_matches
+        && !left.armor_resolution && !right.armor_resolution;
+}
+
+bool settlement_baseline_matches_live(const pkkm::Settlement& snapshot) {
+    if (!settlement_draft_matches_live() || settlement_active_index < 0
+        || settlement_active_index >= static_cast<int>(kingdom.settlements.size())) return false;
+    return settlement_state_matches(snapshot,
+        kingdom.settlements[static_cast<size_t>(settlement_active_index)]);
+}
+
+bool settlement_form_matches_snapshot(const pkkm::Settlement& snapshot) {
+    if (!settlement_window || !IsWindow(settlement_window)) return false;
+    try {
+        if (narrow(manager_text(settlement_window, kSettlementName)) != snapshot.name
+            || parse_integer(manager_text(settlement_window, kSettlementPopulation)) != snapshot.population
+            || parse_integer(manager_text(settlement_window, kSettlementDistricts)) != snapshot.districts
+            || parse_integer(manager_text(settlement_window, kSettlementEconomy)) != snapshot.economy
+            || parse_integer(manager_text(settlement_window, kSettlementLoyalty)) != snapshot.loyalty
+            || parse_integer(manager_text(settlement_window, kSettlementStability)) != snapshot.stability
+            || parse_integer(manager_text(settlement_window, kSettlementDefense)) != snapshot.defense
+            || (SendMessageW(GetDlgItem(settlement_window, kSettlementApplyCatalogStats), BM_GETCHECK, 0, 0)
+                == BST_CHECKED) != snapshot.apply_catalog_stat_effects) return false;
+        const int selected_inventory = static_cast<int>(SendMessageW(
+            GetDlgItem(settlement_window, kInventoryList), LB_GETCURSEL, 0, 0));
+        if (selected_inventory != inventory_active_index) return false;
+        if (selected_inventory >= 0) {
+            if (selected_inventory >= static_cast<int>(snapshot.building_inventory.size())
+                || narrow(manager_text(settlement_window, kInventoryDescription))
+                    != snapshot.building_inventory[static_cast<size_t>(selected_inventory)].description) return false;
+        }
+    } catch (...) {
+        return false;
+    }
+    return true;
+}
+
+bool validate_manual_stock_preview_context() {
+    try {
+        if (manual_stock_document_generation != document_generation || manual_stock_document_path != current_path ||
+            manual_stock_document_snapshot.empty() ||
+            pkkm::serialize_kingdom(kingdom) != manual_stock_document_snapshot) return false;
+    } catch (const std::exception&) {
+        return false;
+    }
+    if (!manual_stock_preview_context_ready || !settlement_window || !IsWindow(settlement_window)
+        || settlement_window != manual_stock_owner_snapshot
+        || settlement_active_index != manual_stock_settlement_index
+        || kingdom.spell_item_source_profile != manual_stock_spell_profile
+        || !settlement_baseline_matches_live(manual_stock_snapshot)
+        || !settlement_form_matches_snapshot(manual_stock_snapshot)
+        || manual_stock_settlement_id.empty()) return false;
+    const auto matches_id = [&id = manual_stock_settlement_id](const auto& city) { return city.id == id; };
+    const auto found = std::find_if(kingdom.settlements.begin(), kingdom.settlements.end(), matches_id);
+    if (found == kingdom.settlements.end()
+        || std::count_if(kingdom.settlements.begin(), kingdom.settlements.end(), matches_id) != 1
+        || !settlement_state_matches(manual_stock_snapshot, *found)) return false;
+    const int selected = static_cast<int>(SendMessageW(
+        GetDlgItem(settlement_window, kMagicStockList), LB_GETCURSEL, 0, 0));
+    if (selected != manual_stock_stock_index || selected < 0) return false;
+    const auto live_index = static_cast<size_t>(found - kingdom.settlements.begin());
+    const auto draft_index = static_cast<size_t>(settlement_active_index);
+    if (manual_stock_stock_index >= static_cast<int>(found->random_magic_item_stock.size())
+        || manual_stock_stock_index >= static_cast<int>(settlement_draft[draft_index].random_magic_item_stock.size())) return false;
+    const auto& live_stock = found->random_magic_item_stock[static_cast<size_t>(manual_stock_stock_index)];
+    const auto& draft_stock = settlement_draft[draft_index].random_magic_item_stock[static_cast<size_t>(manual_stock_stock_index)];
+    return live_index == draft_index && stock_snapshot_matches(manual_stock_target_snapshot, live_stock)
+        && stock_snapshot_matches(manual_stock_target_snapshot, draft_stock)
+        && live_stock.state == "manual_resolution";
+}
+
+void preview_manual_stock_eyes(HWND window) {
+    try {
+        if (!validate_manual_stock_preview_context())
+            throw std::invalid_argument("Preview invalidated. Apply or reselect the settlement and stock row.");
+        const auto& stock = manual_stock_target_snapshot;
+        if (stock.state != "manual_resolution" || !stock.audit
+            || stock.audit->category != "Wondrous items")
+            throw std::invalid_argument("Select an audited pending Wondrous items row first.");
+        static const char* tiers[] = {"lesser-minor", "greater-minor", "lesser-medium",
+            "greater-medium", "lesser-major", "greater-major"};
+        const int selected = static_cast<int>(SendMessageW(
+            GetDlgItem(window, kManualStockEyesTier), CB_GETCURSEL, 0, 0));
+        if (selected < 0 || selected >= static_cast<int>(std::size(tiers)))
+            throw std::invalid_argument("Choose one of the six explicit eyes tables.");
+        const int roll = parse_integer(manager_text(window, kManualStockEyesRoll));
+        const auto result = pkkm::wondrous_eyes_reference(tiers[selected], roll);
+        std::wstring details = widen(result.at("caption").get<std::string>())
+            + L" | roll " + std::to_wstring(roll);
+        const auto& row = result.at("row");
+        if (row.is_null()) {
+            details += L" | Unresolved source gap; no captured row is available.";
+        } else {
+            details += L" | ";
+            for (const auto& cell : row.at("cells")) {
+                if (details.back() != L' ') details += L" | ";
+                details += widen(cell.at("text").get<std::string>());
+            }
+        }
+        details += L" | Anchor: " + widen(result.at("anchor").get<std::string>());
+        details += L" | Source: " + widen(result.at("source_url").get<std::string>());
+        details += L" | Manual reference only; not stock routing. No stock or audit changed.";
+        set_manager_text(window, kManualStockEyesStatus, details);
+    } catch (const std::exception& error) {
+        set_manager_text(window, kManualStockEyesStatus, L"Preview unavailable: " + widen(error.what()));
+    }
+}
+
+void preview_manual_stock_wondrous(HWND window) {
+    try {
+        if (!validate_manual_stock_preview_context())
+            throw std::invalid_argument("Preview invalidated. Apply or reselect the settlement and stock row.");
+        const auto& stock = manual_stock_target_snapshot;
+        if (stock.state != "manual_resolution" || !stock.audit
+            || stock.audit->category != "Wondrous items")
+            throw std::invalid_argument("Select an audited pending Wondrous items row first.");
+        const int roll = parse_integer(manager_text(window, kManualStockWondrousRoll));
+        const auto result = pkkm::wondrous_type_reference(roll);
+        std::wstring details = L"Range: " + widen(result.range) + L" | Item: " + widen(result.item)
+            + L"\nFragment: " + widen(result.fragment) + L" | Fragment status: "
+            + widen(result.fragment_status);
+        if (std::string(result.fragment_status) == "broken_fragment")
+            details += L"\nBroken fragment: unresolved; literal value preserved as captured.";
+        else
+            details += L"\nVerified fragment: identifier appeared in the captured page; destination is unverified.";
+        details += L"\nSource URL: " + widen(result.source_url)
+            + L"\nTable heading: " + widen(result.table_heading)
+            + L" | Table index: " + std::to_wstring(result.table_index)
+            + L"\nManual reference only; not a stock route. No stock or audit changed.";
+        set_manager_text(window, kManualStockWondrousStatus, details);
+    } catch (const std::exception& error) {
+        set_manager_text(window, kManualStockWondrousStatus, L"Preview unavailable: " + widen(error.what()));
+    }
+}
+
+void preview_manual_stock_belt(HWND window) {
+    try {
+        if (!validate_manual_stock_preview_context())
+            throw std::invalid_argument("Preview invalidated. Apply or reselect the settlement and stock row.");
+        const auto& stock = manual_stock_target_snapshot;
+        if (stock.state != "manual_resolution" || !stock.audit
+            || stock.audit->category != "Wondrous items")
+            throw std::invalid_argument("Select an audited pending Wondrous items row first.");
+        static const char* tiers[] = {"lesser-minor", "greater-minor", "lesser-medium",
+            "greater-medium", "lesser-major", "greater-major"};
+        const int selected = static_cast<int>(SendMessageW(
+            GetDlgItem(window, kManualStockBeltTier), CB_GETCURSEL, 0, 0));
+        if (selected < 0 || selected >= static_cast<int>(std::size(tiers)))
+            throw std::invalid_argument("Choose one of the six explicit belt tables.");
+        const int roll = parse_integer(manager_text(window, kManualStockBeltRoll));
+        const auto result = pkkm::wondrous_belt_reference(tiers[selected], roll);
+        const auto& cells = result.at("row").at("cells");
+        if (!cells.is_array() || cells.size() != 3)
+            throw std::invalid_argument("Captured belt row does not contain the expected three cells.");
+        std::wstring details = L"GM manual | roll " + std::to_wstring(roll)
+            + L" | capture status: " + widen(result.at("status").get<std::string>())
+            + L"\nRange: " + widen(cells.at(0).at("text").get<std::string>())
+            + L" | Item: " + widen(cells.at(1).at("text").get<std::string>())
+            + L" | Price: " + widen(cells.at(2).at("text").get<std::string>())
+            + L"\nTable: " + widen(result.at("caption").get<std::string>())
+            + L" | index " + std::to_wstring(result.at("table_index").get<int>())
+            + L" | tier " + widen(result.at("variant").get<std::string>())
+            + L"\nAnchor: #" + widen(result.at("anchor").get<std::string>())
+            + L"\nSource URL: " + widen(result.at("source_url").get<std::string>());
+        const auto& links = cells.at(1).value("links", nlohmann::json::array());
+        if (!links.is_array() || links.empty()) {
+            details += L"\nItem link: no captured target.";
+        } else {
+            for (const auto& link : links) {
+                const auto url = link.value("url", link.value("href", std::string{}));
+                const auto status = link.value("status", std::string("unknown"));
+                details += L"\nItem link: " + widen(url) + L" | status: " + widen(status);
+                if (status == "unverified_target")
+                    details += L" (destination not verified)";
+            }
+        }
+        details += L"\nCapture response SHA-256: "
+            + widen(result.at("source_response_sha256").get<std::string>())
+            + L"\nInventory SHA-256: " + widen(result.at("inventory_sha256").get<std::string>())
+            + L"\nTable matrix SHA-256: " + widen(result.at("cell_matrix_sha256").get<std::string>())
+            + L"\nManual reference only; not stock routing. No stock or audit changed.";
+        set_manager_text(window, kManualStockBeltStatus, details);
+    } catch (const std::exception& error) {
+        set_manager_text(window, kManualStockBeltStatus, L"Preview unavailable: " + widen(error.what()));
+    }
+}
+
+void preview_manual_stock_body(HWND window) {
+    try {
+        if (!validate_manual_stock_preview_context())
+            throw std::invalid_argument("Preview invalidated. Apply or reselect the settlement and stock row.");
+        const auto& stock = manual_stock_target_snapshot;
+        if (stock.state != "manual_resolution" || !stock.audit
+            || stock.audit->category != "Wondrous items")
+            throw std::invalid_argument("Select an audited pending Wondrous items row first.");
+        static const char* tiers[] = {"lesser-minor", "greater-minor", "lesser-medium",
+            "greater-medium", "lesser-major", "greater-major"};
+        const int selected = static_cast<int>(SendMessageW(
+            GetDlgItem(window, kManualStockBodyTier), CB_GETCURSEL, 0, 0));
+        if (selected < 0 || selected >= static_cast<int>(std::size(tiers)))
+            throw std::invalid_argument("Choose one of the six explicit body tables.");
+        int roll = 0;
+        try {
+            roll = parse_integer(manager_text(window, kManualStockBodyRoll));
+        } catch (const std::invalid_argument&) {
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        } catch (const std::out_of_range&) {
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        }
+        const auto result = pkkm::wondrous_body_reference(tiers[selected], roll);
+        const auto& cells = result.at("row").at("cells");
+        if (!cells.is_array() || cells.size() != 3)
+            throw std::invalid_argument("Captured body row does not contain the expected three cells.");
+        std::wstring details = L"GM manual | roll " + std::to_wstring(roll)
+            + L" | capture status: " + widen(result.at("status").get<std::string>())
+            + L"\nRange: " + widen(cells.at(0).at("text").get<std::string>())
+            + L" | Item: " + widen(cells.at(1).at("text").get<std::string>())
+            + L" | Price: " + widen(cells.at(2).at("text").get<std::string>())
+            + L"\nTable: " + widen(result.at("caption").get<std::string>())
+            + L" | Table index: " + std::to_wstring(result.at("table_index").get<int>())
+            + L" | tier " + widen(result.at("tier").get<std::string>())
+            + L"\nAnchor: #" + widen(result.at("anchor").get<std::string>())
+            + L"\nSource URL: " + widen(result.at("source_url").get<std::string>());
+        const auto& links = cells.at(1).value("links", nlohmann::json::array());
+        if (!links.is_array() || links.empty()) {
+            details += L"\nItem link: no captured target.";
+        } else {
+            for (const auto& link : links) {
+                const auto url = link.value("url", link.value("href", std::string{}));
+                const auto status = link.value("status", std::string("unknown"));
+                details += L"\nItem link: " + widen(url) + L" | status: " + widen(status);
+                if (status == "unverified_target")
+                    details += L" (destination not verified)";
+            }
+        }
+        details += L"\nCapture response SHA-256: "
+            + widen(result.at("source_response_sha256").get<std::string>())
+            + L"\nInventory SHA-256: " + widen(result.at("inventory_sha256").get<std::string>())
+            + L"\nTable matrix SHA-256: " + widen(result.at("cell_matrix_sha256").get<std::string>())
+            + L"\nManual reference only; not stock routing. No stock or audit changed.";
+        set_manager_text(window, kManualStockBodyStatus, details);
+    } catch (const std::exception& error) {
+        set_manager_text(window, kManualStockBodyStatus, L"Preview unavailable: " + widen(error.what()));
+    }
+}
+
+void preview_manual_stock_chest(HWND window) {
+    try {
+        if (!validate_manual_stock_preview_context())
+            throw std::invalid_argument("Preview invalidated. Apply or reselect the settlement and stock row.");
+        const auto& stock = manual_stock_target_snapshot;
+        if (stock.state != "manual_resolution" || !stock.audit
+            || stock.audit->category != "Wondrous items")
+            throw std::invalid_argument("Select an audited pending Wondrous items row first.");
+        static const char* tiers[] = {"lesser-minor", "greater-minor", "lesser-medium",
+            "greater-medium", "lesser-major", "greater-major"};
+        const int selected = static_cast<int>(SendMessageW(
+            GetDlgItem(window, kManualStockChestTier), CB_GETCURSEL, 0, 0));
+        if (selected < 0 || selected >= static_cast<int>(std::size(tiers)))
+            throw std::invalid_argument("Choose one of the six explicit Chest tables.");
+        int roll = 0;
+        try {
+            roll = parse_integer(manager_text(window, kManualStockChestRoll));
+        } catch (const std::invalid_argument&) {
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        } catch (const std::out_of_range&) {
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        }
+        const auto result = pkkm::wondrous_chest_reference(tiers[selected], roll);
+        std::wstring details = L"Selection: " + widen(result.at("selection").get<std::string>())
+            + L"\nTier: " + widen(result.at("tier").get<std::string>())
+            + L" | Roll: " + std::to_wstring(roll)
+            + L" | Lookup status: " + widen(result.at("status").get<std::string>())
+            + L"\nTable: " + widen(result.at("caption").get<std::string>())
+            + L" | Table index: " + std::to_wstring(result.at("table_index").get<int>())
+            + L"\nAnchor: #" + widen(result.at("anchor").get<std::string>())
+            + L"\nSource URL: " + widen(result.at("source_url").get<std::string>());
+        const auto status = result.at("status").get<std::string>();
+        const auto& row = result.at("row");
+        if (status == "pending_source_gap") {
+            if (!row.is_null())
+                throw std::invalid_argument("Chest source-gap result unexpectedly contains a row.");
+            details += L"\nUnresolved source gap: no captured row exists for this roll.";
+        } else {
+            if (status != "captured_row" || row.is_null())
+                throw std::invalid_argument("Chest lookup returned an incomplete captured row.");
+            const auto& cells = row.at("cells");
+            if (!cells.is_array() || cells.size() != 3)
+                throw std::invalid_argument("Captured Chest row does not contain the expected three cells.");
+            details += L"\nRange: " + widen(cells.at(0).at("text").get<std::string>())
+                + L"\nItem: " + widen(cells.at(1).at("text").get<std::string>())
+                + L"\nPrice: " + widen(cells.at(2).at("text").get<std::string>());
+            const auto& links = cells.at(1).value("links", nlohmann::json::array());
+            if (!links.is_array() || links.empty()) {
+                details += L"\nItem link: no captured target.";
+            } else {
+                for (const auto& link : links) {
+                    const auto link_text = link.value("text", std::string{});
+                    const auto target = link.value("href", link.value("url", std::string{}));
+                    const auto link_status = link.value("status", std::string("unknown"));
+                    details += L"\nItem link text: " + widen(link_text)
+                        + L"\nItem link target: " + widen(target)
+                        + L"\nItem link status: " + widen(link_status);
+                    if (link_status == "unverified_target")
+                        details += L" (destination not verified)";
+                }
+            }
+        }
+        details += L"\nCapture response SHA-256: "
+            + widen(result.at("source_response_sha256").get<std::string>())
+            + L"\nInventory SHA-256: " + widen(result.at("inventory_sha256").get<std::string>())
+            + L"\nTable matrix SHA-256: " + widen(result.at("cell_matrix_sha256").get<std::string>())
+            + L"\nTable links SHA-256: " + widen(result.at("cell_links_sha256").get<std::string>())
+            + L"\nManual reference only; not stock routing."
+            + L"\nNo stock or audit changed.";
+        set_manager_text(window, kManualStockChestStatus, details);
+    } catch (const std::exception& error) {
+        set_manager_text(window, kManualStockChestStatus, L"Preview unavailable: " + widen(error.what()));
+    }
+}
+
+void preview_manual_stock_head(HWND window) {
+    try {
+        if (!validate_manual_stock_preview_context())
+            throw std::invalid_argument("Preview invalidated. Apply or reselect the settlement and stock row.");
+        const auto& stock = manual_stock_target_snapshot;
+        if (stock.state != "manual_resolution" || !stock.audit
+            || stock.audit->category != "Wondrous items")
+            throw std::invalid_argument("Select an audited pending Wondrous items row first.");
+        static const char* tiers[] = {"lesser-minor", "greater-minor", "lesser-medium",
+            "greater-medium", "lesser-major", "greater-major"};
+        const int selected = static_cast<int>(SendMessageW(
+            GetDlgItem(window, kManualStockHeadTier), CB_GETCURSEL, 0, 0));
+        if (selected < 0 || selected >= static_cast<int>(std::size(tiers)))
+            throw std::invalid_argument("Choose one of the six explicit Head tables.");
+        int roll = 0;
+        try {
+            roll = parse_integer(manager_text(window, kManualStockHeadRoll));
+        } catch (const std::invalid_argument&) {
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        } catch (const std::out_of_range&) {
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        }
+        if (roll < 1 || roll > 100)
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+
+        const auto result = pkkm::wondrous_head_reference(tiers[selected], roll);
+        std::wstring details = L"Selection: " + widen(result.at("selection").get<std::string>())
+            + L"\nTier: " + widen(result.at("tier").get<std::string>())
+            + L"\nRoll: " + std::to_wstring(roll)
+            + L"\nLookup status: " + widen(result.at("status").get<std::string>())
+            + L"\nTable: " + widen(result.at("caption").get<std::string>())
+            + L"\nTable index: " + std::to_wstring(result.at("table_index").get<int>())
+            + L"\nAnchor: #" + widen(result.at("anchor").get<std::string>())
+            + L"\nSource URL: " + widen(result.at("source_url").get<std::string>());
+        const auto lookup_status = result.at("status").get<std::string>();
+        const auto& row = result.at("row");
+        if (lookup_status == "pending_source_gap") {
+            if (!row.is_null())
+                throw std::invalid_argument("Head source-gap result unexpectedly contains a row.");
+            details += L"\nUnresolved source gap: no captured row exists for this roll.";
+        } else {
+            if (lookup_status != "captured_row" || row.is_null())
+                throw std::invalid_argument("Head lookup returned an incomplete captured row.");
+            const auto& cells = row.at("cells");
+            if (!cells.is_array() || cells.size() != 3)
+                throw std::invalid_argument("Captured Head row does not contain the expected three cells.");
+            details += L"\nRange: " + widen(cells.at(0).at("text").get<std::string>())
+                + L"\nItem: " + widen(cells.at(1).at("text").get<std::string>())
+                + L"\nPrice: " + widen(cells.at(2).at("text").get<std::string>());
+            const auto& links = cells.at(1).value("links", nlohmann::json::array());
+            if (!links.is_array() || links.empty()) {
+                details += L"\nItem link: no captured target.";
+            } else {
+                for (const auto& link : links) {
+                    const auto link_text = link.value("text", std::string{});
+                    const auto target = link.value("href", link.value("url", std::string{}));
+                    const auto link_status = link.value("status", std::string("unknown"));
+                    details += L"\nItem link text: " + widen(link_text)
+                        + L"\nItem link target: " + widen(target)
+                        + L"\nItem link status: " + widen(link_status);
+                    if (link_status == "unverified_target")
+                        details += L" (destination not verified)";
+                }
+            }
+        }
+        details += L"\nCapture response SHA-256: "
+            + widen(result.at("source_response_sha256").get<std::string>())
+            + L"\nInventory SHA-256: " + widen(result.at("inventory_sha256").get<std::string>())
+            + L"\nTable matrix SHA-256: " + widen(result.at("cell_matrix_sha256").get<std::string>())
+            + L"\nTable links SHA-256: " + widen(result.at("cell_links_sha256").get<std::string>())
+            + L"\nManual reference only; not stock routing."
+            + L"\nNo stock or audit changed.";
+        set_manager_text(window, kManualStockHeadStatus, details);
+    } catch (const std::exception& error) {
+        set_manager_text(window, kManualStockHeadStatus, L"Preview unavailable: " + widen(error.what()));
+    }
+}
+
+void preview_manual_stock_feet(HWND window) {
+    try {
+        if (!validate_manual_stock_preview_context())
+            throw std::invalid_argument("Preview invalidated. Apply or reselect the settlement and stock row.");
+        const auto& stock = manual_stock_target_snapshot;
+        if (stock.state != "manual_resolution" || !stock.audit
+            || stock.audit->category != "Wondrous items")
+            throw std::invalid_argument("Select an audited pending Wondrous items row first.");
+        static const char* tiers[] = {"lesser-minor", "greater-minor", "lesser-medium",
+            "greater-medium", "lesser-major", "greater-major"};
+        const int selected = static_cast<int>(SendMessageW(
+            GetDlgItem(window, kManualStockFeetTier), CB_GETCURSEL, 0, 0));
+        if (selected < 0 || selected >= static_cast<int>(std::size(tiers)))
+            throw std::invalid_argument("Choose one of the six explicit Feet tables.");
+        int roll = 0;
+        try {
+            roll = parse_integer(manager_text(window, kManualStockFeetRoll));
+        } catch (const std::invalid_argument&) {
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        } catch (const std::out_of_range&) {
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        }
+        if (roll < 1 || roll > 100)
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+
+        const auto result = pkkm::wondrous_feet_reference(tiers[selected], roll);
+        std::wstring details = L"Selection: " + widen(result.at("selection").get<std::string>())
+            + L"\nTier: " + widen(result.at("tier").get<std::string>())
+            + L"\nRoll: " + std::to_wstring(roll)
+            + L"\nLookup status: " + widen(result.at("status").get<std::string>())
+            + L"\nTable: " + widen(result.at("caption").get<std::string>())
+            + L"\nTable index: " + std::to_wstring(result.at("table_index").get<int>())
+            + L"\nAnchor: #" + widen(result.at("anchor").get<std::string>())
+            + L"\nSource URL: " + widen(result.at("source_url").get<std::string>());
+        const auto lookup_status = result.at("status").get<std::string>();
+        const auto& row = result.at("row");
+        if (lookup_status == "pending_source_gap") {
+            if (!row.is_null())
+                throw std::invalid_argument("Feet source-gap result unexpectedly contains a row.");
+            details += L"\nUnresolved source gap: no captured row exists for this roll.";
+        } else {
+            if (lookup_status != "captured_row" || row.is_null())
+                throw std::invalid_argument("Feet lookup returned an incomplete captured row.");
+            const auto& cells = row.at("cells");
+            if (!cells.is_array() || cells.size() != 3)
+                throw std::invalid_argument("Captured Feet row does not contain the expected three cells.");
+            details += L"\nRange: " + widen(cells.at(0).at("text").get<std::string>())
+                + L"\nItem: " + widen(cells.at(1).at("text").get<std::string>())
+                + L"\nPrice: " + widen(cells.at(2).at("text").get<std::string>());
+            const auto& links = cells.at(1).value("links", nlohmann::json::array());
+            if (!links.is_array() || links.empty()) {
+                details += L"\nItem link: no captured target.";
+            } else {
+                for (const auto& link : links) {
+                    const auto link_text = link.value("text", std::string{});
+                    const auto target = link.value("href", link.value("url", std::string{}));
+                    const auto link_status = link.value("status", std::string("unknown"));
+                    details += L"\nItem link text: " + widen(link_text)
+                        + L"\nItem link target: " + widen(target)
+                        + L"\nItem link status: " + widen(link_status);
+                    if (link_status == "unverified_target")
+                        details += L" (destination not verified)";
+                }
+            }
+        }
+        details += L"\nCapture response SHA-256: "
+            + widen(result.at("source_response_sha256").get<std::string>())
+            + L"\nInventory SHA-256: " + widen(result.at("inventory_sha256").get<std::string>())
+            + L"\nTable matrix SHA-256: " + widen(result.at("cell_matrix_sha256").get<std::string>())
+            + L"\nTable links SHA-256: " + widen(result.at("cell_links_sha256").get<std::string>())
+            + L"\nManual reference only; not stock routing."
+            + L"\nNo stock or audit changed.";
+        set_manager_text(window, kManualStockFeetStatus, details);
+    } catch (const std::exception& error) {
+        set_manager_text(window, kManualStockFeetStatus, L"Preview unavailable: " + widen(error.what()));
+    }
+}
+
+void preview_manual_stock_neck(HWND window) {
+    try {
+        if (!validate_manual_stock_preview_context())
+            throw std::invalid_argument("Preview invalidated. Apply or reselect the settlement and stock row.");
+        const auto& stock = manual_stock_target_snapshot;
+        if (stock.state != "manual_resolution" || !stock.audit
+            || stock.audit->category != "Wondrous items")
+            throw std::invalid_argument("Select an audited pending Wondrous items row first.");
+        static const char* tiers[] = {"lesser-minor", "greater-minor", "lesser-medium",
+            "greater-medium", "lesser-major", "greater-major"};
+        const int selected = static_cast<int>(SendMessageW(
+            GetDlgItem(window, kManualStockNeckTier), CB_GETCURSEL, 0, 0));
+        if (selected < 0 || selected >= static_cast<int>(std::size(tiers)))
+            throw std::invalid_argument("Choose one of the six explicit Neck tables.");
+        int roll = 0;
+        try {
+            roll = parse_integer(manager_text(window, kManualStockNeckRoll));
+        } catch (const std::invalid_argument&) {
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        } catch (const std::out_of_range&) {
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        }
+        if (roll < 1 || roll > 100)
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        const auto result = pkkm::wondrous_neck_reference(tiers[selected], roll);
+        std::wstring details = L"Selection: " + widen(result.at("selection").get<std::string>())
+            + L"\nTier: " + widen(result.at("tier").get<std::string>())
+            + L"\nRoll: " + std::to_wstring(roll)
+            + L"\nLookup status: " + widen(result.at("status").get<std::string>())
+            + L"\nTable: " + widen(result.at("caption").get<std::string>())
+            + L"\nTable index: " + std::to_wstring(result.at("table_index").get<int>())
+            + L"\nAnchor: #" + widen(result.at("anchor").get<std::string>())
+            + L"\nSource URL: " + widen(result.at("source_url").get<std::string>());
+        const auto& row = result.at("row");
+        if (result.at("status") == "pending_source_gap") {
+            if (!row.is_null()) throw std::invalid_argument("Neck source-gap result unexpectedly contains a row.");
+            details += L"\nUnresolved source gap: no captured row exists for this roll.";
+        } else {
+            if (result.at("status") != "captured_row" || row.is_null())
+                throw std::invalid_argument("Neck lookup returned an incomplete captured row.");
+            const auto& cells = row.at("cells");
+            if (!cells.is_array() || cells.size() != 3)
+                throw std::invalid_argument("Captured Neck row does not contain the expected three cells.");
+            details += L"\nRange: " + widen(cells.at(0).at("text").get<std::string>())
+                + L"\nItem: " + widen(cells.at(1).at("text").get<std::string>())
+                + L"\nPrice: " + widen(cells.at(2).at("text").get<std::string>());
+            const auto& links = cells.at(1).value("links", nlohmann::json::array());
+            if (!links.is_array() || links.empty()) details += L"\nItem link: no captured target.";
+            else for (const auto& link : links) {
+                const auto link_text = link.value("text", std::string{});
+                const auto href = link.value("href", link.value("url", std::string{}));
+                const auto link_status = link.value("status", std::string("unknown"));
+                details += L"\nItem link text: " + widen(link_text)
+                    + L"\nItem link target: " + widen(href)
+                    + L"\nItem link status: " + widen(link_status);
+                if (link_status == "unverified_target") details += L" (destination not verified)";
+            }
+        }
+        details += L"\nCapture response SHA-256: " + widen(result.at("source_response_sha256").get<std::string>())
+            + L"\nInventory SHA-256: " + widen(result.at("inventory_sha256").get<std::string>())
+            + L"\nTable matrix SHA-256: " + widen(result.at("cell_matrix_sha256").get<std::string>())
+            + L"\nTable links SHA-256: " + widen(result.at("cell_links_sha256").get<std::string>())
+            + L"\nManual reference only; not stock routing.\nNo stock or audit changed.";
+        set_manager_text(window, kManualStockNeckStatus, details);
+    } catch (const std::exception& error) {
+        set_manager_text(window, kManualStockNeckStatus, L"Preview unavailable: " + widen(error.what()));
+    }
+}
+
+void preview_manual_stock_shoulders(HWND window) {
+    try {
+        if (!validate_manual_stock_preview_context())
+            throw std::invalid_argument("Preview invalidated. Apply or reselect the settlement and stock row.");
+        const auto& stock = manual_stock_target_snapshot;
+        if (stock.state != "manual_resolution" || !stock.audit
+            || stock.audit->category != "Wondrous items")
+            throw std::invalid_argument("Select an audited pending Wondrous items row first.");
+        static const char* tiers[] = {"lesser-minor", "greater-minor", "lesser-medium",
+            "greater-medium", "lesser-major", "greater-major"};
+        const int selected = static_cast<int>(SendMessageW(
+            GetDlgItem(window, kManualStockShouldersTier), CB_GETCURSEL, 0, 0));
+        if (selected < 0 || selected >= static_cast<int>(std::size(tiers)))
+            throw std::invalid_argument("Choose one of the six explicit Shoulders tables.");
+        int roll = 0;
+        try {
+            roll = parse_integer(manager_text(window, kManualStockShouldersRoll));
+        } catch (const std::invalid_argument&) {
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        } catch (const std::out_of_range&) {
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        }
+        if (roll < 1 || roll > 100)
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        const auto result = pkkm::wondrous_shoulders_reference(tiers[selected], roll);
+        std::wstring details = L"Selection: " + widen(result.at("selection").get<std::string>())
+            + L"\nTier: " + widen(result.at("tier").get<std::string>())
+            + L"\nRoll: " + std::to_wstring(roll)
+            + L"\nLookup status: " + widen(result.at("status").get<std::string>())
+            + L"\nTable: " + widen(result.at("caption").get<std::string>())
+            + L"\nTable index: " + std::to_wstring(result.at("table_index").get<int>())
+            + L"\nAnchor: #" + widen(result.at("anchor").get<std::string>())
+            + L"\nSource URL: " + widen(result.at("source_url").get<std::string>());
+        const auto& row = result.at("row");
+        if (result.at("status") == "pending_source_gap") {
+            if (!row.is_null()) throw std::invalid_argument("Shoulders source-gap result unexpectedly contains a row.");
+            details += L"\nUnresolved source gap: no captured row exists for this roll.";
+        } else {
+            if (result.at("status") != "captured_row" || row.is_null())
+                throw std::invalid_argument("Shoulders lookup returned an incomplete captured row.");
+            const auto& cells = row.at("cells");
+            if (!cells.is_array() || cells.size() != 3)
+                throw std::invalid_argument("Captured Shoulders row does not contain the expected three cells.");
+            details += L"\nRange: " + widen(cells.at(0).at("text").get<std::string>())
+                + L"\nItem: " + widen(cells.at(1).at("text").get<std::string>())
+                + L"\nPrice: " + widen(cells.at(2).at("text").get<std::string>());
+            const auto& links = cells.at(1).value("links", nlohmann::json::array());
+            if (!links.is_array() || links.empty()) details += L"\nItem link: no captured target.";
+            else for (const auto& link : links) {
+                const auto link_text = link.value("text", std::string{});
+                const auto href = link.value("href", link.value("url", std::string{}));
+                const auto link_status = link.value("status", std::string("unknown"));
+                details += L"\nItem link text: " + widen(link_text)
+                    + L"\nItem link target: " + widen(href)
+                    + L"\nItem link status: " + widen(link_status);
+                if (link_status == "unverified_target") details += L" (destination not verified)";
+            }
+        }
+        details += L"\nCapture response SHA-256: " + widen(result.at("source_response_sha256").get<std::string>())
+            + L"\nInventory SHA-256: " + widen(result.at("inventory_sha256").get<std::string>())
+            + L"\nTable matrix SHA-256: " + widen(result.at("cell_matrix_sha256").get<std::string>())
+            + L"\nTable links SHA-256: " + widen(result.at("cell_links_sha256").get<std::string>())
+            + L"\nManual reference only; not stock routing.\nNo stock or audit changed.";
+        set_manager_text(window, kManualStockShouldersStatus, details);
+    } catch (const std::exception& error) {
+        set_manager_text(window, kManualStockShouldersStatus, L"Preview unavailable: " + widen(error.what()));
+    }
+}
+
+void preview_manual_stock_hand(HWND window) {
+    try {
+        if (!validate_manual_stock_preview_context())
+            throw std::invalid_argument("Preview invalidated. Apply or reselect the settlement and stock row.");
+        const auto& stock = manual_stock_target_snapshot;
+        if (stock.state != "manual_resolution" || !stock.audit
+            || stock.audit->category != "Wondrous items")
+            throw std::invalid_argument("Select an audited pending Wondrous items row first.");
+        static const char* tiers[] = {"lesser-minor", "greater-minor", "lesser-medium",
+            "greater-medium", "lesser-major", "greater-major"};
+        const int selected = static_cast<int>(SendMessageW(
+            GetDlgItem(window, kManualStockHandTier), CB_GETCURSEL, 0, 0));
+        if (selected < 0 || selected >= static_cast<int>(std::size(tiers)))
+            throw std::invalid_argument("Choose one of the six explicit Hand tables.");
+        int roll = 0;
+        try {
+            roll = parse_integer(manager_text(window, kManualStockHandRoll));
+        } catch (const std::invalid_argument&) {
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        } catch (const std::out_of_range&) {
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        }
+        if (roll < 1 || roll > 100)
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        const auto result = pkkm::wondrous_hand_reference(tiers[selected], roll);
+        std::wstring details = L"Selection: " + widen(result.at("selection").get<std::string>())
+            + L"\nTier: " + widen(result.at("tier").get<std::string>())
+            + L"\nRoll: " + std::to_wstring(roll)
+            + L"\nLookup status: " + widen(result.at("status").get<std::string>())
+            + L"\nTable: " + widen(result.at("caption").get<std::string>())
+            + L"\nTable index: " + std::to_wstring(result.at("table_index").get<int>())
+            + L"\nAnchor: #" + widen(result.at("anchor").get<std::string>())
+            + L"\nSource URL: " + widen(result.at("source_url").get<std::string>());
+        const auto& row = result.at("row");
+        if (result.at("status") == "pending_source_gap") {
+            if (!row.is_null()) throw std::invalid_argument("Hand source-gap result unexpectedly contains a row.");
+            details += L"\nUnresolved source gap: no captured row exists for this roll.";
+        } else {
+            if (result.at("status") != "captured_row" || row.is_null())
+                throw std::invalid_argument("Hand lookup returned an incomplete captured row.");
+            const auto& cells = row.at("cells");
+            if (!cells.is_array() || cells.size() != 3)
+                throw std::invalid_argument("Captured Hand row does not contain the expected three cells.");
+            details += L"\nRange: " + widen(cells.at(0).at("text").get<std::string>())
+                + L"\nItem: " + widen(cells.at(1).at("text").get<std::string>())
+                + L"\nPrice: " + widen(cells.at(2).at("text").get<std::string>());
+            const auto& links = cells.at(1).value("links", nlohmann::json::array());
+            if (!links.is_array() || links.empty()) details += L"\nItem link: no captured target.";
+            else for (const auto& link : links) {
+                const auto link_text = link.value("text", std::string{});
+                const auto href = link.value("href", link.value("url", std::string{}));
+                const auto link_status = link.value("status", std::string("unknown"));
+                details += L"\nItem link text: " + widen(link_text)
+                    + L"\nItem link target: " + widen(href)
+                    + L"\nItem link status: " + widen(link_status);
+                if (link_status == "unverified_target") details += L" (destination not verified)";
+            }
+        }
+        details += L"\nCapture response SHA-256: " + widen(result.at("source_response_sha256").get<std::string>())
+            + L"\nInventory SHA-256: " + widen(result.at("inventory_sha256").get<std::string>())
+            + L"\nTable matrix SHA-256: " + widen(result.at("cell_matrix_sha256").get<std::string>())
+            + L"\nTable links SHA-256: " + widen(result.at("cell_links_sha256").get<std::string>())
+            + L"\nManual reference only; not stock routing.\nNo stock or audit changed.";
+        set_manager_text(window, kManualStockHandStatus, details);
+    } catch (const std::exception& error) {
+        set_manager_text(window, kManualStockHandStatus, L"Preview unavailable: " + widen(error.what()));
+    }
+}
+
+void preview_manual_stock_wrists(HWND window) {
+    try {
+        if (!validate_manual_stock_preview_context())
+            throw std::invalid_argument("Preview invalidated. Apply or reselect the settlement and stock row.");
+        const auto& stock = manual_stock_target_snapshot;
+        if (stock.state != "manual_resolution" || !stock.audit
+            || stock.audit->category != "Wondrous items")
+            throw std::invalid_argument("Select an audited pending Wondrous items row first.");
+        static const char* tiers[] = {"lesser-minor", "greater-minor", "lesser-medium",
+            "greater-medium", "lesser-major", "greater-major"};
+        const int selected = static_cast<int>(SendMessageW(
+            GetDlgItem(window, kManualStockWristsTier), CB_GETCURSEL, 0, 0));
+        if (selected < 0 || selected >= static_cast<int>(std::size(tiers)))
+            throw std::invalid_argument("Choose one of the six explicit Wrists tables.");
+        int roll = 0;
+        try {
+            roll = parse_integer(manager_text(window, kManualStockWristsRoll));
+        } catch (const std::invalid_argument&) {
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        } catch (const std::out_of_range&) {
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        }
+        if (roll < 1 || roll > 100)
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        const auto result = pkkm::wondrous_wrists_reference(tiers[selected], roll);
+        std::wstring details = L"Selection: " + widen(result.at("selection").get<std::string>())
+            + L"\nTier: " + widen(result.at("tier").get<std::string>())
+            + L"\nRoll: " + std::to_wstring(roll)
+            + L"\nLookup status: " + widen(result.at("status").get<std::string>())
+            + L"\nTable: " + widen(result.at("caption").get<std::string>())
+            + L"\nTable index: " + std::to_wstring(result.at("table_index").get<int>())
+            + L"\nAnchor: #" + widen(result.at("anchor").get<std::string>())
+            + L"\nSource URL: " + widen(result.at("source_url").get<std::string>());
+        const auto& row = result.at("row");
+        if (result.at("status") == "pending_source_gap") {
+            if (!row.is_null()) throw std::invalid_argument("Wrists source-gap result unexpectedly contains a row.");
+            details += L"\nUnresolved source gap: no captured row exists for this roll.";
+        } else {
+            if (result.at("status") != "captured_row" || row.is_null())
+                throw std::invalid_argument("Wrists lookup returned an incomplete captured row.");
+            const auto& cells = row.at("cells");
+            if (!cells.is_array() || cells.size() != 3)
+                throw std::invalid_argument("Captured Wrists row does not contain the expected three cells.");
+            details += L"\nRange: " + widen(cells.at(0).at("text").get<std::string>())
+                + L"\nItem: " + widen(cells.at(1).at("text").get<std::string>())
+                + L"\nPrice: " + widen(cells.at(2).at("text").get<std::string>());
+            const auto& links = cells.at(1).value("links", nlohmann::json::array());
+            if (!links.is_array() || links.empty()) details += L"\nItem link: no captured target.";
+            else for (const auto& link : links) {
+                const auto link_text = link.value("text", std::string{});
+                const auto href = link.value("href", link.value("url", std::string{}));
+                const auto link_status = link.value("status", std::string("unknown"));
+                details += L"\nItem link text: " + widen(link_text)
+                    + L"\nItem link target: " + widen(href)
+                    + L"\nItem link status: " + widen(link_status);
+                if (link_status == "unverified_target") details += L" (destination not verified)";
+            }
+        }
+        details += L"\nCapture response SHA-256: " + widen(result.at("source_response_sha256").get<std::string>())
+            + L"\nInventory SHA-256: " + widen(result.at("inventory_sha256").get<std::string>())
+            + L"\nTable matrix SHA-256: " + widen(result.at("cell_matrix_sha256").get<std::string>())
+            + L"\nTable links SHA-256: " + widen(result.at("cell_links_sha256").get<std::string>())
+            + L"\nManual reference only; not stock routing.\nNo stock or audit changed.";
+        set_manager_text(window, kManualStockWristsStatus, details);
+    } catch (const std::exception& error) {
+        set_manager_text(window, kManualStockWristsStatus, L"Preview unavailable: " + widen(error.what()));
+    }
+}
+
+void preview_manual_stock_slotless(HWND window) {
+    try {
+        if (!validate_manual_stock_preview_context())
+            throw std::invalid_argument("Preview invalidated. Apply or reselect the settlement and stock row.");
+        const auto& stock = manual_stock_target_snapshot;
+        if (stock.state != "manual_resolution" || !stock.audit
+            || stock.audit->category != "Wondrous items")
+            throw std::invalid_argument("Select an audited pending Wondrous items row first.");
+        static const char* tiers[] = {"lesser-minor", "greater-minor", "lesser-medium",
+            "greater-medium", "lesser-major", "greater-major"};
+        const int selected = static_cast<int>(SendMessageW(
+            GetDlgItem(window, kManualStockSlotlessTier), CB_GETCURSEL, 0, 0));
+        if (selected < 0 || selected >= static_cast<int>(std::size(tiers)))
+            throw std::invalid_argument("Choose one of the six explicit Slotless tables.");
+        int roll = 0;
+        try {
+            roll = parse_integer(manager_text(window, kManualStockSlotlessRoll));
+        } catch (const std::invalid_argument&) {
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        } catch (const std::out_of_range&) {
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+        }
+        if (roll < 1 || roll > 100)
+            throw std::invalid_argument("Enter a whole-number d100 from 1 to 100.");
+
+        const auto result = pkkm::wondrous_slotless_reference(tiers[selected], roll);
+        std::wstring details = L"Selection: " + widen(result.at("selection").get<std::string>())
+            + L"\nTier: " + widen(result.at("tier").get<std::string>())
+            + L"\nRoll: " + std::to_wstring(roll)
+            + L"\nLookup status: " + widen(result.at("status").get<std::string>())
+            + L"\nTable: " + widen(result.at("caption").get<std::string>())
+            + L"\nTable index: " + std::to_wstring(result.at("table_index").get<int>())
+            + L"\nAnchor: #" + widen(result.at("anchor").get<std::string>())
+            + L"\nSource URL: " + widen(result.at("source_url").get<std::string>());
+        const auto& row = result.at("row");
+        if (result.at("status") == "pending_source_gap") {
+            if (!row.is_null())
+                throw std::invalid_argument("Slotless source-gap result unexpectedly contains a row.");
+            details += L"\nUnresolved source gap: no captured row exists for this roll.";
+        } else {
+            if (result.at("status") != "captured_row" || row.is_null())
+                throw std::invalid_argument("Slotless lookup returned an incomplete captured row.");
+            const auto& cells = row.at("cells");
+            if (!cells.is_array() || cells.size() != 3)
+                throw std::invalid_argument("Captured Slotless row does not contain the expected three cells.");
+            details += L"\nRange: " + widen(cells.at(0).at("text").get<std::string>())
+                + L"\nItem: " + widen(cells.at(1).at("text").get<std::string>())
+                + L"\nPrice: " + widen(cells.at(2).at("text").get<std::string>());
+            const auto& links = cells.at(1).value("links", nlohmann::json::array());
+            if (!links.is_array() || links.empty()) details += L"\nItem link: no captured target.";
+            else for (const auto& link : links) {
+                const auto link_text = link.value("text", std::string{});
+                const auto href = link.value("href", link.value("url", std::string{}));
+                const auto link_status = link.value("status", std::string("unknown"));
+                details += L"\nItem link text: " + widen(link_text)
+                    + L"\nItem link target: " + widen(href)
+                    + L"\nItem link status: " + widen(link_status);
+                if (link_status == "unverified_target") details += L" (destination not verified)";
+            }
+        }
+        details += L"\nCapture response SHA-256: " + widen(result.at("source_response_sha256").get<std::string>())
+            + L"\nInventory SHA-256: " + widen(result.at("inventory_sha256").get<std::string>())
+            + L"\nTable matrix SHA-256: " + widen(result.at("cell_matrix_sha256").get<std::string>())
+            + L"\nTable links SHA-256: " + widen(result.at("cell_links_sha256").get<std::string>())
+            + L"\nManual reference only; not stock routing.\nNo stock or audit changed.";
+        set_manager_text(window, kManualStockSlotlessStatus, details);
+    } catch (const std::exception& error) {
+        set_manager_text(window, kManualStockSlotlessStatus, L"Preview unavailable: " + widen(error.what()));
+    }
+}
+
+void preview_manual_stock_weapon(HWND window) {
+    try {
+        if (!validate_manual_stock_preview_context())
+            throw std::invalid_argument("Preview invalidated. Apply or reselect the settlement and stock row.");
+        const auto& stock = manual_stock_target_snapshot;
+        if (stock.state != "manual_resolution" || !stock.audit
+            || stock.audit->category != "Weapons" || stock.source_table != "Weapons"
+            || stock.audit->source_profile != "d20pfsrd-all-captured"
+            || stock.audit->item_roll < 1 || stock.audit->item_roll > 100)
+            throw std::invalid_argument("Select an audited pending weapon from the supported captured profile.");
+
+        std::optional<int> nested_roll;
+        const auto entered_roll = manager_text(window, kManualStockWeaponRoll);
+        if (!entered_roll.empty()) {
+            int parsed_roll = 0;
+            try {
+                parsed_roll = parse_integer(entered_roll);
+            } catch (const std::invalid_argument&) {
+                throw std::invalid_argument("Enter a whole-number nested d100 from 1 to 100, or leave it blank.");
+            } catch (const std::out_of_range&) {
+                throw std::invalid_argument("Enter a whole-number nested d100 from 1 to 100, or leave it blank.");
+            }
+            if (parsed_roll < 1 || parsed_roll > 100)
+                throw std::invalid_argument("Enter a whole-number nested d100 from 1 to 100, or leave it blank.");
+            nested_roll = parsed_roll;
+        }
+
+        const auto result = pkkm::preview_pending_weapon(stock, nested_roll);
+        const auto parent_row = nlohmann::json::parse(result.parent_row_json);
+        std::wstring details = L"Tier: " + widen(stock.tier)
+            + L" | Variant: " + widen(stock.audit->variant)
+            + L" | Recorded parent d100: " + std::to_wstring(stock.audit->item_roll)
+            + L"\nParent outcome: " + widen(parent_row.dump(2))
+            + L"\nParent source provenance: " + widen(result.parent_provenance_json);
+        if (result.nested_roll)
+            details += L"\nNested d100: " + std::to_wstring(*result.nested_roll);
+        if (!result.item_row_json.empty())
+            details += L"\nSpecific-weapon outcome: " + widen(nlohmann::json::parse(result.item_row_json).dump(2))
+                + L"\nNested source provenance: " + widen(result.nested_provenance_json);
+        else if (result.status == pkkm::WeaponPreviewStatus::unresolved_source_gap)
+            details += L"\nUnresolved captured source outcome; see source provenance.\nNested source provenance: "
+                + widen(result.nested_provenance_json);
+        else if (result.status == pkkm::WeaponPreviewStatus::requires_specific_roll)
+            details += L"\nThis parent result requires an explicit nested d100 for the specific-weapon table.\nNested source provenance: "
+                + widen(result.nested_provenance_json);
+        else
+            details += L"\nBase weapon branch remains unresolved; choose the weapon and properties manually.";
+        if (!result.unresolved.empty()) details += L"\nUnresolved: " + widen(result.unresolved);
+        details += L"\nRead-only preview; no stock or audit changed.";
+        set_manager_text(window, kManualStockWeaponStatus, details);
+    } catch (const std::exception& error) {
+        set_manager_text(window, kManualStockWeaponStatus, L"Preview unavailable: " + widen(error.what()));
+    }
+}
+
+std::wstring ungroup_reference_price(const std::string& source_price) {
+    std::string value = source_price;
+    auto trim = [&value] {
+        while (!value.empty() && std::isspace(static_cast<unsigned char>(value.front())))
+            value.erase(value.begin());
+        while (!value.empty() && std::isspace(static_cast<unsigned char>(value.back())))
+            value.pop_back();
+    };
+    trim();
+    if (value.size() >= 2 && value.compare(value.size() - 2, 2, "gp") == 0) {
+        value.erase(value.size() - 2);
+        trim();
+    }
+    bool comma_seen = false;
+    std::size_t group_digits = 0;
+    std::string digits;
+    for (unsigned char character : value) {
+        if (std::isdigit(character)) {
+            digits.push_back(static_cast<char>(character));
+            ++group_digits;
+        } else if (character == ',') {
+            if ((!comma_seen && (group_digits < 1 || group_digits > 3))
+                || (comma_seen && group_digits != 3))
+                return L"unavailable - verify source";
+            comma_seen = true;
+            group_digits = 0;
+        } else {
+            return L"unavailable - verify source";
+        }
+    }
+    if (digits.empty() || (comma_seen && group_digits != 3))
+        return L"unavailable - verify source";
+    return widen(digits);
+}
+
+void invalidate_manual_stock_preview(HWND window) {
+    if (!validate_manual_stock_preview_context()) {
+        manual_stock_preview_context_ready = false;
+        EnableWindow(GetDlgItem(window, kManualStockArmorPreview), FALSE);
+        KillTimer(window, 1);
+        set_manager_text(window, kManualStockArmorStatus,
+            L"Preview unavailable: Settlement, stock selection, or unsaved form changed. Reopen the preview.");
+        return;
+    }
+    set_manager_text(window, kManualStockArmorStatus, L"Inputs changed; preview again.");
+}
+
+void preview_manual_stock_armor(HWND window) {
+    try {
+        if (!validate_manual_stock_preview_context())
+            throw std::invalid_argument("Preview invalidated. Apply or reselect the settlement and stock row.");
+        const auto& stock = manual_stock_target_snapshot;
+        const int selected = static_cast<int>(SendMessageW(
+            GetDlgItem(window, kManualStockArmorChoice), CB_GETCURSEL, 0, 0));
+        if (selected < 0 || selected > 1)
+            throw std::invalid_argument("Select Armor or Shield before previewing.");
+        const auto choice = selected == 0 ? pkkm::ArmorChoice::armor : pkkm::ArmorChoice::shield;
+        std::optional<int> nested_roll = std::nullopt;
+        const auto nested_roll_text = manager_text(window, kManualStockArmorRoll);
+        if (!nested_roll_text.empty()) nested_roll = parse_integer(nested_roll_text);
+        const auto result = pkkm::preview_pending_armor(stock, choice, nested_roll);
+
+        std::wstring details = L"Armor parent reference - all tiers (read-only)\r\n";
+        details += L"Tier: " + widen(stock.tier) + L" | Variant: " + widen(stock.audit->variant)
+            + L" | Saved parent d100: " + std::to_wstring(stock.audit->item_roll);
+        details += L"\r\nParent d100 " + std::to_wstring(result.parent.minimum) + L"-"
+            + std::to_wstring(result.parent.maximum) + L": " + widen(result.parent.name);
+        if (!result.parent.source_code.empty())
+            details += L" | source code: " + widen(result.parent.source_code);
+        details += L"\r\nChoice: " + std::wstring(choice == pkkm::ArmorChoice::armor ? L"Armor" : L"Shield");
+        if (nested_roll) details += L" | Specific d100: " + std::to_wstring(*nested_roll);
+        details += L"\r\nSpecific item: "
+            + (result.item.name.empty() ? std::wstring(L"not resolved") : widen(result.item.name));
+        if (!result.item.source_code.empty())
+            details += L" | source code: " + widen(result.item.source_code);
+        auto source_price = result.item.price_gp.empty()
+            ? std::wstring(L"not present in this branch") : widen(result.item.price_gp);
+        const auto copyable_price = ungroup_reference_price(result.item.price_gp);
+        const bool numeric_price = copyable_price != L"unavailable - verify source";
+        if (numeric_price && source_price.find(L"gp") == std::wstring::npos) source_price += L" gp";
+        details += L" | Source price: " + source_price + L" | Copyable price (gp): ";
+        if (numeric_price) details += copyable_price;
+        else details += L"unavailable - verify source";
+        details += L"\r\nUnresolved: "
+            + (result.unresolved.empty() ? std::wstring(L"none reported") : widen(result.unresolved));
+        details += L"\r\n" + widen(pkkm::format_pending_armor_provenance(result));
+        details += L"\r\nRead-only preview; no stock or audit changed. Item choice, price, legality, and item definition remain manual.";
+        set_manager_text(window, kManualStockArmorStatus, details);
+    } catch (const std::exception& error) {
+        set_manager_text(window, kManualStockArmorStatus, L"Preview unavailable: " + widen(error.what()));
+    }
+}
+
+int manual_stock_reference_window_width(HWND window) {
+    // Fixed reference controls occupy 700 client pixels. Keep a margin and
+    // account for the frame/scrollbar at the target window's actual DPI.
+    RECT bounds{0, 0, 720, 420};
+    const UINT dpi = GetDpiForWindow(window);
+    AdjustWindowRectExForDpi(&bounds, static_cast<DWORD>(GetWindowLongPtrW(window, GWL_STYLE)),
+        FALSE, static_cast<DWORD>(GetWindowLongPtrW(window, GWL_EXSTYLE)), dpi);
+    // AdjustWindowRectExForDpi does not reserve a standard scrollbar.
+    return bounds.right - bounds.left + GetSystemMetricsForDpi(SM_CXVSCROLL, dpi);
+}
+
+void update_manual_stock_scrollbar(HWND window) {
+    RECT client{};
+    if (!GetClientRect(window, &client)) return;
+    SCROLLINFO info{sizeof(info), SIF_RANGE | SIF_PAGE | SIF_POS};
+    info.nMin = 0;
+    info.nMax = std::max(1, manual_stock_content_height) - 1;
+    info.nPage = static_cast<UINT>(std::max(0L, client.bottom - client.top));
+    ShowScrollBar(window, SB_VERT, info.nMax + 1 > static_cast<int>(info.nPage));
+    const int max_position = std::max(0, info.nMax - static_cast<int>(info.nPage) + 1);
+    const int previous_position = manual_stock_scroll_y;
+    manual_stock_scroll_y = std::clamp(manual_stock_scroll_y, 0, max_position);
+    if (manual_stock_scroll_y != previous_position)
+        ScrollWindowEx(window, 0, previous_position - manual_stock_scroll_y, nullptr, nullptr,
+            nullptr, nullptr, SW_SCROLLCHILDREN | SW_INVALIDATE | SW_ERASE);
+    info.nPos = manual_stock_scroll_y;
+    SetScrollInfo(window, SB_VERT, &info, TRUE);
+}
+
+void scroll_manual_stock_to(HWND window, int requested_position) {
+    SCROLLINFO info{sizeof(info), SIF_RANGE | SIF_PAGE | SIF_POS};
+    GetScrollInfo(window, SB_VERT, &info);
+    const int max_position = std::max(0, info.nMax - static_cast<int>(info.nPage) + 1);
+    const int position = std::clamp(requested_position, 0, max_position);
+    const int delta = position - manual_stock_scroll_y;
+    if (delta == 0) return;
+    manual_stock_scroll_y = position;
+    SetScrollPos(window, SB_VERT, manual_stock_scroll_y, TRUE);
+    ScrollWindowEx(window, 0, -delta, nullptr, nullptr, nullptr, nullptr,
+        SW_SCROLLCHILDREN | SW_INVALIDATE | SW_ERASE);
+    InvalidateRect(window, nullptr, FALSE);
+}
+
+void manual_stock_ensure_focus_visible(HWND window) {
+    if (!manual_stock_scroll_enabled || !window || !IsWindow(window)) return;
+    const HWND focused = GetFocus();
+    if (!focused || (focused != window && !IsChild(window, focused))) return;
+    RECT client{}, focused_rect{};
+    if (!GetClientRect(window, &client) || !GetWindowRect(focused, &focused_rect)) return;
+    MapWindowPoints(nullptr, window, reinterpret_cast<POINT*>(&focused_rect), 2);
+    int requested_position = manual_stock_scroll_y;
+    if (focused_rect.top < client.top)
+        requested_position += focused_rect.top - client.top;
+    else if (focused_rect.bottom > client.bottom)
+        requested_position += focused_rect.bottom - client.bottom;
+    if (requested_position != manual_stock_scroll_y)
+        scroll_manual_stock_to(window, requested_position);
+}
+
+void open_pending_spell_preview(HWND owner) {
+    if (manual_stock_window && IsWindow(manual_stock_window)) {
+        SetForegroundWindow(manual_stock_window);
+        return;
+    }
+    if (!settlement_draft_matches_live() || settlement_active_index < 0
+        || settlement_active_index >= static_cast<int>(kingdom.settlements.size()))
+        throw std::invalid_argument("Apply settlement changes before previewing pending stock.");
+    const int selected = static_cast<int>(SendMessageW(
+        GetDlgItem(owner, kMagicStockList), LB_GETCURSEL, 0, 0));
+    auto& city = kingdom.settlements[static_cast<size_t>(settlement_active_index)];
+    if (city.id.empty())
+        throw std::invalid_argument("Apply this legacy settlement once before previewing pending stock.");
+    const auto& stocks = city.random_magic_item_stock;
+    if (selected < 0 || selected >= static_cast<int>(stocks.size())
+        || stocks[static_cast<size_t>(selected)].state != "manual_resolution")
+        throw std::invalid_argument("Select a pending manual-resolution stock row first.");
+    manual_stock_settlement_index = settlement_active_index;
+    manual_stock_stock_index = selected;
+    manual_stock_snapshot = city;
+    manual_stock_document_snapshot = pkkm::serialize_kingdom(kingdom);
+    manual_stock_document_generation = document_generation;
+    manual_stock_document_path = current_path;
+    manual_stock_target_snapshot = stocks[static_cast<size_t>(selected)];
+    manual_stock_settlement_id = city.id;
+    manual_stock_spell_profile = kingdom.spell_item_source_profile;
+    manual_stock_owner_snapshot = owner;
+    manual_stock_preview_context_ready = true;
+    if (!validate_manual_stock_preview_context()) {
+        manual_stock_preview_context_ready = false;
+        throw std::invalid_argument("The selected stock or settlement form changed; refresh and select it again.");
+    }
+    const bool wondrous_reference = manual_stock_target_snapshot.state == "manual_resolution"
+        && manual_stock_target_snapshot.audit
+        && manual_stock_target_snapshot.audit->category == "Wondrous items";
+    const bool weapon_reference = manual_stock_target_snapshot.state == "manual_resolution"
+        && manual_stock_target_snapshot.audit
+        && manual_stock_target_snapshot.audit->category == "Weapons"
+        && manual_stock_target_snapshot.audit->source_profile == "d20pfsrd-all-captured"
+        && manual_stock_target_snapshot.source_table == "Weapons"
+        && (manual_stock_target_snapshot.tier == "minor" || manual_stock_target_snapshot.tier == "medium"
+            || manual_stock_target_snapshot.tier == "major")
+        && (manual_stock_target_snapshot.audit->variant == "lesser"
+            || manual_stock_target_snapshot.audit->variant == "greater");
+    const bool armor_reference = manual_stock_target_snapshot.state == "manual_resolution"
+        && manual_stock_target_snapshot.audit
+        && manual_stock_target_snapshot.audit->category == "Armor and shields"
+        && manual_stock_target_snapshot.audit->source_profile == "d20pfsrd-all-captured"
+        && manual_stock_target_snapshot.source_table == "Armor and shields"
+        && (manual_stock_target_snapshot.tier == "minor" || manual_stock_target_snapshot.tier == "medium"
+            || manual_stock_target_snapshot.tier == "major")
+        && (manual_stock_target_snapshot.audit->variant == "lesser"
+            || manual_stock_target_snapshot.audit->variant == "greater");
+    const DWORD window_style = WS_CAPTION | WS_SYSMENU | WS_POPUP | WS_THICKFRAME
+        | ((wondrous_reference || armor_reference) ? WS_VSCROLL : 0);
+    manual_stock_scroll_y = 0;
+    manual_stock_scroll_enabled = wondrous_reference || armor_reference;
+    manual_stock_content_height = armor_reference
+        ? kManualStockArmorContentHeight : kManualStockWondrousContentHeight;
+    const std::wstring settlement_name = manual_stock_snapshot.name.empty()
+        ? L"(unnamed settlement)" : widen(manual_stock_snapshot.name);
+    const std::wstring resolution_title = L"Pending Stock Resolution - " + settlement_name
+        + L" | tier " + widen(manual_stock_target_snapshot.tier)
+        + L" | slot index " + std::to_wstring(manual_stock_target_snapshot.slot_index);
+    manual_stock_window = CreateWindowExW(WS_EX_DLGMODALFRAME | WS_EX_CONTROLPARENT, L"PKKMManualStockPreview",
+        resolution_title.c_str(), window_style,
+        kWindowOriginX + 40, kWindowOriginY + 40,
+        armor_reference ? 720 : (weapon_reference ? 700 : 520),
+        armor_reference ? 640 : (weapon_reference ? 760 : 370), owner, nullptr, app_instance, nullptr);
+    if (!manual_stock_window) {
+        manual_stock_preview_context_ready = false;
+        manual_stock_scroll_enabled = false;
+        manual_stock_content_height = kManualStockWondrousContentHeight;
+        throw std::runtime_error("Could not open the pending spell preview.");
+    }
+    ShowWindow(manual_stock_window, SW_SHOW);
+    UpdateWindow(manual_stock_window);
+}
+
+void preview_manual_stock_spell(HWND window) {
+    manual_stock_previewed_rod.reset();
+    EnableWindow(GetDlgItem(window, kManualStockStageRoll), FALSE);
+    try {
+        if (!validate_manual_stock_preview_context())
+            throw std::invalid_argument("Preview invalidated. Apply or reselect the settlement and stock row.");
+        const int level_roll = parse_integer(manager_text(window, kManualStockSpellRoll));
+        const auto& stock = manual_stock_target_snapshot;
+        if (stock.audit && stock.audit->category == "Rods") {
+            const auto& audit = *stock.audit;
+            if (!audit.capture || audit.source_profile != audit.capture->profile
+                || stock.source_url != audit.capture->source_url
+                || stock.source_table != "rods/" + audit.variant + "-" + stock.tier)
+                throw std::invalid_argument("Pending rod has inconsistent capture provenance.");
+            const auto result = pkkm::preview_metamagic_rod(pkkm::load_magic_item_tables(),
+                pkkm::load_metamagic_rod_tables(), audit.capture->profile,
+                audit.variant + "-" + stock.tier, audit.item_roll, level_roll);
+            if (!result || result->parent.capture_profile != audit.capture->profile
+                || result->parent.verification_status != audit.capture->verification_status
+                || result->parent.entry.source_code != audit.capture->source_code
+                || result->parent.source_url != audit.capture->source_url)
+                throw std::invalid_argument("No matching captured metamagic rod preview.");
+            if (stock.audit->metamagic_rod)
+                throw std::invalid_argument("This rod already has a recorded roll.");
+            manual_stock_previewed_rod = pkkm::MetamagicRodAudit{result->spell_level, level_roll, result->nested.name,
+                {result->parent.capture_profile, result->parent.verification_status,
+                 result->nested.source_code, result->nested_source_url}};
+            EnableWindow(GetDlgItem(window, kManualStockStageRoll), TRUE);
+            set_manager_text(window, kManualStockSpellPreview, L"Rod: " + widen(result->nested.name) + L" | pending");
+            set_manager_text(window, kManualStockSpellStatus,
+                widen(result->parent.verification_status + " | " + result->nested.source_code +
+                    std::string(1, char(13)) + char(10) + result->nested_source_url));
+            return;
+        }
+        manual_stock_spell_profile = kingdom.spell_item_source_profile;
+        const auto preview = pkkm::preview_pending_spell_level(
+            manual_stock_target_snapshot, manual_stock_spell_profile, level_roll);
+        std::wstring details = L"Spell level " + std::to_wstring(preview.spell_level);
+        if (preview.caster_level) details += L" | caster level " + std::to_wstring(*preview.caster_level);
+        details += preview.spell_selection_required ? L" | spell_selection_required" : L" | selection resolved";
+        set_manager_text(window, kManualStockSpellPreview, details);
+        set_manager_text(window, kManualStockSpellStatus, widen(preview.source_url));
+    } catch (const std::exception& error) {
+        set_manager_text(window, kManualStockSpellPreview, L"No preview available.");
+        set_manager_text(window, kManualStockSpellStatus, widen(error.what()));
+        MessageBoxW(window, widen(error.what()).c_str(), L"Spell Preview", MB_OK | MB_ICONWARNING);
+    }
 }
 
 std::wstring construction_preview_text(const pkkm::ConstructionPreview& preview) {
@@ -1353,16 +3033,27 @@ void show_construction_preview(HWND window) {
     set_manager_text(window, kConstructionStatus, construction_preview_text(preview));
 }
 
+void require_clean_construction_settlement(HWND window) {
+    const HWND settlement_owner = GetWindow(window, GW_OWNER);
+    if (!settlement_owner || !IsWindow(settlement_owner) || settlement_owner != settlement_window ||
+        !settlement_apply_baseline_matches() || !settlement_draft_matches_live() ||
+        settlement_active_index < 0 || settlement_active_index >= static_cast<int>(settlement_draft.size()) ||
+        !settlement_form_matches_snapshot(settlement_draft[static_cast<std::size_t>(settlement_active_index)]))
+        throw std::invalid_argument("Settlement changes or context changed. Close construction and apply or cancel the settlement draft before retrying.");
+}
+
 void finalize_construction(HWND window) {
     const auto request = construction_request(window);
     if (request.lines.empty()) throw std::invalid_argument("Add at least one construction line first.");
+    require_clean_construction_settlement(window);
     // Finalization applies only the construction transaction to live state.
-    // Unsaved settlement-editor changes remain discardable until Apply is used.
+    // The guard above prevents this refresh from discarding settlement edits.
     auto candidate = kingdom;
     const auto preview = pkkm::apply_construction(candidate, request, settlement_catalog);
     dirty = true;
     kingdom = std::move(candidate);
     settlement_draft = kingdom.settlements;
+    capture_settlement_apply_baseline();
     if (!preview.successful) {
         set_manager_text(window, kConstructionStatus, construction_preview_text(preview));
         refresh_construction_history(window);
@@ -1379,14 +3070,33 @@ void finalize_construction(HWND window) {
 }
 
 void reverse_selected_construction(HWND window) {
-    const int selected = static_cast<int>(SendMessageW(GetDlgItem(window, kConstructionHistory), LB_GETCURSEL, 0, 0));
+    const HWND history = GetDlgItem(window, kConstructionHistory);
+    const int selected = static_cast<int>(SendMessageW(history, LB_GETCURSEL, 0, 0));
     if (selected < 0 || selected >= static_cast<int>(kingdom.construction_transactions.size()))
         throw std::invalid_argument("Select a construction transaction first.");
+    require_clean_construction_settlement(window);
+    const auto confirmed_document = pkkm::serialize_kingdom(kingdom);
+    const auto confirmed_generation = document_generation;
+    const auto confirmed_path = current_path;
+    const auto confirmed_settlement_id = construction_settlement_id;
+    const int confirmed_active_index = settlement_active_index;
+    const HWND confirmed_owner = GetWindow(window, GW_OWNER);
     if (MessageBoxW(window, L"Reverse the selected successful construction transaction? This requires explicit confirmation.",
             L"Reverse construction", MB_YESNO | MB_ICONQUESTION) != IDYES) return;
-    pkkm::reverse_construction(kingdom, static_cast<size_t>(selected), settlement_catalog, true);
+    if (!IsWindow(window)) return;
+    if (document_generation != confirmed_generation || current_path != confirmed_path ||
+        construction_settlement_id != confirmed_settlement_id || settlement_active_index != confirmed_active_index ||
+        GetWindow(window, GW_OWNER) != confirmed_owner || GetDlgItem(window, kConstructionHistory) != history ||
+        !IsWindow(history) || SendMessageW(history, LB_GETCURSEL, 0, 0) != selected ||
+        pkkm::serialize_kingdom(kingdom) != confirmed_document)
+        throw std::invalid_argument("Construction context changed during confirmation. Review and retry.");
+    require_clean_construction_settlement(window);
+    auto candidate = kingdom;
+    pkkm::reverse_construction(candidate, static_cast<size_t>(selected), settlement_catalog, true);
+    kingdom = std::move(candidate);
     dirty = true;
     settlement_draft = kingdom.settlements;
+    capture_settlement_apply_baseline();
     refresh_construction_history(window);
     const HWND settlement_owner = GetWindow(window, GW_OWNER);
     if (settlement_owner && IsWindow(settlement_owner)) {
@@ -1542,14 +3252,227 @@ LRESULT CALLBACK army_worksheet_proc(HWND window, UINT message, WPARAM wparam, L
     return DefWindowProcW(window, message, wparam, lparam);
 }
 
+LRESULT CALLBACK inventory_description_prompt_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
+    if (message == WM_GETMINMAXINFO) {
+        set_minimum_track_size(lparam, 520, 300);
+        return 0;
+    }
+    switch (message) {
+        case WM_CREATE: {
+            const std::wstring title = L"Description for " + widen(inventory_prompt_building_name);
+            manager_label(window, title.c_str(), 20, 18, 460);
+            manager_multiline_edit(window, kInventoryPromptDescription, 20, 52, 460, 150);
+            CreateWindowExW(0, L"BUTTON", L"Add Building", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON,
+                250, 225, 110, 30, window,
+                reinterpret_cast<HMENU>(static_cast<INT_PTR>(kInventoryPromptApply)), app_instance, nullptr);
+            CreateWindowExW(0, L"BUTTON", L"Cancel", WS_CHILD | WS_VISIBLE,
+                375, 225, 105, 30, window,
+                reinterpret_cast<HMENU>(static_cast<INT_PTR>(kInventoryPromptCancel)), app_instance, nullptr);
+            return 0;
+        }
+        case WM_COMMAND: {
+            const int id = LOWORD(wparam);
+            if (id == kInventoryPromptApply) {
+                try {
+                    const HWND owner = inventory_description_prompt_owner;
+                    if (!owner || !IsWindow(owner)) throw std::runtime_error("Settlement editor is no longer available.");
+                    commit_inventory_building(owner, inventory_prompt_building_name,
+                        inventory_prompt_building_count, narrow(manager_text(window, kInventoryPromptDescription)));
+                    DestroyWindow(window);
+                } catch (const std::exception& error) {
+                    MessageBoxW(window, widen(error.what()).c_str(), L"Building description", MB_OK | MB_ICONWARNING);
+                }
+            } else if (id == kInventoryPromptCancel) {
+                DestroyWindow(window);
+            }
+            return 0;
+        }
+        case WM_CLOSE:
+            DestroyWindow(window);
+            return 0;
+        case WM_DESTROY: {
+            const HWND owner = inventory_description_prompt_owner;
+            inventory_description_prompt_window = nullptr;
+            inventory_description_prompt_owner = nullptr;
+            inventory_prompt_building_name.clear();
+            inventory_prompt_building_count = 0;
+            if (owner && IsWindow(owner)) {
+                EnableWindow(owner, TRUE);
+                SetForegroundWindow(owner);
+            }
+            return 0;
+        }
+    }
+    return DefWindowProcW(window, message, wparam, lparam);
+}
+
+void open_custom_building_popup(HWND owner, int edit_index) {
+    if (settlement_active_index < 0 || settlement_active_index >= static_cast<int>(settlement_draft.size()))
+        throw std::invalid_argument("Select a settlement first.");
+    if (custom_building_popup_window && IsWindow(custom_building_popup_window)) {
+        SetForegroundWindow(custom_building_popup_window);
+        return;
+    }
+    save_active_settlement(owner);
+    WNDCLASSW popup_class{};
+    if (!GetClassInfoW(app_instance, L"PKKMCustomBuilding", &popup_class)) {
+        popup_class.lpfnWndProc = custom_building_popup_proc;
+        popup_class.hInstance = app_instance;
+        popup_class.lpszClassName = L"PKKMCustomBuilding";
+        popup_class.hCursor = LoadCursor(nullptr, IDC_ARROW);
+        popup_class.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
+        if (!RegisterClassW(&popup_class) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
+            throw std::runtime_error("Could not register the custom building dialog class");
+    }
+    custom_building_popup_owner = owner;
+    custom_building_popup_edit_index = edit_index;
+    custom_building_popup_window = CreateWindowExW(WS_EX_DLGMODALFRAME,
+        L"PKKMCustomBuilding", edit_index >= 0 ? L"Edit Custom Building" : L"Custom Building",
+        WS_CAPTION | WS_SYSMENU | WS_POPUP | WS_THICKFRAME,
+        kWindowOriginX + 40, kWindowOriginY + 40, 640, 520,
+        owner, nullptr, app_instance, nullptr);
+    if (!custom_building_popup_window)
+        throw std::runtime_error("Could not open the custom building dialog");
+    EnableWindow(owner, FALSE);
+    ShowWindow(custom_building_popup_window, SW_SHOW);
+    UpdateWindow(custom_building_popup_window);
+}
+
+LRESULT CALLBACK custom_building_popup_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
+    if (message == WM_GETMINMAXINFO) {
+        set_minimum_track_size(lparam, 640, 520);
+        return 0;
+    }
+    switch (message) {
+        case WM_CREATE: {
+            manager_label(window, L"Name", 20, 18, 110);
+            manager_edit(window, kCustomBuildingName, L"", 140, 18, 430);
+            manager_label(window, L"Quantity", 20, 50, 110);
+            manager_edit(window, kCustomBuildingCount, L"1", 140, 50, 70);
+            manager_label(window, L"BP cost each", 240, 50, 100);
+            manager_edit(window, kCustomBuildingBpCost, L"0", 345, 50, 75);
+            manager_label(window, L"Description", 20, 84, 110);
+            manager_multiline_edit(window, kCustomBuildingDescription, 140, 84, 430, 90);
+            manager_label(window, L"Structured effects (automatic, max 5)", 20, 184, 260);
+            static const std::vector<std::string> stats{
+                "Economy", "Loyalty", "Stability", "Defense", "Unrest", "Consumption"};
+            for (int index = 0; index < 5; ++index) {
+                const int y = 214 + index * 38;
+                CreateWindowExW(WS_EX_CLIENTEDGE, L"COMBOBOX", L"",
+                    WS_CHILD | WS_VISIBLE | CBS_DROPDOWNLIST | WS_VSCROLL,
+                    140, y, 180, 150, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCustomBuildingEffectStatBase + index)),
+                    app_instance, nullptr);
+                for (const auto& stat : stats) {
+                    const auto label = widen(stat);
+                    SendMessageW(GetDlgItem(window, kCustomBuildingEffectStatBase + index), CB_ADDSTRING, 0,
+                        reinterpret_cast<LPARAM>(label.c_str()));
+                }
+                manager_edit(window, kCustomBuildingEffectDeltaBase + index, L"", 340, y, 75);
+                manager_label(window, L"delta", 425, y + 2, 55);
+            }
+            CreateWindowExW(0, L"BUTTON", L"Apply", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON,
+                355, 440, 95, 30, window,
+                reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCustomBuildingApply)), app_instance, nullptr);
+            CreateWindowExW(0, L"BUTTON", L"Cancel", WS_CHILD | WS_VISIBLE,
+                465, 440, 95, 30, window,
+                reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCustomBuildingCancel)), app_instance, nullptr);
+            if (custom_building_popup_edit_index >= 0
+                && custom_building_popup_edit_index < static_cast<int>(settlement_draft[static_cast<size_t>(settlement_active_index)].building_inventory.size())) {
+                const auto& building = settlement_draft[static_cast<size_t>(settlement_active_index)]
+                    .building_inventory[static_cast<size_t>(custom_building_popup_edit_index)];
+                set_manager_text(window, kCustomBuildingName, widen(building.name));
+                set_manager_text(window, kCustomBuildingCount, std::to_wstring(building.count));
+                set_manager_text(window, kCustomBuildingBpCost, std::to_wstring(building.bp_cost));
+                set_manager_text(window, kCustomBuildingDescription, widen(building.description));
+                for (size_t index = 0; index < building.stat_effects.size() && index < 5; ++index) {
+                    const auto& effect = building.stat_effects[index];
+                    const auto label = widen(effect.stat);
+                    SendMessageW(GetDlgItem(window, kCustomBuildingEffectStatBase + static_cast<int>(index)),
+                        CB_SELECTSTRING, static_cast<WPARAM>(-1), reinterpret_cast<LPARAM>(label.c_str()));
+                    set_manager_text(window, kCustomBuildingEffectDeltaBase + static_cast<int>(index),
+                        std::to_wstring(effect.delta));
+                }
+            }
+            return 0;
+        }
+        case WM_COMMAND:
+            if (LOWORD(wparam) == kCustomBuildingApply) {
+                try {
+                    const HWND owner = custom_building_popup_owner;
+                    if (!owner || !IsWindow(owner)) throw std::runtime_error("Settlement editor is no longer available.");
+                    pkkm::Building building;
+                    building.name = narrow(manager_text(window, kCustomBuildingName));
+                    building.count = parse_integer(manager_text(window, kCustomBuildingCount));
+                    building.bp_cost = parse_integer(manager_text(window, kCustomBuildingBpCost));
+                    building.description = narrow(manager_text(window, kCustomBuildingDescription));
+                    building.custom = true;
+                    if (building.name.empty()) throw std::invalid_argument("Custom building needs a name.");
+                    if (building.count < 1) throw std::invalid_argument("Custom building quantity must be at least 1.");
+                    if (building.bp_cost < 0) throw std::invalid_argument("Custom building BP cost cannot be negative.");
+                    for (int index = 0; index < 5; ++index) {
+                        const std::string stat = narrow(manager_text(window, kCustomBuildingEffectStatBase + index));
+                        const std::string delta = narrow(manager_text(window, kCustomBuildingEffectDeltaBase + index));
+                        if (delta.empty()) continue;
+                        pkkm::CustomStatEffect effect;
+                        if (!parse_custom_stat_effect_text(stat + " " + delta, effect))
+                            throw std::invalid_argument("Each custom building effect must use a supported stat and signed delta.");
+                        building.stat_effects.push_back(std::move(effect));
+                    }
+                    auto& inventory = settlement_draft[static_cast<size_t>(settlement_active_index)].building_inventory;
+                    const auto duplicate = std::find_if(inventory.begin(), inventory.end(),
+                        [&](const pkkm::Building& existing) {
+                            return existing.name == building.name
+                                && (&existing - inventory.data()) != custom_building_popup_edit_index;
+                        });
+                    if (duplicate != inventory.end()) throw std::invalid_argument("A building with that name already exists.");
+                    if (custom_building_popup_edit_index < 0) {
+                        inventory.push_back(std::move(building));
+                        inventory_active_index = static_cast<int>(inventory.size()) - 1;
+                    } else {
+                        if (custom_building_popup_edit_index >= static_cast<int>(inventory.size()))
+                            throw std::invalid_argument("Selected custom building no longer exists.");
+                        inventory[static_cast<size_t>(custom_building_popup_edit_index)] = std::move(building);
+                        inventory_active_index = custom_building_popup_edit_index;
+                    }
+                    refresh_inventory_list(owner);
+                    SendMessageW(GetDlgItem(owner, kInventoryList), LB_SETCURSEL, inventory_active_index, 0);
+                    refresh_inventory_description(owner);
+                    DestroyWindow(window);
+                } catch (const std::exception& error) {
+                    MessageBoxW(window, widen(error.what()).c_str(), L"Custom building", MB_OK | MB_ICONWARNING);
+                }
+            } else if (LOWORD(wparam) == kCustomBuildingCancel) {
+                DestroyWindow(window);
+            }
+            return 0;
+        case WM_CLOSE:
+            DestroyWindow(window);
+            return 0;
+        case WM_DESTROY: {
+            const HWND owner = custom_building_popup_owner;
+            custom_building_popup_window = nullptr;
+            custom_building_popup_owner = nullptr;
+            custom_building_popup_edit_index = -1;
+            if (owner && IsWindow(owner)) {
+                EnableWindow(owner, TRUE);
+                SetForegroundWindow(owner);
+            }
+            return 0;
+        }
+    }
+    return DefWindowProcW(window, message, wparam, lparam);
+}
+
 LRESULT CALLBACK settlement_manager_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
     if (message == WM_GETMINMAXINFO) {
-        set_minimum_track_size(lparam, 760, 520);
+        set_minimum_track_size(lparam, 760, 810);
         return 0;
     }
     switch (message) {
         case WM_CREATE: {
             create_settlement_controls(window);
+            capture_settlement_apply_baseline();
             const HWND combo = GetDlgItem(window, kCatalogChoice);
             for (const auto& entry : settlement_catalog) {
                 const auto label = widen(entry.name) + L" | " + std::to_wstring(entry.cost) + L" BP | "
@@ -1565,25 +3488,39 @@ LRESULT CALLBACK settlement_manager_proc(HWND window, UINT message, WPARAM wpara
         case WM_COMMAND: {
             const int id = LOWORD(wparam);
             try {
-                if (id == kSettlementList && HIWORD(wparam) == LBN_SELCHANGE) handle_settlement_selection(window);
+                if (id == kSettlementDistricts && HIWORD(wparam) == EN_CHANGE) update_effective_district_display(window);
+                else if (id == kSettlementList && HIWORD(wparam) == LBN_SELCHANGE) handle_settlement_selection(window);
+                else if (id == kInventoryList && HIWORD(wparam) == LBN_SELCHANGE) handle_inventory_selection(window, false);
+                else if (id == kInventoryList && HIWORD(wparam) == LBN_DBLCLK) handle_inventory_selection(window, true);
                 else if (id == kAddSettlement) add_settlement(window);
                 else if (id == kRemoveSettlement) remove_settlement(window);
                 else if (id == kAddBuilding) add_inventory_building(window);
+                else if (id == kAddCustomBuilding) open_custom_building_popup(window);
                 else if (id == kRemoveBuilding) remove_inventory_building(window);
                 else if (id == kRemoveMagicStock) remove_magic_stock(window);
+                else if (id == kPreviewManualStockSpell) open_pending_spell_preview(window);
                 else if (id == kMagicAvailabilityPreview) preview_magic_availability(window);
                 else if (id == kEditMap) {
                     save_active_settlement(window);
                     if (settlement_active_index < 0) throw std::invalid_argument("Select a settlement first.");
                     const int index = settlement_active_index;
                     const auto& settlement = settlement_draft[static_cast<size_t>(index)];
+                    const auto settlement_snapshot = settlement;
+                    const auto baseline = pkkm::serialize_kingdom(kingdom);
+                    const auto generation = document_generation;
+                    const auto path = current_path;
                     pkkm::ui::open_map_editor(window, app_instance, settlement.map,
                         settlement.building_inventory, settlement_catalog,
-                        [window, index](pkkm::SettlementMap map) {
-                            if (IsWindow(window) && index >= 0 && index < static_cast<int>(settlement_draft.size())) {
-                                settlement_draft[static_cast<size_t>(index)].map = std::move(map);
-                                refresh_settlement_form(window);
-                            }
+                        [window, index, settlement_snapshot, baseline, generation, path](pkkm::SettlementMap map) {
+                            if (!IsWindow(window) || settlement_window != window ||
+                                document_generation != generation || current_path != path ||
+                                pkkm::serialize_kingdom(kingdom) != baseline ||
+                                index < 0 || index >= static_cast<int>(settlement_draft.size()) ||
+                                settlement_active_index != index ||
+                                !settlement_state_matches(settlement_snapshot, settlement_draft[static_cast<size_t>(index)]))
+                                throw std::invalid_argument("Settlement or kingdom changed; close and reopen the map editor.");
+                            settlement_draft[static_cast<size_t>(index)].map = std::move(map);
+                            refresh_settlement_form(window);
                         });
                 }
                 else if (id == kConstruction) {
@@ -1616,12 +3553,14 @@ LRESULT CALLBACK settlement_manager_proc(HWND window, UINT message, WPARAM wpara
             DestroyWindow(window);
             return 0;
         case WM_DESTROY: {
+            if (manual_stock_window && IsWindow(manual_stock_window)) DestroyWindow(manual_stock_window);
             pkkm::ui::close_map_editor(window);
             pkkm::ui::close_city_layout_worksheet(window);
             settlement_window = nullptr;
             settlement_draft.clear();
             settlement_catalog.clear();
             settlement_active_index = -1;
+            inventory_active_index = -1;
             const HWND owner = GetWindow(window, GW_OWNER);
             if (owner && IsWindow(owner)) {
                 EnableWindow(owner, TRUE);
@@ -1633,12 +3572,122 @@ LRESULT CALLBACK settlement_manager_proc(HWND window, UINT message, WPARAM wpara
     return DefWindowProcW(window, message, wparam, lparam);
 }
 
+bool dashboard_has_open_workflows(HWND owner) {
+    struct Search { HWND owner; bool found; } search{owner, false};
+    EnumThreadWindows(GetCurrentThreadId(), [](HWND candidate, LPARAM parameter) -> BOOL {
+        auto& state = *reinterpret_cast<Search*>(parameter);
+        if (candidate == state.owner) return TRUE;
+        wchar_t class_name[128]{};
+        GetClassNameW(candidate, class_name, static_cast<int>(std::size(class_name)));
+        if (std::wstring(class_name).rfind(L"PKKM", 0) != 0) return TRUE;
+        HWND ancestor = GetWindow(candidate, GW_OWNER);
+        while (ancestor && ancestor != state.owner) ancestor = GetWindow(ancestor, GW_OWNER);
+        if (ancestor == state.owner) {
+            state.found = true;
+            return FALSE;
+        }
+        return TRUE;
+    }, reinterpret_cast<LPARAM>(&search));
+    return search.found;
+}
+
+bool dashboard_confirmation_active = false;
+
+class DocumentReplacementGuard {
+public:
+    explicit DocumentReplacementGuard(HWND) noexcept : acquired_(!dashboard_confirmation_active) {
+        if (acquired_) dashboard_confirmation_active = true;
+    }
+
+    ~DocumentReplacementGuard() {
+        if (acquired_) dashboard_confirmation_active = false;
+    }
+
+    DocumentReplacementGuard(const DocumentReplacementGuard&) = delete;
+    DocumentReplacementGuard& operator=(const DocumentReplacementGuard&) = delete;
+
+    bool acquired() const noexcept { return acquired_; }
+
+private:
+    bool acquired_ = false;
+};
+
+bool guard_document_workflows(HWND owner) {
+    if (!dashboard_has_open_workflows(owner)) return true;
+    MessageBoxW(owner, L"Close open PKKM workflow windows before changing the kingdom or advancing the turn.",
+        L"PKKM", MB_OK | MB_ICONWARNING);
+    return false;
+}
+
+bool confirm_discard_applied_changes(HWND owner) {
+    if (!dirty) return true;
+    return MessageBoxW(owner,
+        L"The current kingdom has unsaved changes. Discard them and continue?",
+        L"Unsaved Changes", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) == IDYES;
+}
+
+std::string auto_city_stock_blockers(const pkkm::Kingdom& state) {
+    const auto query = pkkm::query_city_magic_item_upkeep(state);
+    if (!query.enabled || query.skipped_for_no_hexes) return {};
+    std::ostringstream report;
+    const auto status = pkkm::turn_checklist_status(state, state.turn);
+    if (std::find(status.completed_step_ids.begin(), status.completed_step_ids.end(), "upkeep.magic_items")
+        == status.completed_step_ids.end())
+        report << "Upkeep Step 3 is not complete";
+    for (const auto& entry : query.cities) {
+        if (!entry.blocks_progress) continue;
+        if (report.tellp() > 0) report << "; ";
+        const std::string name = entry.settlement_index < state.settlements.size()
+            ? state.settlements[entry.settlement_index].name : "Unknown settlement";
+        const char* classification = "Unknown";
+        switch (entry.classification) {
+            case pkkm::CityUpkeepClassification::Ready: classification = "Ready"; break;
+            case pkkm::CityUpkeepClassification::AlreadyProcessed: classification = "AlreadyProcessed"; break;
+            case pkkm::CityUpkeepClassification::Unlinked: classification = "Unlinked"; break;
+            case pkkm::CityUpkeepClassification::LegacyAmbiguous: classification = "LegacyAmbiguous"; break;
+            case pkkm::CityUpkeepClassification::BlankId: classification = "BlankId"; break;
+            case pkkm::CityUpkeepClassification::DuplicateId: classification = "DuplicateId"; break;
+        }
+        report << name << " [" << entry.settlement_id << ", index " << entry.settlement_index
+            << "]: " << classification;
+    }
+    return report.str();
+}
+
+bool auto_city_stock_unprocessed(const pkkm::Kingdom& state) {
+    if (!state.auto_generate_city_magic_items) return false;
+    const auto query = pkkm::query_city_magic_item_upkeep(state);
+    if (query.skipped_for_no_hexes) return false;
+    const auto status = pkkm::turn_checklist_status(state, state.turn);
+    const bool step_complete = std::find(status.completed_step_ids.begin(), status.completed_step_ids.end(),
+        "upkeep.magic_items") != status.completed_step_ids.end();
+    return !step_complete || !auto_city_stock_blockers(state).empty();
+}
+
+bool guard_auto_city_stock_before_advance(HWND window, const pkkm::Kingdom& state) {
+    if (!auto_city_stock_unprocessed(state)) return true;
+    const auto blockers = auto_city_stock_blockers(state);
+    std::wstring message = L"Automatic city stock is temporarily unavailable. Complete Upkeep Step 3 and resolve the listed city-stock conditions before advancing.";
+    if (!blockers.empty()) message += L"\n\n" + widen(blockers);
+    MessageBoxW(window, message.c_str(), L"Automatic City Stock", MB_OK | MB_ICONWARNING);
+    return false;
+}
+
 void command(HWND window, int id) {
     try {
+        if (id == kAdvanceTurn && !guard_document_workflows(window)) return;
+        if (id == kAdvanceTurn && !guard_auto_city_stock_before_advance(window, kingdom)) return;
         if (id == kOpen) {
+            DocumentReplacementGuard replacement_guard(window);
+            if (!replacement_guard.acquired() || !guard_document_workflows(window)) return;
             const auto path = choose_file(window, false);
             if (!path.empty()) {
-                kingdom = pkkm::load(narrow(path));
+                if (!guard_document_workflows(window)) return;
+                auto candidate = pkkm::load(narrow(path));
+                if (!guard_document_workflows(window)) return;
+                if (!confirm_discard_applied_changes(window)) return;
+                kingdom = std::move(candidate);
+                ++document_generation;
                 current_path = path;
                 dirty = false;
                 refresh(GetDlgItem(window, kDisplay));
@@ -1653,7 +3702,11 @@ void command(HWND window, int id) {
                 MessageBoxW(window, L"Kingdom saved.", L"PKKM", MB_OK | MB_ICONINFORMATION);
             }
         } else if (id == kNew) {
+            DocumentReplacementGuard replacement_guard(window);
+            if (!replacement_guard.acquired() || !guard_document_workflows(window)) return;
+            if (!confirm_discard_applied_changes(window)) return;
             kingdom = pkkm::Kingdom{};
+            ++document_generation;
             current_path.clear();
             dirty = false;
             refresh(GetDlgItem(window, kDisplay));
@@ -1663,10 +3716,17 @@ void command(HWND window, int id) {
                     L"Advance Turn", MB_OK | MB_ICONERROR);
                 return;
             }
+            const int confirmed_turn = kingdom.turn;
+            const auto confirmed_document = pkkm::serialize_kingdom(kingdom);
+            const auto confirmed_path = current_path;
             const auto prompt = L"Advance from Turn " + std::to_wstring(kingdom.turn)
                 + L" to Turn " + std::to_wstring(kingdom.turn + 1)
                 + L"? Previous checklist history will be preserved. No event outcomes or automatic rules will be resolved.";
             if (MessageBoxW(window, prompt.c_str(), L"Advance Turn", MB_YESNO | MB_ICONQUESTION) == IDYES) {
+                if (dashboard_has_open_workflows(window) || kingdom.turn != confirmed_turn ||
+                    current_path != confirmed_path || pkkm::serialize_kingdom(kingdom) != confirmed_document)
+                    throw std::logic_error("The kingdom or its open workflows changed during confirmation; advance cancelled.");
+                if (!guard_auto_city_stock_before_advance(window, kingdom)) return;
                 pkkm::advance_turn(kingdom);
                 dirty = true;
                 refresh(GetDlgItem(window, kDisplay));
@@ -1693,7 +3753,7 @@ void command(HWND window, int id) {
             settlement_draft = kingdom.settlements;
             settlement_catalog = pkkm::search_building_catalog(building_catalog, "");
             settlement_window = CreateWindowExW(WS_EX_DLGMODALFRAME, L"PKKMSettlements", L"Manage Settlements",
-                WS_CAPTION | WS_SYSMENU | WS_POPUP | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX, kWindowOriginX, kWindowOriginY, 1075, 700,
+                WS_CAPTION | WS_SYSMENU | WS_POPUP | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX, kWindowOriginX, kWindowOriginY, 1075, 820,
                 window, nullptr, app_instance, nullptr);
             if (!settlement_window) throw std::runtime_error("Could not open the settlement manager");
             EnableWindow(window, FALSE);
@@ -1733,18 +3793,7 @@ void command(HWND window, int id) {
                 SetForegroundWindow(greenbelt_popout_window);
                 return;
             }
-            ensure_settlement_ids(kingdom.settlements);
-            greenbelt_draft = kingdom.greenbelt_map;
-            if (greenbelt_draft.asset_path.empty()) {
-                greenbelt_draft.asset_path = "Kingmaker-Greenbelt-Map.jpg";
-                greenbelt_draft.image_width = 7865;
-                greenbelt_draft.image_height = 2610;
-            }
-            greenbelt_catalog = pkkm::greenbelt_improvement_catalog();
-            greenbelt_active_index = greenbelt_draft.hexes.empty() ? -1 : 0;
-            greenbelt_special_active_index = greenbelt_draft.special_terrain.empty() ? -1 : 0;
-            greenbelt_custom_active_index = greenbelt_draft.custom_improvements.empty() ? -1 : 0;
-            greenbelt_scroll_y = 0;
+            if (!initialize_greenbelt_draft(window)) return;
             open_greenbelt_popout(window);
         }
     } catch (const std::exception& error) {
@@ -1848,7 +3897,7 @@ LRESULT CALLBACK turn_rules_proc(HWND window, UINT message, WPARAM wparam, LPARA
             HWND text = GetDlgItem(window, kChecklistTurnRules);
             HWND close = GetDlgItem(window, kChecklistClose);
             SetWindowPos(text, nullptr, 18, 44, std::max(1, width - 36),
-                std::max(1, height - 92), SWP_NOZORDER | SWP_NOACTIVATE);
+                std::max(1, height - 126), SWP_NOZORDER | SWP_NOACTIVATE);
             SetWindowPos(close, nullptr, std::max(18, width - 106),
                 std::max(44, height - 74), 88, 30, SWP_NOZORDER | SWP_NOACTIVATE);
             return 0;
@@ -1893,6 +3942,13 @@ void create_turn_checklist_controls(HWND window) {
         CreateWindowExW(0, L"STATIC", widen(phase_names[phase_index]).c_str(),
             WS_CHILD | WS_VISIBLE | SS_LEFT, x, y, 450, 22, window, nullptr, app_instance, nullptr);
     }
+    CreateWindowExW(0, L"BUTTON", L"Event occurred last turn",
+        WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX,
+        24, 20, 220, 24, window,
+        reinterpret_cast<HMENU>(static_cast<INT_PTR>(kChecklistEventLastTurn)), app_instance, nullptr);
+    CreateWindowExW(0, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_LEFT,
+        250, 20, 720, 24, window,
+        reinterpret_cast<HMENU>(static_cast<INT_PTR>(kChecklistTransitionStatus)), app_instance, nullptr);
     for (const auto& step : steps) {
         const auto phase = std::find(phase_names.begin(), phase_names.end(), step.phase);
         const size_t phase_index = static_cast<size_t>(phase - phase_names.begin());
@@ -1928,6 +3984,8 @@ void create_turn_checklist_controls(HWND window) {
     CreateWindowExW(0, L"BUTTON", L"Turn Rules", WS_CHILD | WS_VISIBLE,
         730, 535, 150, 30, window,
         reinterpret_cast<HMENU>(static_cast<INT_PTR>(kChecklistTurnRules)), app_instance, nullptr);
+    CreateWindowExW(0, L"BUTTON", L"Apply Progress", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+        550, 625, 130, 30, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kChecklistApplyProgress)), app_instance, nullptr);
     CreateWindowExW(0, L"BUTTON", L"Next Turn", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON,
         692, 625, 88, 30, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kChecklistApply)), app_instance, nullptr);
     CreateWindowExW(0, L"BUTTON", L"Cancel", WS_CHILD | WS_VISIBLE,
@@ -1988,7 +4046,9 @@ void refresh_turn_checklist_controls() {
 }
 
 std::wstring turn_checklist_manual_note(const pkkm::TurnChecklistStep& step) {
-    if (step.id == "upkeep.magic_items") return L"Manual boundary: use settlement stock; unresolved spell or subtable branches require caller input.";
+    if (step.id == "upkeep.magic_items") return kingdom.auto_generate_city_magic_items
+        ? L"Automatic city stock runs on completion; unresolved branches require caller input."
+        : L"Manual mode: use settlement stock; unresolved branches require caller input.";
     if (step.id == "edicts.claim_hexes" || step.id == "edicts.abandon_hexes") return L"Manual boundary: map selection and claim decisions remain caller-controlled.";
     if (step.id == "edicts.build_improvements") return L"Manual boundary: use construction records; terrain facts and exceptions remain explicit.";
     if (step.id == "edicts.city") return L"Manual boundary: city placement, layout, and city choices remain caller-controlled.";
@@ -2006,22 +4066,54 @@ bool turn_checklist_draft_matches_applied() {
         if (SendMessageW(checklist_controls[index], BM_GETCHECK, 0, 0) == BST_CHECKED)
             completed.push_back(checklist_step_ids[index]);
     }
-    const std::vector<std::string> applied_completed = record == kingdom.turn_progress.end()
+    std::vector<std::string> applied_completed = record == kingdom.turn_progress.end()
         ? std::vector<std::string>{} : record->completed_step_ids;
-    const std::vector<std::string> applied_skipped = record == kingdom.turn_progress.end()
+    std::vector<std::string> applied_skipped = record == kingdom.turn_progress.end()
         ? std::vector<std::string>{} : record->skipped_step_ids;
-    return completed == applied_completed && checklist_skipped_step_ids == applied_skipped;
+    auto draft_skipped = checklist_skipped_step_ids;
+    const auto normalize = [](std::vector<std::string>& values) {
+        std::sort(values.begin(), values.end());
+        return std::adjacent_find(values.begin(), values.end()) == values.end();
+    };
+    if (!normalize(completed) || !normalize(applied_completed) ||
+        !normalize(draft_skipped) || !normalize(applied_skipped)) return false;
+    const auto overlaps = [](const auto& left, const auto& right) {
+        return std::any_of(left.begin(), left.end(), [&](const auto& id) {
+            return std::binary_search(right.begin(), right.end(), id);
+        });
+    };
+    if (overlaps(completed, draft_skipped) || overlaps(applied_completed, applied_skipped)) return false;
+    return completed == applied_completed && draft_skipped == applied_skipped;
 }
 
 void refresh_turn_checklist_guidance(HWND window);
 void refresh_turn_checklist_phase_summary(HWND window);
 void refresh_turn_action_workflow_status(HWND window);
 
+void refresh_one_applied_checklist_step(const std::string& step_id) {
+    if (!checklist_window || !IsWindow(checklist_window)) return;
+    const auto status = pkkm::turn_checklist_status(kingdom, kingdom.turn);
+    const bool completed = std::find(status.completed_step_ids.begin(), status.completed_step_ids.end(), step_id)
+        != status.completed_step_ids.end();
+    const bool skipped = std::find(status.skipped_step_ids.begin(), status.skipped_step_ids.end(), step_id)
+        != status.skipped_step_ids.end();
+    const auto step = std::find(checklist_step_ids.begin(), checklist_step_ids.end(), step_id);
+    if (step != checklist_step_ids.end()) {
+        const auto index = static_cast<std::size_t>(step - checklist_step_ids.begin());
+        if (index < checklist_controls.size())
+            SendMessageW(checklist_controls[index], BM_SETCHECK, completed ? BST_CHECKED : BST_UNCHECKED, 0);
+    }
+    checklist_skipped_step_ids.erase(
+        std::remove(checklist_skipped_step_ids.begin(), checklist_skipped_step_ids.end(), step_id),
+        checklist_skipped_step_ids.end());
+    if (skipped) checklist_skipped_step_ids.push_back(step_id);
+}
+
 bool complete_turn_action_checklist_step(const std::string& step_id) {
     if (!pkkm::complete_current_turn_checklist_step(kingdom, kingdom.turn, step_id))
         return false;
     if (checklist_window && IsWindow(checklist_window)) {
-        refresh_turn_checklist_controls();
+        refresh_one_applied_checklist_step(step_id);
         refresh_turn_checklist_guidance(checklist_window);
         refresh_turn_checklist_phase_summary(checklist_window);
     }
@@ -2041,6 +4133,19 @@ void refresh_turn_action_workflow_status(HWND window) {
         text += L"unknown";
     }
     SetWindowTextW(GetDlgItem(window, kActionWorkflowStatus), text.c_str());
+    if (const HWND generate = GetDlgItem(window, kAutoCityStockGenerate))
+        EnableWindow(generate, kingdom.auto_generate_city_magic_items
+            && status.next_step_id == "upkeep.magic_items");
+}
+
+void refresh_open_applied_views(HWND display) {
+    if (display && IsWindow(display)) refresh(display);
+    if (checklist_window && IsWindow(checklist_window)) {
+        refresh_turn_checklist_guidance(checklist_window);
+        refresh_turn_checklist_phase_summary(checklist_window);
+    }
+    if (action_window && IsWindow(action_window))
+        refresh_turn_action_workflow_status(action_window);
 }
 
 void skip_optional_turn_action_step(HWND window) {
@@ -2058,7 +4163,7 @@ void skip_optional_turn_action_step(HWND window) {
     if (!pkkm::skip_current_turn_checklist_step(kingdom, kingdom.turn, step->id)) return;
     dirty = true;
     if (checklist_window && IsWindow(checklist_window)) {
-        refresh_turn_checklist_controls();
+        refresh_one_applied_checklist_step(step->id);
         refresh_turn_checklist_guidance(checklist_window);
         refresh_turn_checklist_phase_summary(checklist_window);
     }
@@ -2342,7 +4447,7 @@ void open_construction_from_checklist(HWND window) {
     settlement_catalog = pkkm::search_building_catalog(building_catalog, "");
     settlement_window = CreateWindowExW(WS_EX_DLGMODALFRAME, L"PKKMSettlements", L"Manage Settlements - Construction Context",
         WS_CAPTION | WS_SYSMENU | WS_POPUP | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX,
-        kWindowOriginX, kWindowOriginY, 1075, 700, window, nullptr, app_instance, nullptr);
+        kWindowOriginX, kWindowOriginY, 1075, 820, window, nullptr, app_instance, nullptr);
     if (!settlement_window) throw std::runtime_error("Could not open the construction settlement context");
     EnableWindow(window, FALSE);
     ShowWindow(settlement_window, SW_SHOW);
@@ -2369,7 +4474,7 @@ void open_city_from_checklist(HWND window) {
     settlement_catalog = pkkm::search_building_catalog(building_catalog, "");
     settlement_window = CreateWindowExW(WS_EX_DLGMODALFRAME, L"PKKMSettlements", L"Manage Settlements - City Context",
         WS_CAPTION | WS_SYSMENU | WS_POPUP | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX,
-        kWindowOriginX, kWindowOriginY, 1075, 700, window, nullptr, app_instance, nullptr);
+        kWindowOriginX, kWindowOriginY, 1075, 820, window, nullptr, app_instance, nullptr);
     if (!settlement_window) throw std::runtime_error("Could not open the city settlement context");
     EnableWindow(window, FALSE);
     ShowWindow(settlement_window, SW_SHOW);
@@ -2575,6 +4680,12 @@ void refresh_turn_checklist_phase_summary(HWND window) {
 }
 
 void complete_current_turn_checklist_step(HWND window) {
+    std::vector<LRESULT> original_checks;
+    original_checks.reserve(checklist_controls.size());
+    for (HWND control : checklist_controls)
+        original_checks.push_back(SendMessageW(control, BM_GETCHECK, 0, 0));
+    auto original_skipped = checklist_skipped_step_ids;
+    const int original_review_index = checklist_review_index;
     checklist_review_index = -1;
     const auto& steps = pkkm::turn_checklist_steps();
     for (std::size_t index = 0; index < checklist_controls.size() && index < steps.size(); ++index) {
@@ -2582,13 +4693,29 @@ void complete_current_turn_checklist_step(HWND window) {
         const bool skipped = std::find(checklist_skipped_step_ids.begin(), checklist_skipped_step_ids.end(), steps[index].id)
             != checklist_skipped_step_ids.end();
         if (!checked && !skipped) {
-            SendMessageW(checklist_controls[index], BM_SETCHECK, BST_CHECKED, 0);
-            checklist_skipped_step_ids.erase(
-                std::remove(checklist_skipped_step_ids.begin(), checklist_skipped_step_ids.end(), checklist_step_ids[index]),
-                checklist_skipped_step_ids.end());
-            refresh_turn_checklist_guidance(window);
+            bool committed = false;
+            try {
+                SendMessageW(checklist_controls[index], BM_SETCHECK, BST_CHECKED, 0);
+                checklist_skipped_step_ids.erase(
+                    std::remove(checklist_skipped_step_ids.begin(), checklist_skipped_step_ids.end(), checklist_step_ids[index]),
+                    checklist_skipped_step_ids.end());
+                refresh_turn_checklist_guidance(window);
                 refresh_turn_checklist_phase_summary(window);
-            apply_turn_checklist(window);
+                apply_turn_checklist(window, false, &committed);
+            } catch (...) {
+                if (!committed) {
+                    for (std::size_t i = 0; i < checklist_controls.size() && i < original_checks.size(); ++i)
+                        SendMessageW(checklist_controls[i], BM_SETCHECK, original_checks[i], 0);
+                    checklist_skipped_step_ids.swap(original_skipped);
+                    checklist_review_index = original_review_index;
+                    // Preserve the original failure if repaint preparation also fails.
+                    try {
+                        refresh_turn_checklist_guidance(window);
+                        refresh_turn_checklist_phase_summary(window);
+                    } catch (...) {}
+                }
+                throw;
+            }
             return;
         }
     }
@@ -2636,13 +4763,32 @@ void return_to_previous_turn_checklist_step(HWND window) {
         MessageBoxW(window, L"There is no previous checklist step to revisit.", L"Turn checklist", MB_OK | MB_ICONINFORMATION);
         return;
     }
+    std::vector<LRESULT> original_checks;
+    original_checks.reserve(checklist_controls.size());
+    for (HWND control : checklist_controls)
+        original_checks.push_back(SendMessageW(control, BM_GETCHECK, 0, 0));
+    const auto original_skipped = checklist_skipped_step_ids;
+    const int original_review_index = checklist_review_index;
     SendMessageW(checklist_controls[previous_index], BM_SETCHECK, BST_UNCHECKED, 0);
     checklist_skipped_step_ids.erase(
         std::remove(checklist_skipped_step_ids.begin(), checklist_skipped_step_ids.end(), steps[previous_index].id),
         checklist_skipped_step_ids.end());
     checklist_review_index = static_cast<int>(previous_index);
     SetFocus(checklist_controls[previous_index]);
-    apply_turn_checklist(window);
+    bool committed = false;
+    try {
+        apply_turn_checklist(window, false, &committed);
+    } catch (...) {
+        if (!committed) {
+            for (std::size_t i = 0; i < checklist_controls.size() && i < original_checks.size(); ++i)
+                SendMessageW(checklist_controls[i], BM_SETCHECK, original_checks[i], 0);
+            checklist_skipped_step_ids = original_skipped;
+            checklist_review_index = original_review_index;
+            refresh_turn_checklist_guidance(window);
+            refresh_turn_checklist_phase_summary(window);
+        }
+        throw;
+    }
     refresh_turn_checklist_guidance(window);
     refresh_turn_checklist_phase_summary(window);
 }
@@ -2665,14 +4811,82 @@ void advance_to_next_turn_from_checklist(HWND window) {
         return;
     }
     if (turn_checklist_has_unresolved_required_steps()) {
+        const auto confirmed_document = pkkm::serialize_kingdom(kingdom);
+        const auto confirmed_generation = document_generation;
+        const auto confirmed_path = current_path;
+        const auto confirmed_skipped = checklist_skipped_step_ids;
+        std::vector<LRESULT> confirmed_checks;
+        confirmed_checks.reserve(checklist_controls.size());
+        for (const HWND control : checklist_controls)
+            confirmed_checks.push_back(SendMessageW(control, BM_GETCHECK, 0, 0));
         const int answer = MessageBoxW(window,
             L"One or more required checklist steps are incomplete. Continue to the next turn anyway?",
             L"Incomplete turn checklist", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2);
         if (answer != IDYES) return;
+        if (!IsWindow(window)) return;
+        if (document_generation != confirmed_generation || current_path != confirmed_path ||
+            pkkm::serialize_kingdom(kingdom) != confirmed_document || checklist_skipped_step_ids != confirmed_skipped ||
+            checklist_controls.size() != confirmed_checks.size())
+            throw std::logic_error("The kingdom or checklist changed during confirmation; review and retry.");
+        for (std::size_t index = 0; index < confirmed_checks.size(); ++index)
+            if (!IsWindow(checklist_controls[index]) ||
+                SendMessageW(checklist_controls[index], BM_GETCHECK, 0, 0) != confirmed_checks[index])
+                throw std::logic_error("The kingdom or checklist changed during confirmation; review and retry.");
     }
-    apply_turn_checklist(window);
-    pkkm::advance_turn(kingdom);
-    dirty = true;
+    // Do not jump over the automatic city-magic checkpoint. When this draft
+    // advances only the earlier checklist steps to the checkpoint, apply
+    // those choices and leave the user at Step 3 without generating stock.
+    if (kingdom.auto_generate_city_magic_items &&
+        !pkkm::query_city_magic_item_upkeep(kingdom).skipped_for_no_hexes) {
+        const auto applied = pkkm::turn_checklist_status(kingdom, kingdom.turn);
+        const auto& steps = applied.steps;
+        const auto magic = std::find_if(steps.begin(), steps.end(), [](const auto& step) {
+            return step.id == "upkeep.magic_items";
+        });
+        const auto before = std::find_if(steps.begin(), steps.end(), [&](const auto& step) {
+            return step.id == applied.next_step_id;
+        });
+        if (magic == steps.end() || checklist_controls.size() != steps.size())
+            throw std::logic_error("Checklist controls are incomplete; reopen the checklist.");
+        const auto magic_index = static_cast<std::size_t>(magic - steps.begin());
+        if (before != steps.end() && before < magic) {
+            std::size_t draft_next = steps.size();
+            for (std::size_t index = 0; index < steps.size(); ++index) {
+                const bool checked = SendMessageW(checklist_controls[index], BM_GETCHECK, 0, 0) == BST_CHECKED;
+                const bool skipped = std::find(checklist_skipped_step_ids.begin(), checklist_skipped_step_ids.end(), steps[index].id)
+                    != checklist_skipped_step_ids.end();
+                if (!checked && !skipped) { draft_next = index; break; }
+            }
+            if (draft_next >= magic_index) {
+                if (draft_next != magic_index)
+                    throw std::logic_error("Complete the earlier Upkeep steps, then review Step 3 before advancing.");
+                auto draft_skipped = checklist_skipped_step_ids;
+                auto applied_skipped = applied.skipped_step_ids;
+                std::sort(draft_skipped.begin(), draft_skipped.end());
+                std::sort(applied_skipped.begin(), applied_skipped.end());
+                if (draft_skipped != applied_skipped)
+                    throw std::logic_error("Apply or cancel other checklist changes before entering Step 3.");
+                for (std::size_t index = 0; index < steps.size(); ++index) {
+                    const bool checked = SendMessageW(checklist_controls[index], BM_GETCHECK, 0, 0) == BST_CHECKED;
+                    const bool was_checked = std::find(applied.completed_step_ids.begin(), applied.completed_step_ids.end(), steps[index].id)
+                        != applied.completed_step_ids.end();
+                    if ((index >= magic_index && checked != was_checked) || (index < magic_index && was_checked && !checked))
+                        throw std::logic_error("Apply or cancel other checklist changes before entering Step 3.");
+                }
+                apply_turn_checklist(window, false);
+                checklist_review_index = -1;
+                refresh_turn_transition_preview(window);
+                refresh_turn_checklist_guidance(window);
+                refresh_turn_checklist_phase_summary(window);
+                MessageBoxW(window, L"Earlier Upkeep steps were applied. Complete Step 3 before advancing; no city stock was generated.",
+                    L"Magic-item upkeep checkpoint", MB_OK | MB_ICONINFORMATION);
+                return;
+            }
+        }
+    }
+    bool committed = false;
+    apply_turn_checklist(window, true, &committed);
+    if (!committed) return;
     checklist_review_index = -1;
     checklist_skipped_step_ids.clear();
     for (HWND control : checklist_controls)
@@ -2685,33 +4899,367 @@ void advance_to_next_turn_from_checklist(HWND window) {
     refresh_turn_checklist_phase_summary(window);
 }
 
-void apply_turn_checklist(HWND window) {
+void apply_turn_checklist(HWND window, bool advance, bool* committed) {
+    if (committed) *committed = false;
     std::vector<std::string> completed;
     for (size_t index = 0; index < checklist_controls.size(); ++index) {
         if (SendMessageW(checklist_controls[index], BM_GETCHECK, 0, 0) == BST_CHECKED)
             completed.push_back(checklist_step_ids[index]);
     }
-    auto record = std::find_if(kingdom.turn_progress.begin(), kingdom.turn_progress.end(),
+    pkkm::Kingdom candidate = kingdom;
+    const auto old_status = pkkm::turn_checklist_status(kingdom, kingdom.turn);
+    const bool was_magic_complete = std::find(old_status.completed_step_ids.begin(),
+        old_status.completed_step_ids.end(), "upkeep.magic_items") != old_status.completed_step_ids.end();
+    const bool wants_magic_complete = std::find(completed.begin(), completed.end(),
+        "upkeep.magic_items") != completed.end();
+    if (candidate.auto_generate_city_magic_items && wants_magic_complete && !was_magic_complete) {
+        // Stage prior checklist choices without the target step, so the domain
+        // operation sees its required current step before any generation.
+        auto staged_completed = completed;
+        staged_completed.erase(std::remove(staged_completed.begin(), staged_completed.end(),
+            "upkeep.magic_items"), staged_completed.end());
+        auto staged = std::find_if(candidate.turn_progress.begin(), candidate.turn_progress.end(),
+            [&](const auto& progress) { return progress.turn == candidate.turn; });
+        if (staged == candidate.turn_progress.end())
+            candidate.turn_progress.push_back({candidate.turn, staged_completed, checklist_skipped_step_ids});
+        else {
+            staged->completed_step_ids = staged_completed;
+            staged->skipped_step_ids = checklist_skipped_step_ids;
+        }
+        std::random_device random;
+        const std::uint64_t seed = (static_cast<std::uint64_t>(random()) << 32) ^ random();
+        if (pkkm::query_city_magic_item_upkeep(candidate).skipped_for_no_hexes) {
+            pkkm::complete_magic_item_upkeep(candidate, building_catalog, {}, seed);
+        } else if (candidate.magic_item_upkeep_source == "capture-tables") {
+            const auto tables = pkkm::load_magic_item_tables();
+            pkkm::complete_magic_item_upkeep(candidate, building_catalog, {}, seed, &tables);
+        } else {
+            const auto path = std::filesystem::u8path(bundled_catalog_path()).parent_path() /
+                L"random_magic_item_catalog.json";
+            const auto catalog = pkkm::load_random_magic_item_catalog(path.u8string());
+            pkkm::complete_magic_item_upkeep(candidate, building_catalog, catalog, seed);
+        }
+    }
+    auto record = std::find_if(candidate.turn_progress.begin(), candidate.turn_progress.end(),
         [](const auto& progress) { return progress.turn == kingdom.turn; });
     bool changed = false;
     if (completed.empty() && checklist_skipped_step_ids.empty()) {
-        if (record != kingdom.turn_progress.end()) {
-            kingdom.turn_progress.erase(record);
+        if (record != candidate.turn_progress.end()) {
+            candidate.turn_progress.erase(record);
             changed = true;
         }
-    } else if (record == kingdom.turn_progress.end()) {
-        kingdom.turn_progress.push_back({kingdom.turn, std::move(completed), checklist_skipped_step_ids});
+    } else if (record == candidate.turn_progress.end()) {
+        candidate.turn_progress.push_back({candidate.turn, std::move(completed), checklist_skipped_step_ids});
         changed = true;
     } else if (record->completed_step_ids != completed || record->skipped_step_ids != checklist_skipped_step_ids) {
         record->completed_step_ids = std::move(completed);
         record->skipped_step_ids = checklist_skipped_step_ids;
         changed = true;
     }
-    if (changed) {
-        pkkm::validate(kingdom);
+    if (changed || advance || (candidate.auto_generate_city_magic_items && wants_magic_complete && !was_magic_complete)) {
+        pkkm::validate_city_stock_option_change(kingdom, candidate);
+        pkkm::validate(candidate);
+        if (advance && !guard_auto_city_stock_before_advance(window, candidate)) return;
+        if (advance) pkkm::advance_turn(candidate);
+        kingdom = std::move(candidate);
+        if (committed) *committed = true;
         dirty = true;
-        refresh(GetDlgItem(GetParent(window), kDisplay));
+        refresh_open_applied_views(GetDlgItem(GetParent(window), kDisplay));
     }
+}
+
+void refresh_manual_city_choices(HWND window) {
+    const HWND choice = GetDlgItem(window, kManualCityChoice);
+    if (!choice) return;
+    const int selection = static_cast<int>(SendMessageW(choice, CB_GETCURSEL, 0, 0));
+    const std::string selected_id = selection >= 0 && selection < static_cast<int>(manual_city_picker_ids.size())
+        ? manual_city_picker_ids[static_cast<std::size_t>(selection)] : std::string{};
+    SendMessageW(choice, CB_RESETCONTENT, 0, 0);
+    manual_city_picker_ids.clear();
+    for (const auto& city : kingdom.settlements) {
+        if (city.id.empty()) continue;
+        const auto count = std::count_if(kingdom.settlements.begin(), kingdom.settlements.end(),
+            [&](const auto& item) { return item.id == city.id; });
+        const std::wstring label = widen(city.name + " [" + city.id + "]") + (count > 1 ? L" (duplicate ID)" : L"");
+        const auto index = SendMessageW(choice, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label.c_str()));
+        if (index >= 0) {
+            manual_city_picker_ids.push_back(city.id);
+            if (city.id == selected_id && count == 1) SendMessageW(choice, CB_SETCURSEL, index, 0);
+        }
+    }
+}
+
+LRESULT CALLBACK manual_city_picker_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
+    switch (message) {
+    case WM_CREATE: {
+        CreateWindowExW(0, L"STATIC", L"City", WS_CHILD | WS_VISIBLE, 18, 20, 70, 22, window, nullptr, app_instance, nullptr);
+        CreateWindowExW(0, L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST,
+            90, 16, 335, 180, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualCityChoice)), app_instance, nullptr);
+        refresh_manual_city_choices(window);
+        CreateWindowExW(0, L"STATIC", L"Seed", WS_CHILD | WS_VISIBLE, 18, 58, 70, 22, window, nullptr, app_instance, nullptr);
+        CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"1", WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_NUMBER,
+            90, 54, 150, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualCitySeed)), app_instance, nullptr);
+        CreateWindowExW(0, L"BUTTON", L"Generate", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
+            260, 52, 165, 28, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualCityGenerate)), app_instance, nullptr);
+        CreateWindowExW(0, L"STATIC", L"Select a city and seed. Checklist completion remains separate.",
+            WS_CHILD | WS_VISIBLE | SS_LEFT, 18, 96, 410, 70, window,
+            reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualCityStatus)), app_instance, nullptr);
+        return 0;
+    }
+    case WM_ACTIVATE:
+        if (LOWORD(wparam) != WA_INACTIVE) refresh_manual_city_choices(window);
+        break;
+    case WM_COMMAND:
+        if (LOWORD(wparam) == kManualCityGenerate && HIWORD(wparam) == BN_CLICKED &&
+            reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualCityGenerate)) {
+            try {
+                if (pkkm::turn_checklist_status(kingdom, kingdom.turn).next_step_id != "upkeep.magic_items")
+                    throw std::invalid_argument("City stock requires Upkeep Step 3.");
+                if (checklist_window && IsWindow(checklist_window) && !turn_checklist_draft_matches_applied())
+                    throw std::invalid_argument("Apply or cancel the checklist draft first.");
+                if ((settlement_window && IsWindow(settlement_window)) || (editor_window && IsWindow(editor_window)) ||
+                    (greenbelt_window && IsWindow(greenbelt_window)) || (construction_window && IsWindow(construction_window)))
+                    throw std::invalid_argument("Close open kingdom and settlement editors before generating stock.");
+                const int selected = static_cast<int>(SendMessageW(GetDlgItem(window, kManualCityChoice), CB_GETCURSEL, 0, 0));
+                if (selected < 0 || selected >= static_cast<int>(manual_city_picker_ids.size()))
+                    throw std::invalid_argument("Select a city.");
+                const std::string id = manual_city_picker_ids[static_cast<std::size_t>(selected)];
+                const auto city = std::find_if(kingdom.settlements.begin(), kingdom.settlements.end(),
+                    [&](const auto& item) { return item.id == id; });
+                if (city == kingdom.settlements.end() || std::count_if(kingdom.settlements.begin(), kingdom.settlements.end(),
+                    [&](const auto& item) { return item.id == id; }) != 1)
+                    throw std::invalid_argument("The selected city no longer identifies exactly one settlement.");
+                const auto seed_text = manager_text(window, kManualCitySeed);
+                if (seed_text.empty() || !std::all_of(seed_text.begin(), seed_text.end(),
+                    [](wchar_t c) { return c >= L'0' && c <= L'9'; }))
+                    throw std::invalid_argument("Enter an unsigned seed.");
+                std::size_t parsed = 0;
+                unsigned long long seed = 0;
+                try { seed = std::stoull(seed_text, &parsed); }
+                catch (const std::out_of_range&) { throw std::invalid_argument("Seed is too large (maximum 18446744073709551615)."); }
+                if (parsed != seed_text.size()) throw std::invalid_argument("Enter an unsigned seed.");
+                const int previous_marker = city->magic_item_upkeep_turn;
+                const bool allow_unlinked = std::none_of(kingdom.greenbelt_map.hexes.begin(), kingdom.greenbelt_map.hexes.end(),
+                    [&](const auto& hex) { return hex.claimed && hex.settlement_id == id; });
+                if (allow_unlinked) {
+                    const std::uint64_t confirmed_document = document_generation;
+                    const int confirmed_turn = kingdom.turn;
+                    const std::wstring confirmed_path = current_path;
+                    const std::string confirmed_state = pkkm::serialize_kingdom(kingdom);
+                    const std::wstring prompt = L"Generate stock for " + widen(city->name) + L" [" + widen(id) +
+                        L"] even though it is not linked to a claimed hex?\n\nThis explicit manual generation does not clear the city-linkage blocker. When automatic city upkeep applies, it will remain blocked until the city is linked.";
+#ifdef PKKM_TEST_UNLINKED_CONFIRMATION
+                    const int answer = ::pkkm_test_confirm_unlinked_city(window, prompt.c_str());
+#else
+                    const int answer = MessageBoxW(window, prompt.c_str(), L"Unlinked city stock",
+                        MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2);
+#endif
+                    if (confirmed_document != document_generation || confirmed_turn != kingdom.turn ||
+                        current_path != confirmed_path || pkkm::serialize_kingdom(kingdom) != confirmed_state)
+                        throw std::invalid_argument("The document changed while confirmation was open; review the city and retry.");
+                    if (pkkm::turn_checklist_status(kingdom, kingdom.turn).next_step_id != "upkeep.magic_items")
+                        throw std::invalid_argument("The checklist changed while confirmation was open; retry at Upkeep Step 3.");
+                    if (checklist_window && IsWindow(checklist_window) && !turn_checklist_draft_matches_applied())
+                        throw std::invalid_argument("The checklist draft changed while confirmation was open; apply or cancel it first.");
+                    if ((settlement_window && IsWindow(settlement_window)) || (editor_window && IsWindow(editor_window)) ||
+                        (greenbelt_window && IsWindow(greenbelt_window)) || (construction_window && IsWindow(construction_window)))
+                        throw std::invalid_argument("A kingdom or settlement editor opened during confirmation; close it and retry.");
+                    const auto revalidated = std::find_if(kingdom.settlements.begin(), kingdom.settlements.end(),
+                        [&](const auto& item) { return item.id == id; });
+                    if (revalidated == kingdom.settlements.end() || std::count_if(kingdom.settlements.begin(), kingdom.settlements.end(),
+                        [&](const auto& item) { return item.id == id; }) != 1)
+                        throw std::invalid_argument("The selected city no longer identifies exactly one settlement; retry.");
+                    const bool still_unlinked = std::none_of(kingdom.greenbelt_map.hexes.begin(), kingdom.greenbelt_map.hexes.end(),
+                        [&](const auto& hex) { return hex.claimed && hex.settlement_id == id; });
+                    if (!still_unlinked)
+                        throw std::invalid_argument("The selected city link state changed while confirmation was open; review and retry.");
+                    if (answer != IDYES) {
+                        set_manager_text(window, kManualCityStatus, L"Not generated: explicit unlinked-city confirmation declined.");
+                        return 0;
+                    }
+                }
+                int generated = 0;
+                if (kingdom.magic_item_upkeep_source == "capture-tables") {
+                    const auto tables = pkkm::load_magic_item_tables();
+                    generated = pkkm::generate_city_magic_items_upkeep(kingdom, id, building_catalog, {}, seed, false, allow_unlinked, &tables);
+                } else {
+                    const auto path = std::filesystem::u8path(bundled_catalog_path()).parent_path() / L"random_magic_item_catalog.json";
+                    const auto catalog = pkkm::load_random_magic_item_catalog(path.u8string());
+                    generated = pkkm::generate_city_magic_items_upkeep(kingdom, id, building_catalog, catalog, seed, false, allow_unlinked);
+                }
+                const auto updated = std::find_if(kingdom.settlements.begin(), kingdom.settlements.end(),
+                    [&](const auto& item) { return item.id == id; });
+                const bool newly_processed = previous_marker != kingdom.turn && updated != kingdom.settlements.end()
+                    && updated->magic_item_upkeep_turn == kingdom.turn;
+                if (newly_processed) dirty = true;
+                const std::wstring status = newly_processed
+                    ? L"Processed: " + std::to_wstring(generated) + L" slots. Seed " + std::to_wstring(seed) + L"." +
+                        (allow_unlinked ? L" If automatic upkeep applies, it remains blocked until this city is linked." : L"")
+                    : L"Already processed or legacy-ambiguous; no stock changed.";
+                set_manager_text(window, kManualCityStatus, status);
+                if (newly_processed) {
+                    try {
+                        HWND display = nullptr;
+                        if (checklist_window && IsWindow(checklist_window))
+                            display = GetDlgItem(GetWindow(checklist_window, GW_OWNER), kDisplay);
+                        refresh_open_applied_views(display);
+                    } catch (const std::exception&) {
+                        set_manager_text(window, kManualCityStatus, status + L" View refresh failed; reopen the view.");
+                    }
+                }
+            } catch (const std::exception& error) {
+                set_manager_text(window, kManualCityStatus, L"Not generated: " + widen(error.what()));
+            }
+            return 0;
+        }
+        break;
+    case WM_CLOSE: DestroyWindow(window); return 0;
+    case WM_DESTROY:
+        if (manual_city_picker == window) manual_city_picker = nullptr;
+        manual_city_picker_ids.clear();
+        return 0;
+    }
+    return DefWindowProcW(window, message, wparam, lparam);
+}
+
+void open_manual_city_picker(HWND owner) {
+    if (manual_city_picker && IsWindow(manual_city_picker)) {
+        refresh_manual_city_choices(manual_city_picker);
+        SetForegroundWindow(manual_city_picker);
+        return;
+    }
+    WNDCLASSW cls{};
+    cls.hInstance = app_instance; cls.lpfnWndProc = manual_city_picker_proc;
+    cls.lpszClassName = L"PKKMManualCityStock";
+    cls.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+    cls.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
+    if (!RegisterClassW(&cls) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
+        throw std::runtime_error("Could not register city-stock selector.");
+    manual_city_picker = CreateWindowExW(WS_EX_DLGMODALFRAME | WS_EX_CONTROLPARENT, cls.lpszClassName, L"Generate City Stock",
+        WS_CAPTION | WS_SYSMENU | WS_POPUP, kWindowOriginX, kWindowOriginY, 465, 220,
+        owner, nullptr, app_instance, nullptr);
+    if (!manual_city_picker) throw std::runtime_error("Could not open city-stock selector.");
+    ShowWindow(manual_city_picker, SW_SHOW);
+}
+
+void generate_auto_city_stock(HWND window) {
+    if (!kingdom.auto_generate_city_magic_items)
+        throw std::invalid_argument("Enable Automatic city magic items in Kingdom Inputs first.");
+    if (!checklist_window || !IsWindow(checklist_window) || !turn_checklist_draft_matches_applied())
+        throw std::invalid_argument("Apply or cancel the checklist draft before generating automatic city stock.");
+    if (pkkm::turn_checklist_status(kingdom, kingdom.turn).next_step_id != "upkeep.magic_items")
+        throw std::invalid_argument("Automatic city stock requires Upkeep Step 3.");
+    if ((settlement_window && IsWindow(settlement_window)) || (editor_window && IsWindow(editor_window)) ||
+        (greenbelt_popout_window && IsWindow(greenbelt_popout_window)) ||
+        (greenbelt_window && IsWindow(greenbelt_window)) ||
+        (construction_window && IsWindow(construction_window)) ||
+        (manual_stock_window && IsWindow(manual_stock_window)) ||
+        (manual_city_picker && IsWindow(manual_city_picker)))
+        throw std::invalid_argument("Close open settlement, construction, and Greenbelt editors before generating city stock.");
+
+    const auto query = pkkm::query_city_magic_item_upkeep(kingdom);
+    if (query.skipped_for_no_hexes) {
+        const std::wstring message = L"Automatic city stock skipped: no hexes are claimed. No stock or checklist progress changed.";
+        set_manager_text(window, kUpkeepStatus, message);
+        MessageBoxW(window, message.c_str(), L"Automatic City Stock", MB_OK | MB_ICONINFORMATION);
+        return;
+    }
+    const bool hard_blocker = std::any_of(query.cities.begin(), query.cities.end(), [](const auto& entry) {
+        return entry.blocks_progress && entry.classification != pkkm::CityUpkeepClassification::Ready;
+    });
+    if (hard_blocker) {
+        const std::wstring message = L"Automatic city stock was not generated. Resolve these city-stock conditions first:\n\n"
+            + widen(auto_city_stock_blockers(kingdom));
+        set_manager_text(window, kUpkeepStatus, L"Blocked: resolve city-stock conditions before generating.");
+        MessageBoxW(window, message.c_str(), L"Automatic City Stock", MB_OK | MB_ICONWARNING);
+        return;
+    }
+    if (query.cities.empty()) {
+        const std::wstring message = L"No settlements are available for automatic city stock. Upkeep Step 3 remains current.";
+        set_manager_text(window, kUpkeepStatus, message);
+        MessageBoxW(window, message.c_str(), L"Automatic City Stock", MB_OK | MB_ICONINFORMATION);
+        return;
+    }
+
+    pkkm::Kingdom candidate = kingdom;
+    std::random_device random;
+    const std::uint64_t seed = (static_cast<std::uint64_t>(random()) << 32) ^ random();
+    pkkm::KingdomMagicItemUpkeepResult result;
+    if (candidate.magic_item_upkeep_source == "capture-tables") {
+        const auto tables = pkkm::load_magic_item_tables();
+        result = pkkm::generate_kingdom_magic_items_upkeep(candidate, building_catalog, {}, seed, &tables);
+    } else if (candidate.magic_item_upkeep_source == "legacy-catalog") {
+        const auto path = std::filesystem::u8path(bundled_catalog_path()).parent_path()
+            / L"random_magic_item_catalog.json";
+        const auto catalog = pkkm::load_random_magic_item_catalog(path.u8string());
+        result = pkkm::generate_kingdom_magic_items_upkeep(candidate, building_catalog, catalog, seed);
+    } else {
+        throw std::invalid_argument("The selected city-stock source is unsupported.");
+    }
+    const auto candidate_query = pkkm::query_city_magic_item_upkeep(candidate);
+    if (std::any_of(candidate_query.cities.begin(), candidate_query.cities.end(),
+        [](const auto& entry) { return entry.blocks_progress; }))
+        throw std::invalid_argument(auto_city_stock_blockers(candidate));
+    pkkm::validate(candidate);
+
+    std::ostringstream report;
+    report << "Automatic city stock results for Turn " << candidate.turn << ":";
+    int processed = 0;
+    int pending_manual = 0;
+    for (const auto& city_result : result.cities) {
+        const auto city = std::find_if(candidate.settlements.begin(), candidate.settlements.end(),
+            [&](const auto& item) { return item.id == city_result.settlement_id; });
+        const std::string city_name = city == candidate.settlements.end()
+            ? "Unknown settlement" : city->name;
+        report << "\n" << city_name << " [" << city_result.settlement_id << "]: ";
+        switch (city_result.status) {
+            case pkkm::CityUpkeepStatus::Processed:
+                ++processed;
+                report << "Processed " << city_result.populated << " slots";
+                break;
+            case pkkm::CityUpkeepStatus::AlreadyProcessed:
+                report << "AlreadyProcessed; no additional stock generated";
+                break;
+            case pkkm::CityUpkeepStatus::LegacyAmbiguous:
+                report << "LegacyAmbiguous; manual review required";
+                break;
+            case pkkm::CityUpkeepStatus::Unlinked:
+                report << "Unlinked; link the city or use explicit manual generation";
+                break;
+        }
+        if (city != candidate.settlements.end()) {
+            for (const auto& stock : city->random_magic_item_stock) {
+                if (stock.generated_turn != candidate.turn || stock.state != "manual_resolution") continue;
+                ++pending_manual;
+                report << "\n  pending manual_resolution: " << stock.tier
+                    << " slot " << stock.slot_index;
+            }
+        }
+    }
+    if (result.cities.empty()) report << "\nNo settlement results were returned.";
+    report << "\nUpkeep Step 3 remains current; complete it separately after reviewing the stock.";
+    const std::wstring result_text = widen(report.str());
+    if (pkkm::serialize_kingdom(candidate) == pkkm::serialize_kingdom(kingdom)) {
+        set_manager_text(window, kUpkeepStatus, L"Automatic city stock already processed; no additional rows were created.");
+        MessageBoxW(window, result_text.c_str(), L"Automatic City Stock", MB_OK | MB_ICONINFORMATION);
+        return;
+    }
+    pkkm::validate_city_stock_option_change(kingdom, candidate);
+    kingdom = std::move(candidate);
+    dirty = true;
+    const HWND checklist = GetWindow(window, GW_OWNER);
+    const HWND dashboard = checklist && IsWindow(checklist) ? GetWindow(checklist, GW_OWNER) : nullptr;
+    if (dashboard && IsWindow(dashboard)) refresh(GetDlgItem(dashboard, kDisplay));
+    if (checklist && IsWindow(checklist)) {
+        refresh_turn_checklist_guidance(checklist);
+        refresh_turn_checklist_phase_summary(checklist);
+    }
+    refresh_turn_action_workflow_status(window);
+    set_manager_text(window, kUpkeepStatus,
+        L"Processed " + std::to_wstring(processed) + L" city result(s); "
+        + std::to_wstring(pending_manual) + L" slot(s) require manual_resolution. Step 3 remains current.");
+    SetWindowTextW(window, L"Turn Actions - Auto City Stock Generated; Step 3 remains current");
+    MessageBoxW(window, result_text.c_str(), L"Automatic City Stock", MB_OK | MB_ICONINFORMATION);
 }
 
 void create_turn_action_controls(HWND window) {
@@ -2742,7 +5290,7 @@ void create_turn_action_controls(HWND window) {
     CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"1", WS_CHILD | WS_VISIBLE | ES_NUMBER,
         150, 100, 100, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kActionCount)), app_instance, nullptr);
     CreateWindowExW(0, L"BUTTON", L"Skip Optional Step", WS_CHILD | WS_VISIBLE,
-        475, 100, 125, 30, window,
+        475, 100, 155, 30, window,
         reinterpret_cast<HMENU>(static_cast<INT_PTR>(kActionSkipOptional)), app_instance, nullptr);
     CreateWindowExW(0, L"BUTTON", L"Apply Action", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON,
         120, 150, 125, 30, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kActionApply)), app_instance, nullptr);
@@ -2773,6 +5321,9 @@ void create_turn_action_controls(HWND window) {
     CreateWindowExW(0, L"BUTTON", L"Apply Claim Hex", WS_CHILD | WS_VISIBLE,
         20, 425, 160, 30, window,
         reinterpret_cast<HMENU>(static_cast<INT_PTR>(kActionOpenGreenbelt)), app_instance, nullptr);
+    CreateWindowExW(0, L"BUTTON", L"City Stock Overview",
+        WS_CHILD | WS_VISIBLE | WS_TABSTOP, 190, 425, 190, 30, window,
+        reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCityStockOverviewButton)), app_instance, nullptr);
 
     CreateWindowExW(0, L"STATIC", L"Recorded actions", WS_CHILD | WS_VISIBLE | SS_LEFT,
         20, 205, 200, 22, window, nullptr, app_instance, nullptr);
@@ -2798,28 +5349,50 @@ void create_turn_action_controls(HWND window) {
         WS_CHILD | WS_VISIBLE | SS_LEFT,
         20, 415, 560, 35, window,
         reinterpret_cast<HMENU>(static_cast<INT_PTR>(kActionDetails)), app_instance, nullptr);
-    CreateWindowExW(0, L"STATIC", L"Phase 3 Income - Taxes (explicit branch; no automatic rounding)",
-        WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 465, 360, 22, window, nullptr, app_instance, nullptr);
-    CreateWindowExW(0, L"BUTTON", L"Economy check succeeded", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX,
-        20, 492, 210, 24, window,
-        reinterpret_cast<HMENU>(static_cast<INT_PTR>(kTaxSuccess)), app_instance, nullptr);
-    CreateWindowExW(0, L"STATIC", L"Result input (profile divisor)", WS_CHILD | WS_VISIBLE | SS_LEFT,
-        215, 492, 75, 22, window, nullptr, app_instance, nullptr);
-    CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"0", WS_CHILD | WS_VISIBLE | ES_NUMBER,
-        290, 490, 65, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kTaxResult)), app_instance, nullptr);
-    CreateWindowExW(0, L"STATIC", L"Other BP", WS_CHILD | WS_VISIBLE | SS_LEFT,
-        365, 492, 65, 22, window, nullptr, app_instance, nullptr);
-    CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"0", WS_CHILD | WS_VISIBLE | ES_NUMBER,
-        430, 490, 60, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kTaxOther)), app_instance, nullptr);
-    CreateWindowExW(0, L"BUTTON", L"Apply Taxes", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON,
-        500, 488, 95, 30, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kTaxApply)), app_instance, nullptr);
-    CreateWindowExW(0, L"STATIC", L"No tax action applied this session.", WS_CHILD | WS_VISIBLE | SS_LEFT,
-        20, 525, 575, 22, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kTaxStatus)), app_instance, nullptr);
-    CreateWindowExW(0, L"STATIC", L"Tax collection history", WS_CHILD | WS_VISIBLE | SS_LEFT,
-        20, 555, 250, 22, window, nullptr, app_instance, nullptr);
+    CreateWindowExW(0, L"STATIC", L"Phase 3 Income - Economy Check",
+        WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 465, 275, 22, window, nullptr, app_instance, nullptr);
+    CreateWindowExW(0, L"STATIC", L"d20 roll", WS_CHILD | WS_VISIBLE | SS_LEFT,
+        20, 492, 80, 22, window, nullptr, app_instance, nullptr);
+    CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_NUMBER,
+        105, 490, 55, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kEconomyRoll)), app_instance, nullptr);
+    CreateWindowExW(0, L"BUTTON", L"Roll d20", WS_CHILD | WS_VISIBLE,
+        170, 490, 100, 30, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kEconomyAutoRoll)), app_instance, nullptr);
+    CreateWindowExW(0, L"STATIC", L"Extra mod", WS_CHILD | WS_VISIBLE | SS_LEFT,
+        20, 525, 80, 22, window, nullptr, app_instance, nullptr);
+    CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"0", WS_CHILD | WS_VISIBLE,
+        105, 523, 55, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kEconomyModifier)), app_instance, nullptr);
+    CreateWindowExW(0, L"BUTTON", L"Apply Income", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON,
+        175, 520, 115, 30, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kEconomyApply)), app_instance, nullptr);
+    CreateWindowExW(0, L"STATIC", L"No Economy Check recorded.", WS_CHILD | WS_VISIBLE | SS_LEFT,
+        20, 555, 275, 22, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kEconomyStatus)), app_instance, nullptr);
+    CreateWindowExW(0, L"STATIC", L"Economy Check history", WS_CHILD | WS_VISIBLE | SS_LEFT,
+        20, 580, 250, 22, window, nullptr, app_instance, nullptr);
     CreateWindowExW(WS_EX_CLIENTEDGE, L"LISTBOX", nullptr,
         WS_CHILD | WS_VISIBLE | WS_VSCROLL | LBS_NOINTEGRALHEIGHT,
-        20, 580, 575, 75, window,
+        20, 605, 275, 50, window,
+        reinterpret_cast<HMENU>(static_cast<INT_PTR>(kEconomyHistory)), app_instance, nullptr);
+    CreateWindowExW(0, L"STATIC", L"Phase 3 Income - Tax Economy Check",
+        WS_CHILD | WS_VISIBLE | SS_LEFT, 310, 465, 285, 22, window, nullptr, app_instance, nullptr);
+    CreateWindowExW(0, L"BUTTON", L"Econ success", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX,
+        310, 492, 140, 24, window,
+        reinterpret_cast<HMENU>(static_cast<INT_PTR>(kTaxSuccess)), app_instance, nullptr);
+    CreateWindowExW(0, L"STATIC", L"Roll", WS_CHILD | WS_VISIBLE | SS_LEFT,
+        310, 525, 45, 22, window, nullptr, app_instance, nullptr);
+    CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"0", WS_CHILD | WS_VISIBLE | ES_NUMBER,
+        360, 523, 55, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kTaxResult)), app_instance, nullptr);
+    CreateWindowExW(0, L"STATIC", L"Other BP", WS_CHILD | WS_VISIBLE | SS_LEFT,
+        420, 525, 55, 22, window, nullptr, app_instance, nullptr);
+    CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"0", WS_CHILD | WS_VISIBLE | ES_NUMBER,
+        480, 523, 50, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kTaxOther)), app_instance, nullptr);
+    CreateWindowExW(0, L"BUTTON", L"Taxes", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON,
+        525, 520, 70, 30, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kTaxApply)), app_instance, nullptr);
+    CreateWindowExW(0, L"STATIC", L"No tax action applied.", WS_CHILD | WS_VISIBLE | SS_LEFT,
+        310, 555, 285, 22, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kTaxStatus)), app_instance, nullptr);
+    CreateWindowExW(0, L"STATIC", L"Tax collection history", WS_CHILD | WS_VISIBLE | SS_LEFT,
+        310, 580, 250, 22, window, nullptr, app_instance, nullptr);
+    CreateWindowExW(WS_EX_CLIENTEDGE, L"LISTBOX", nullptr,
+        WS_CHILD | WS_VISIBLE | WS_VSCROLL | LBS_NOINTEGRALHEIGHT,
+        310, 605, 285, 50, window,
         reinterpret_cast<HMENU>(static_cast<INT_PTR>(kTaxHistory)), app_instance, nullptr);
     CreateWindowExW(0, L"STATIC", L"Phase 3 Income - Gold withdrawal (2,000 gp per BP; +1 unrest per BP; failed Loyalty adds BP withdrawn again)",
         WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 665, 450, 22, window, nullptr, app_instance, nullptr);
@@ -2875,15 +5448,21 @@ void create_turn_action_controls(HWND window) {
         reinterpret_cast<HMENU>(static_cast<INT_PTR>(kDepositItemStatus)), app_instance, nullptr);
     CreateWindowExW(0, L"STATIC", L"Phase 1 Upkeep - Optional Loyalty Check", WS_CHILD | WS_VISIBLE | SS_LEFT,
         380, 970, 150, 22, window, nullptr, app_instance, nullptr);
-    CreateWindowExW(0, L"BUTTON", L"Check succeeded", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX,
+    CreateWindowExW(0, L"BUTTON", L"Loyalty Check result: success", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX,
         380, 995, 135, 24, window,
         reinterpret_cast<HMENU>(static_cast<INT_PTR>(kLoyaltySuccess)), app_instance, nullptr);
-    CreateWindowExW(0, L"BUTTON", L"Apply Loyalty", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON,
+    CreateWindowExW(0, L"BUTTON", L"Record Loyalty Check", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON,
         380, 1025, 125, 30, window,
         reinterpret_cast<HMENU>(static_cast<INT_PTR>(kLoyaltyApply)), app_instance, nullptr);
-    CreateWindowExW(0, L"STATIC", L"No Loyalty Check applied.", WS_CHILD | WS_VISIBLE | SS_LEFT,
+    CreateWindowExW(0, L"STATIC", L"Loyalty Check: not recorded this turn.", WS_CHILD | WS_VISIBLE | SS_LEFT,
         380, 1060, 200, 22, window,
         reinterpret_cast<HMENU>(static_cast<INT_PTR>(kLoyaltyStatus)), app_instance, nullptr);
+    CreateWindowExW(0, L"STATIC", L"Loyalty Check history", WS_CHILD | WS_VISIBLE | SS_LEFT,
+        380, 1090, 250, 22, window, nullptr, app_instance, nullptr);
+    CreateWindowExW(WS_EX_CLIENTEDGE, L"LISTBOX", nullptr,
+        WS_CHILD | WS_VISIBLE | WS_VSCROLL | LBS_NOINTEGRALHEIGHT,
+        380, 1115, 200, 75, window,
+        reinterpret_cast<HMENU>(static_cast<INT_PTR>(kLoyaltyHistory)), app_instance, nullptr);
     CreateWindowExW(0, L"STATIC", L"Phase 1 Upkeep - Stability Check (failure by 4 is not used by this rule set)",
         WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 1085, 560, 22, window, nullptr, app_instance, nullptr);
     CreateWindowExW(0, L"BUTTON", L"Check succeeded", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX,
@@ -2954,36 +5533,46 @@ void create_turn_action_controls(HWND window) {
         WS_CHILD | WS_VISIBLE | WS_VSCROLL | LBS_NOINTEGRALHEIGHT,
         20, 1645, 575, 75, window,
         reinterpret_cast<HMENU>(static_cast<INT_PTR>(kUnrestHistory)), app_instance, nullptr);
-    CreateWindowExW(0, L"STATIC", L"Commissioned item (manual record; distribution remains manual)",
-        WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 1740, 520, 22, window, nullptr, app_instance, nullptr);
+    CreateWindowExW(0, L"STATIC", L"Commissioned item (market-price preview; distribution remains manual)",
+        WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 1740, 560, 22, window, nullptr, app_instance, nullptr);
     CreateWindowExW(0, L"STATIC", L"Item name", WS_CHILD | WS_VISIBLE | SS_LEFT,
         20, 1770, 80, 22, window, nullptr, app_instance, nullptr);
-    CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL,
-        105, 1768, 180, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCommissionItem)), app_instance, nullptr);
+    CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL,
+        105, 1768, 190, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCommissionItem)), app_instance, nullptr);
+    CreateWindowExW(0, L"BUTTON", L"Reference...", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
+        305, 1766, 120, 28, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCommissionPicker)), app_instance, nullptr);
     CreateWindowExW(0, L"STATIC", L"Recipient", WS_CHILD | WS_VISIBLE | SS_LEFT,
-        300, 1770, 70, 22, window, nullptr, app_instance, nullptr);
-    CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL,
-        375, 1768, 180, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCommissionRecipient)), app_instance, nullptr);
-    CreateWindowExW(0, L"STATIC", L"Cost BP", WS_CHILD | WS_VISIBLE | SS_LEFT,
         20, 1805, 80, 22, window, nullptr, app_instance, nullptr);
-    CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"1", WS_CHILD | WS_VISIBLE | ES_NUMBER,
-        105, 1803, 80, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCommissionCost)), app_instance, nullptr);
+    CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL,
+        105, 1803, 200, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCommissionRecipient)), app_instance, nullptr);
+    CreateWindowExW(0, L"STATIC", L"Market price (gp)", WS_CHILD | WS_VISIBLE | SS_LEFT,
+        320, 1805, 105, 22, window, nullptr, app_instance, nullptr);
+    CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_NUMBER | ES_AUTOHSCROLL,
+        430, 1803, 135, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCommissionMarketPrice)), app_instance, nullptr);
     CreateWindowExW(0, L"STATIC", L"Available exotic crafters", WS_CHILD | WS_VISIBLE | SS_LEFT,
-        200, 1805, 155, 22, window, nullptr, app_instance, nullptr);
-    CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"1", WS_CHILD | WS_VISIBLE | ES_NUMBER,
-        360, 1803, 80, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCommissionCrafters)), app_instance, nullptr);
-    CreateWindowExW(0, L"BUTTON", L"Apply Commission", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON,
-        450, 1800, 130, 30, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCommissionApply)), app_instance, nullptr);
-    CreateWindowExW(0, L"STATIC", L"No commission applied this session.", WS_CHILD | WS_VISIBLE | SS_LEFT,
-        20, 1840, 575, 22, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCommissionStatus)), app_instance, nullptr);
+        20, 1838, 155, 22, window, nullptr, app_instance, nullptr);
+    CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"1", WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_NUMBER | ES_AUTOHSCROLL,
+        180, 1835, 75, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCommissionCrafters)), app_instance, nullptr);
+    CreateWindowExW(0, L"BUTTON", L"Preview Commission", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
+        275, 1832, 120, 30, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCommissionPreview)), app_instance, nullptr);
+    HWND commission_apply = CreateWindowExW(0, L"BUTTON", L"Apply Commission", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON,
+        405, 1832, 165, 30, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCommissionApply)), app_instance, nullptr);
+    EnableWindow(commission_apply, FALSE);
+    CreateWindowExW(0, L"STATIC", L"Preview before applying. Formula rounds down; 1 BP minimum; No Unrest.",
+        WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 1870, 575, 22, window,
+        reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCommissionStatus)), app_instance, nullptr);
     CreateWindowExW(0, L"STATIC", L"Commission history", WS_CHILD | WS_VISIBLE | SS_LEFT,
-        20, 1870, 250, 22, window, nullptr, app_instance, nullptr);
+        20, 1900, 250, 22, window, nullptr, app_instance, nullptr);
     CreateWindowExW(WS_EX_CLIENTEDGE, L"LISTBOX", nullptr,
-        WS_CHILD | WS_VISIBLE | WS_VSCROLL | LBS_NOINTEGRALHEIGHT,
-        20, 1895, 575, 75, window,
+        WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | LBS_NOINTEGRALHEIGHT,
+        20, 1925, 575, 40, window,
         reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCommissionHistory)), app_instance, nullptr);
-    CreateWindowExW(0, L"STATIC", L"Phase 1 Upkeep - Make Magic Items (manual valuation record)",
-        WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 1990, 520, 22, window, nullptr, app_instance, nullptr);
+    CreateWindowExW(0, L"STATIC", L"Upkeep - Magic Item Outcomes",
+        WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 1968, 350, 22, window, nullptr, app_instance, nullptr);
+    CreateWindowExW(0, L"BUTTON", L"Generate Auto City Stock", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+        190, 1992, 195, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kAutoCityStockGenerate)), app_instance, nullptr);
+    CreateWindowExW(0, L"BUTTON", L"Generate City Stock...", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+        390, 1992, 190, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualCityOpen)), app_instance, nullptr);
     CreateWindowExW(0, L"STATIC", L"Category", WS_CHILD | WS_VISIBLE | SS_LEFT,
         20, 2020, 70, 22, window, nullptr, app_instance, nullptr);
     HWND category = CreateWindowExW(0, L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | CBS_DROPDOWNLIST,
@@ -3297,6 +5886,21 @@ void refresh_tax_history(HWND window) {
     }
 }
 
+void refresh_economy_history(HWND window) {
+    HWND list = GetDlgItem(window, kEconomyHistory);
+    SendMessageW(list, LB_RESETCONTENT, 0, 0);
+    for (const auto& record : kingdom.economy_checks) {
+        const std::wstring line = L"Turn " + std::to_wstring(record.turn)
+            + L" | d20 " + std::to_wstring(record.d20_roll)
+            + L" + mod " + std::to_wstring(record.check_modifier)
+            + L" = " + std::to_wstring(record.roll_total)
+            + L" / DC " + std::to_wstring(record.command_dc)
+            + L" | " + (record.success ? L"Success" : L"Failure")
+            + L" | BP " + std::to_wstring(record.treasury_delta);
+        SendMessageW(list, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(line.c_str()));
+    }
+}
+
 void refresh_gold_withdrawal_history(HWND window) {
     HWND list = GetDlgItem(window, kWithdrawalHistory);
     SendMessageW(list, LB_RESETCONTENT, 0, 0);
@@ -3336,6 +5940,18 @@ void refresh_stability_history(HWND window) {
     }
 }
 
+void refresh_loyalty_history(HWND window) {
+    HWND list = GetDlgItem(window, kLoyaltyHistory);
+    SendMessageW(list, LB_RESETCONTENT, 0, 0);
+    for (const auto& record : kingdom.loyalty_checks) {
+        const std::wstring line = L"Turn " + std::to_wstring(record.turn)
+            + L" | " + (record.success ? L"Success" : L"Failure")
+            + L" | Loyalty " + std::to_wstring(record.loyalty_delta)
+            + L" | Unrest " + std::to_wstring(record.unrest_delta);
+        SendMessageW(list, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(line.c_str()));
+    }
+}
+
 void refresh_consumption_history(HWND window) {
     HWND list = GetDlgItem(window, kConsumptionHistory);
     SendMessageW(list, LB_RESETCONTENT, 0, 0);
@@ -3364,11 +5980,15 @@ void refresh_commission_history(HWND window) {
     HWND list = GetDlgItem(window, kCommissionHistory);
     SendMessageW(list, LB_RESETCONTENT, 0, 0);
     for (const auto& record : kingdom.commissions) {
-        const std::wstring line = L"Turn " + std::to_wstring(record.turn)
+        std::wstring line = L"Turn " + std::to_wstring(record.turn)
             + L" | " + widen(record.item_name)
             + L" | Recipient " + widen(record.recipient)
-            + L" | Cost " + std::to_wstring(record.cost_bp) + L" BP"
             + L" | Crafters " + std::to_wstring(record.exotic_crafters_available);
+        if (record.market_price_gp)
+            line += L" | Market " + std::to_wstring(*record.market_price_gp) + L" gp";
+        else
+            line += L" | Legacy BP entry";
+        line += L" | Cost " + std::to_wstring(record.cost_bp) + L" BP";
         SendMessageW(list, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(line.c_str()));
     }
 }
@@ -3498,18 +6118,185 @@ void apply_valuable_item_sale_dialog(HWND window) {
     SetWindowTextW(window, L"Turn Actions - Valuable Item Sale Recorded");
 }
 
+CommissionInputSnapshot read_commission_inputs(HWND window) {
+    const std::wstring market_price_text = manager_text(window, kCommissionMarketPrice);
+    const std::wstring crafter_text = manager_text(window, kCommissionCrafters);
+    return {
+        narrow(manager_text(window, kCommissionItem)),
+        narrow(manager_text(window, kCommissionRecipient)),
+        market_price_text.empty() ? 0 : parse_integer(market_price_text),
+        crafter_text.empty() ? 0 : parse_integer(crafter_text)};
+}
+
+bool same_commission_inputs(const CommissionInputSnapshot& left,
+                            const CommissionInputSnapshot& right) {
+    return left.item_name == right.item_name && left.recipient == right.recipient
+        && left.market_price_gp == right.market_price_gp
+        && left.exotic_crafters == right.exotic_crafters;
+}
+
+void invalidate_commission_preview(HWND window, const std::wstring& status) {
+    commission_preview.reset();
+    if (HWND apply = GetDlgItem(window, kCommissionApply)) EnableWindow(apply, FALSE);
+    if (HWND control = GetDlgItem(window, kCommissionStatus))
+        SetWindowTextW(control, status.c_str());
+}
+
+bool handle_commission_input_change(HWND window, WPARAM wparam, LPARAM lparam) {
+    if (HIWORD(wparam) != EN_CHANGE) return false;
+    const int id = LOWORD(wparam);
+    const HWND sender = reinterpret_cast<HWND>(lparam);
+    if ((id != kCommissionItem && id != kCommissionRecipient
+            && id != kCommissionMarketPrice && id != kCommissionCrafters)
+        || sender != GetDlgItem(window, id)) return false;
+    if (!commission_picker_text_update) {
+        if (id == kCommissionItem) commission_selection.clear();
+        ++commission_revision;
+    }
+    invalidate_commission_preview(window, L"Inputs changed; preview again.");
+    return true;
+}
+
+std::optional<pkkm::CommissionSourceAssertion> commission_source_assertion(
+    const CommissionInputSnapshot& values) {
+    if (commission_selection.window != action_window
+        || commission_selection.document != document_generation
+        || commission_selection.name != values.item_name
+        || commission_selection.market_price_gp != values.market_price_gp)
+        return std::nullopt;
+    const auto* item = pkkm::find_commission_reference(values.item_name);
+    if (!item || item->market_price_gp != values.market_price_gp)
+        return std::nullopt;
+    return commission_selection.source_assertion;
+}
+
+void show_commission_armor_reference(HWND window, int bonus) {
+    if (bonus < 1 || bonus > 5) return;
+    const auto reference = pkkm::commission_armor_enhancement_reference(bonus);
+    std::wstring details = L"Armor enhancement reference +"
+        + std::to_wstring(reference.enhancement_bonus)
+        + L" | Base price " + std::to_wstring(reference.base_price_gp) + L" gp"
+        + L" | Source: " + widen(std::string(reference.source_url))
+        + L" | Capture SHA-256: " + widen(std::string(reference.source_sha256))
+        + L" | Captured UTC: " + widen(std::string(reference.captured_at_utc))
+        + L" | Table " + std::to_wstring(reference.table_index) + L", row "
+        + std::to_wstring(reference.row_index) + L" (zero-based)"
+        + L" | Captured heading (not verified): " + widen(std::string(reference.captured_heading))
+        + L" | Informational only; not an item price, commission cost, BP conversion, or eligibility determination.";
+    MessageBoxW(window, details.c_str(), L"Armor Enhancement Reference", MB_OK | MB_ICONINFORMATION);
+}
+
+void show_commission_reference_picker(HWND window) {
+    constexpr UINT kNamedItemBase = 1000;
+    constexpr UINT kArmorReferenceBase = 1100;
+    const auto& catalog = pkkm::commission_reference_catalog();
+    HMENU menu = CreatePopupMenu();
+    if (!menu) throw std::runtime_error("Could not create the commission reference menu.");
+    AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, L"Limited item and armor reference");
+    AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, L"Named items: market gp; armor: base gp");
+    AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, L"Craft eligibility and BP cost are manual");
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    for (std::size_t index = 0; index < catalog.size(); ++index) {
+        const auto& item = catalog[index];
+        const std::wstring label = widen(item.name) + L" - market "
+            + std::to_wstring(item.market_price_gp) + L" gp";
+        AppendMenuW(menu, MF_STRING, kNamedItemBase + static_cast<UINT>(index), label.c_str());
+    }
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    for (int bonus = 1; bonus <= 5; ++bonus) {
+        const auto reference = pkkm::commission_armor_enhancement_reference(bonus);
+        const std::wstring label = L"Armor enhancement reference +" + std::to_wstring(bonus)
+            + L" - base " + std::to_wstring(reference.base_price_gp) + L" gp";
+        AppendMenuW(menu, MF_STRING, kArmorReferenceBase + static_cast<UINT>(bonus), label.c_str());
+    }
+    RECT button_rect{};
+    GetWindowRect(GetDlgItem(window, kCommissionPicker), &button_rect);
+    const std::uint64_t document_token = document_generation;
+    const unsigned long long revision_token = commission_revision;
+    const CommissionInputSnapshot before = read_commission_inputs(window);
+    const pkkm::CommissionDraftGuard guard(document_token);
+    const auto selection_token = guard.begin_selection(revision_token);
+    const UINT choice = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON,
+        button_rect.left, button_rect.bottom, 0, window, nullptr);
+    DestroyMenu(menu);
+    if (!choice) return;
+    if (choice >= kNamedItemBase
+        && choice < kNamedItemBase + static_cast<UINT>(catalog.size())) {
+        if (!guard.usable(document_generation, IsWindow(window) != FALSE)
+            || commission_revision != revision_token
+            || !same_commission_inputs(read_commission_inputs(window), before))
+            return;
+        const auto& item = catalog[choice - kNamedItemBase];
+        commission_picker_text_update = true;
+        SetWindowTextW(GetDlgItem(window, kCommissionItem), widen(item.name).c_str());
+        SetWindowTextW(GetDlgItem(window, kCommissionMarketPrice), L"");
+        commission_picker_text_update = false;
+        ++commission_revision;
+        const CommissionInputSnapshot after = read_commission_inputs(window);
+        const bool text_matches = after.item_name == item.name
+            && after.recipient == before.recipient
+            && after.market_price_gp == 0
+            && after.exotic_crafters == before.exotic_crafters;
+        if (!guard.finish_selection(selection_token, document_generation,
+                IsWindow(window) != FALSE, commission_revision, text_matches)) {
+            commission_selection.clear();
+            invalidate_commission_preview(window, L"Reference selection changed; preview again.");
+            return;
+        }
+        const auto& source = item.source;
+        commission_selection.window = window;
+        commission_selection.document = document_generation;
+        commission_selection.name = item.name;
+        commission_selection.market_price_gp = item.market_price_gp;
+        commission_selection.source_assertion = pkkm::CommissionSourceAssertion{
+            1, item.name, item.market_price_gp, source.page_url, source.page_sha256,
+            source.captured_at_utc, source.table_index, source.row_index,
+            source.table_heading, source.table_column, source.book_label};
+        invalidate_commission_preview(window,
+            L"Reference selected; enter its market price (gp). Eligibility remains manual.");
+        return;
+    }
+    if (choice >= kArmorReferenceBase) {
+        const int bonus = static_cast<int>(choice - kArmorReferenceBase);
+        if (bonus >= 1 && bonus <= 5 && guard.usable(document_generation, IsWindow(window) != FALSE))
+            show_commission_armor_reference(window, bonus);
+    }
+}
+
+void preview_commission_dialog(HWND window) {
+    const CommissionInputSnapshot values = read_commission_inputs(window);
+    const auto source = commission_source_assertion(values);
+    const auto result = pkkm::preview_market_price_commission(kingdom, values.item_name,
+        values.recipient, values.market_price_gp, values.exotic_crafters, source);
+    commission_preview = CommissionPreviewState{
+        document_generation, pkkm::serialize_kingdom(kingdom), values, result};
+    const std::wstring status = L"Preview: " + std::to_wstring(values.market_price_gp)
+        + L" gp rounds down to " + std::to_wstring(result.cost_bp)
+        + L" BP; Treasury " + std::to_wstring(result.remaining_treasury_bp) + L"; No Unrest.";
+    SetWindowTextW(GetDlgItem(window, kCommissionStatus), status.c_str());
+    EnableWindow(GetDlgItem(window, kCommissionApply), TRUE);
+}
+
 void apply_commission_dialog(HWND window) {
-    const std::string item_name = narrow(manager_text(window, kCommissionItem));
-    const std::string recipient = narrow(manager_text(window, kCommissionRecipient));
-    const int cost_bp = parse_integer(manager_text(window, kCommissionCost));
-    const int exotic_crafters = parse_integer(manager_text(window, kCommissionCrafters));
-    pkkm::apply_commission(kingdom, item_name, recipient, cost_bp, exotic_crafters);
+    const CommissionInputSnapshot values = read_commission_inputs(window);
+    if (!commission_preview
+        || commission_preview->document != document_generation
+        || !same_commission_inputs(commission_preview->inputs, values)
+        || commission_preview->kingdom_snapshot != pkkm::serialize_kingdom(kingdom)) {
+        invalidate_commission_preview(window, L"Commission preview is stale; preview again.");
+        throw std::invalid_argument("Preview the current commission inputs before applying.");
+    }
+    const auto source = commission_source_assertion(values);
+    commission_preview.reset();
+    EnableWindow(GetDlgItem(window, kCommissionApply), FALSE);
+    pkkm::apply_market_price_commission(kingdom, values.item_name, values.recipient,
+        values.market_price_gp, values.exotic_crafters, source);
     dirty = true;
     refresh(GetDlgItem(GetParent(window), kDisplay));
     const auto& record = kingdom.commissions.back();
     const std::wstring status = L"Commission recorded on Turn " + std::to_wstring(record.turn)
         + L" | " + widen(record.item_name)
-        + L" | Recipient " + widen(record.recipient)
+        + L" | Market " + std::to_wstring(record.market_price_gp.value_or(0)) + L" gp"
         + L" | BP " + std::to_wstring(record.cost_bp)
         + L" | Distribution remains manual";
     SetWindowTextW(GetDlgItem(window, kCommissionStatus), status.c_str());
@@ -3552,6 +6339,45 @@ void apply_turn_action_dialog(HWND window) {
     refresh(GetDlgItem(GetParent(window), kDisplay));
     refresh_turn_action_history(window);
     SetWindowTextW(window, L"Turn Actions - Applied");
+}
+
+void apply_economy_check_dialog(HWND window) {
+    const int d20_roll = parse_integer(manager_text(window, kEconomyRoll));
+    const int check_specific_modifiers = parse_integer(manager_text(window, kEconomyModifier));
+    pkkm::apply_economy_check(kingdom, d20_roll, check_specific_modifiers, &building_catalog);
+    dirty = true;
+    refresh(GetDlgItem(GetParent(window), kDisplay));
+    const auto& record = kingdom.economy_checks.back();
+    const std::wstring status = L"Economy Check recorded on Turn " + std::to_wstring(record.turn)
+        + L" | Score " + std::to_wstring(record.economy_score)
+        + L" | Modifier " + std::to_wstring(record.check_modifier)
+        + L" | Total " + std::to_wstring(record.roll_total)
+        + L" / DC " + std::to_wstring(record.command_dc)
+        + (record.success ? L" | Success | BP +" : L" | Failure | BP +")
+        + std::to_wstring(record.treasury_delta);
+    SetWindowTextW(GetDlgItem(window, kEconomyStatus), status.c_str());
+    refresh_economy_history(window);
+    if (checklist_window && IsWindow(checklist_window)) {
+        const auto step = std::find(checklist_step_ids.begin(), checklist_step_ids.end(), "income.economy_check");
+        if (step != checklist_step_ids.end()) {
+            const auto index = static_cast<std::size_t>(step - checklist_step_ids.begin());
+            if (index < checklist_controls.size())
+                SendMessageW(checklist_controls[index], BM_SETCHECK, BST_CHECKED, 0);
+        }
+        refresh_turn_checklist_guidance(checklist_window);
+        refresh_turn_checklist_phase_summary(checklist_window);
+    }
+    refresh_turn_action_workflow_status(window);
+    SetWindowTextW(window, L"Turn Actions - Economy Check Applied");
+}
+
+void roll_economy_d20(HWND window) {
+    static std::random_device device;
+    static std::mt19937 generator(device());
+    std::uniform_int_distribution<int> distribution(1, 20);
+    const int roll = distribution(generator);
+    SetWindowTextW(GetDlgItem(window, kEconomyRoll), std::to_wstring(roll).c_str());
+    SetWindowTextW(window, L"Turn Actions - d20 Rolled");
 }
 
 void apply_tax_action_dialog(HWND window) {
@@ -3623,10 +6449,12 @@ void apply_loyalty_dialog(HWND window) {
     dirty = true;
     refresh(GetDlgItem(GetParent(window), kDisplay));
     const auto& record = kingdom.loyalty_checks.back();
-    const std::wstring status = L"Loyalty Check applied on Turn " + std::to_wstring(record.turn)
+    const std::wstring status = L"Loyalty Check recorded on Turn " + std::to_wstring(record.turn)
+        + L" | Result: " + (record.success ? L"success" : L"failure")
         + L" | Unrest " + std::to_wstring(record.unrest_delta)
         + L" | Permanent Loyalty " + std::to_wstring(record.loyalty_delta);
     SetWindowTextW(GetDlgItem(window, kLoyaltyStatus), status.c_str());
+    refresh_loyalty_history(window);
     SetWindowTextW(window, L"Turn Actions - Loyalty Check Applied");
 }
 
@@ -3698,6 +6526,12 @@ void preview_upkeep_dialog(HWND window) {
 }
 
 void apply_turn_resolution_dialog(HWND window) {
+    if (checklist_window && IsWindow(checklist_window) && !turn_checklist_draft_matches_applied()) {
+        MessageBoxW(window, L"Apply or cancel the Turn Checklist draft before resolving the monthly turn.",
+            L"Checklist draft pending", MB_OK | MB_ICONWARNING);
+        return;
+    }
+    if (!guard_auto_city_stock_before_advance(window, kingdom)) return;
     pkkm::TurnResolutionRequest request;
     request.stability_success = SendMessageW(
         GetDlgItem(window, kStabilitySuccess), BM_GETCHECK, 0, 0) == BST_CHECKED;
@@ -3777,21 +6611,6 @@ void apply_unrest_dialog(HWND window) {
     SetWindowTextW(window, L"Turn Actions - Unrest Modified");
 }
 
-void move_turn_action_child(HWND child, int delta_y) {
-    RECT rect{};
-    GetWindowRect(child, &rect);
-    POINT points[2] = {{rect.left, rect.top}, {rect.right, rect.bottom}};
-    MapWindowPoints(nullptr, GetParent(child), points, 2);
-    SetWindowPos(child, nullptr, points[0].x, points[0].y + delta_y,
-        points[1].x - points[0].x, points[1].y - points[0].y,
-        SWP_NOZORDER | SWP_NOACTIVATE);
-}
-
-bool turn_action_text_is(HWND child, const wchar_t* expected) {
-    wchar_t text[256]{};
-    GetWindowTextW(child, text, static_cast<int>(std::size(text)));
-    return std::wstring(text) == expected;
-}
 
 void create_turn_action_phase_frames(HWND window) {
     struct PhaseFrame {
@@ -3815,65 +6634,6 @@ void create_turn_action_phase_frames(HWND window) {
     }
 }
 
-void arrange_turn_action_phase_sections(HWND window) {
-    struct ChildRect {
-        HWND handle;
-        RECT rect;
-    };
-    std::vector<ChildRect> children;
-    for (HWND child = GetWindow(window, GW_CHILD); child != nullptr;
-         child = GetWindow(child, GW_HWNDNEXT)) {
-        RECT screen_rect{};
-        GetWindowRect(child, &screen_rect);
-        POINT points[2] = {{screen_rect.left, screen_rect.top},
-                           {screen_rect.right, screen_rect.bottom}};
-        MapWindowPoints(nullptr, window, points, 2);
-        children.push_back({child, RECT{points[0].x, points[0].y,
-                                        points[1].x, points[1].y}});
-    }
-
-    for (const auto& child : children) {
-        const int id = GetDlgCtrlID(child.handle);
-        const RECT& rect = child.rect;
-        int delta_y = 0;
-
-        if (id == kChecklistOpenConstruction || id == kChecklistOpenCity
-            || id == kChecklistOpenArmy || id == kChecklistOpenInputs) {
-            delta_y = 1650;
-        } else if (id == kChecklistOpenEventResolution) {
-            delta_y = 2400;
-        } else if (id == kActionOpenGreenbelt) {
-            delta_y = 1650;
-        } else if (id == kActionHistory || id == kActionFilter
-                   || id == kActionFilterOriginal || id == kActionFilterReversal
-                   || id == kActionDetails
-                   || turn_action_text_is(child.handle, L"Recorded actions")
-                   || turn_action_text_is(child.handle, L"Filter")
-                   || turn_action_text_is(child.handle, L"All records")
-                   || turn_action_text_is(child.handle, L"Original actions")
-                   || turn_action_text_is(child.handle, L"Reversal records")
-                   || turn_action_text_is(child.handle, L"Selected action details")
-                   || turn_action_text_is(child.handle,
-                       L"Select a recorded action to inspect its audit details.")) {
-            delta_y = 3270;
-        } else if (id == kActionChoice || id == kActionCount || id == kActionApply
-                   || id == kActionReverse || id == kActionCancel || id == kActionClose
-                   || turn_action_text_is(child.handle, L"Phase 2 Improvement action")) {
-            delta_y = 1800;
-        } else if (rect.top >= 465 && rect.top < 970) {
-            delta_y = 1635;
-        } else if (rect.top >= 970 && rect.top < 1085 && rect.left >= 350) {
-            delta_y = -725;
-        } else if (rect.top >= 1085 && rect.top < 2590) {
-            delta_y = -725;
-        }
-
-        if (delta_y != 0)
-            move_turn_action_child(child.handle, delta_y);
-    }
-
-    create_turn_action_phase_frames(window);
-}
 
 void capture_turn_actions_layout(HWND window) {
     turn_actions_layout_rects.clear();
@@ -3893,11 +6653,26 @@ void layout_turn_actions_controls(HWND window) {
     RECT client{};
     GetClientRect(window, &client);
     const int client_width = client.right - client.left;
+    const int client_height = client.bottom - client.top;
+    struct RulerGeometry {
+        int width;
+        int inner_padding;
+        int row_height;
+        int label_height;
+        int row_gap;
+        int history_title_gap;
+        int history_list_height;
+        int section_gap;
+    };
+    // Stability Check and Pay Consumption both use this standard content
+    // envelope. Future subsections must derive their width and vertical bands
+    // from this ruler instead of preserving legacy coordinate gaps.
+    constexpr RulerGeometry ruler{575, 10, 30, 22, 8, 8, 75, 24};
 
     const double top_scale = std::min(1.0,
         static_cast<double>(std::max(620, client_width)) / 620.0);
     constexpr int section_count = 5;
-    constexpr int section_gap = 24;
+    const int section_gap = ruler.section_gap;
     constexpr int content_top = 220;
     const auto text_of = [](HWND child) {
         wchar_t buffer[256]{};
@@ -3925,8 +6700,9 @@ void layout_turn_actions_controls(HWND window) {
         if (is_id(id, {kActionChoice, kActionCount, kActionApply, kActionReverse,
                        kActionCancel, kActionClose, kChecklistOpenConstruction,
                        kChecklistOpenCity, kChecklistOpenArmy, kChecklistOpenInputs,
-                       kChecklistOpenEventResolution, kActionOpenGreenbelt})
-            || text == L"Phase 2 Improvement action") return 1;
+                       kChecklistOpenEventResolution, kActionOpenGreenbelt,
+                       kCityStockOverviewButton})
+            || text == L"Phase 2 Improvement action" || text == L"Count") return 1;
         if (is_id(id, {kActionHistory, kActionFilter, kActionFilterOriginal,
                        kActionFilterReversal, kActionDetails})
             || text == L"Recorded actions" || text == L"Filter"
@@ -3939,7 +6715,8 @@ void layout_turn_actions_controls(HWND window) {
                        kEventTreasuryDelta, kEventUnrestDelta, kEventSizeDelta,
                        kEventHexLoss, kEventAnarchy, kEventApplyConsequence, kEventDetails})
             || (base.top >= 2590 && base.top < 3080)) return 3;
-        if (is_id(id, {kTaxSuccess, kTaxResult, kTaxOther, kTaxApply, kTaxStatus,
+        if (is_id(id, {kEconomyRoll, kEconomyModifier, kEconomyAutoRoll, kEconomyApply, kEconomyStatus,
+                       kEconomyHistory, kTaxSuccess, kTaxResult, kTaxOther, kTaxApply, kTaxStatus,
                        kTaxHistory, kWithdrawalBp, kWithdrawalApply, kWithdrawalStatus,
                        kWithdrawalHistory, kWithdrawalLoyaltySuccess, kDepositGold,
                        kDepositApply, kDepositStatus, kDepositHistory,
@@ -3949,7 +6726,7 @@ void layout_turn_actions_controls(HWND window) {
                        kSaleHistory})
             || (base.top >= 465 && base.top < 1085 && !(base.top >= 970 && base.left >= 350))
             || base.top >= 3080) return 2;
-        if (is_id(id, {kLoyaltySuccess, kLoyaltyApply, kLoyaltyStatus,
+        if (is_id(id, {kLoyaltySuccess, kLoyaltyApply, kLoyaltyStatus, kLoyaltyHistory,
                        kStabilitySuccess, kStabilityFailureBy, kStabilityRoll,
                        kStabilityApply, kStabilityStatus, kStabilityHistory,
                        kOptionalMineRule, kRoyalAssassinEmployed, kUpkeepPreview,
@@ -3968,11 +6745,161 @@ void layout_turn_actions_controls(HWND window) {
             || (base.top >= 1085 && base.top < 2590)) return 0;
         return -1;
     };
-    const auto compacted_rect = [&section_for](const auto& item) {
+    const auto canonical_rect = [&section_for, &text_of, &ruler](const auto& item) {
         RECT rect = item.second;
-        if (section_for(item) == 2 && rect.top >= 3080) {
-            rect.top -= 2030;
-            rect.bottom -= 2030;
+        const int section = section_for(item);
+        if (section == 1) {
+            // Keep the action controls together with the auxiliary-window
+            // buttons. Their legacy creation coordinates left an unnecessary
+            // blank band between Apply/Reverse/Cancel/Close and Open...
+            const int top = rect.top;
+            if (top >= 390 && top < 460) {
+                const int target_top = 200 + (top - 390);
+                rect.bottom = target_top + (rect.bottom - top);
+                rect.top = target_top;
+            }
+        } else if (section == 0) {
+            // Preserve the checklist order inside Phase 1. The legacy control
+            // creation order placed Loyalty first and Modify Unrest before
+            // Magic Items; layout now derives the visual order explicitly.
+            const int top = rect.top;
+            int target_top = top;
+            const int id = GetDlgCtrlID(item.first);
+            if (top >= 970 && top < 1085 && rect.left >= 350) {
+                // Loyalty was created as a narrow right-hand block. Keep the
+                // checklist order, but give the section its normal left edge.
+                rect.left -= 360;
+                rect.right -= 360;
+                target_top = 1450 + (top - 970);
+                if (text_of(item.first) == L"Phase 1 Upkeep - Optional Loyalty Check") {
+                    target_top = 1450;
+                    rect.right = rect.left + 420;
+                } else if (id == kLoyaltySuccess) {
+                    target_top = 1500;
+                    rect.right = rect.left + 240;
+                } else if (id == kLoyaltyApply) {
+                    target_top = 1550;
+                    rect.right = rect.left + 200;
+                } else if (id == kLoyaltyStatus) {
+                    target_top = 1600;
+                    rect.right = rect.left + 420;
+                }
+            } else if (id == kLoyaltyHistory || text_of(item.first) == L"Loyalty Check history") {
+                rect.left -= 360;
+                rect.right = rect.left + ruler.width;
+                target_top = id == kLoyaltyHistory ? 1660 : 1630;
+            } else if (top >= 1310 && top < 1325) {
+                target_top = 445 + (top - 1310);
+            } else if (top >= 1085 && top < 1310) {
+                target_top = 220 + (top - 1085);
+            } else if (top >= 1325 && top < 1530) {
+                target_top = 480 + (top - 1325);
+            } else if (top >= 1530 && top < 1740) {
+                target_top = 700 + (top - 1530);
+            } else if (top >= 1740 && top < 1990) {
+                target_top = 930 + (top - 1740);
+            } else if (top >= 1990 && top < 2215) {
+                target_top = 1205 + (top - 1990);
+            } else if (top >= 2215 && top < 2590) {
+                target_top = 1740 + (top - 2215);
+            }
+            rect.bottom = target_top + (rect.bottom - top);
+            rect.top = target_top;
+            if (text_of(item.first) == L"Starting Consumption") {
+                // Keep the complete label visible and reserve a distinct row
+                // band for each food-preview input.
+                rect.left = 20;
+                rect.right = 180;
+            } else if (id == kFoodStartingConsumption) {
+                rect.left = 190;
+                rect.right = 260;
+            } else if (text_of(item.first) == L"Farms") {
+                rect.left = 265;
+                rect.right = 310;
+            } else if (id == kFoodFarmCount) {
+                rect.left = 315;
+                rect.right = 375;
+            } else if (text_of(item.first) == L"Extra reduction") {
+                rect.left = 385;
+                rect.right = 480;
+            } else if (id == kFoodExtraReduction) {
+                rect.left = 490;
+                rect.right = 550;
+            }
+            if (id == kLoyaltySuccess || id == kLoyaltyApply || id == kLoyaltyStatus
+                || id == kLoyaltyHistory) {
+                rect.right = rect.left + ruler.width;
+            }
+        } else if (section == 2) {
+            // Phase 3 follows the checklist sequence: withdrawal, gold
+            // deposit, item deposit, Economy Check, Taxes, then the
+            // valuable-item sale record. Each subsection gets a full row so
+            // the inputs remain legible at every responsive width.
+            const int top = rect.top;
+            int target_top = top;
+            const int id = GetDlgCtrlID(item.first);
+            const std::wstring text = text_of(item.first);
+            if (top >= 3080) {
+                // Valuable-item sale follows Taxes with the same standard gap.
+                target_top = 1450 + (top - 3080);
+            } else if (top >= 870 && top < 1085 && rect.left >= 350) {
+                // Item deposit follows the gold-deposit subsection.
+                target_top = 720 + (top - 870);
+                if (text == L"Item base value") target_top = 720;
+                else if (id == kDepositItemValue) target_top = 718;
+                else if (id == kDepositItemApply) target_top = 770;
+                else if (id == kDepositItemStatus) target_top = 820;
+            } else if (top >= 665 && top < 875) {
+                // Gold withdrawal is the first Phase 3 subsection.
+                target_top = 220 + (top - 665);
+            } else if (top >= 875 && top < 1085) {
+                // Gold deposit occupies the next standard subsection.
+                target_top = 450 + (top - 875);
+            } else if (top >= 465 && top < 665 && rect.left >= 300) {
+                // Taxes follow Economy Check with one standard gap.
+                target_top = 1120 + (top - 465);
+                if (text == L"Phase 3 Income - Tax Economy Check") target_top = 1120;
+                else if (id == kTaxSuccess) target_top = 1170;
+                else if (text == L"Roll" || text == L"Other BP") target_top = 1210;
+                else if (id == kTaxResult || id == kTaxOther) target_top = 1208;
+                else if (id == kTaxApply) target_top = 1205;
+                else if (id == kTaxStatus) target_top = 1260;
+                else if (text == L"Tax collection history") target_top = 1300;
+                else if (id == kTaxHistory) target_top = 1325;
+            } else {
+                // Economy Check follows Item Deposit with a standard gap.
+                target_top = 850 + (top - 465);
+                if (text == L"Phase 3 Income - Economy Check") target_top = 850;
+                else if (id == kEconomyRoll || id == kEconomyAutoRoll) target_top = 900;
+                else if (id == kEconomyModifier) target_top = 950;
+                else if (id == kEconomyApply) target_top = 945;
+                else if (id == kEconomyStatus) target_top = 1000;
+                else if (text == L"Economy Check history") target_top = 1040;
+                else if (id == kEconomyHistory) target_top = 1065;
+            }
+            rect.bottom = target_top + (rect.bottom - top);
+            rect.top = target_top;
+            if (top >= 870 && top < 1085 && rect.left >= 350) {
+                // Item-deposit controls follow the gold-deposit controls.
+                rect.left -= 360;
+                rect.right -= 360;
+            } else if (top >= 465 && top < 665 && rect.left >= 300) {
+                // Tax controls occupy the full-width row below Economy Check.
+                rect.left -= 290;
+                rect.right -= 290;
+                if (GetDlgCtrlID(item.first) == kTaxApply) {
+                    rect.left += 15;
+                    rect.right += 15;
+                }
+            }
+            const bool standard_surface = id == kWithdrawalStatus || id == kWithdrawalHistory
+                || id == kDepositStatus || id == kDepositHistory
+                || id == kDepositItemStatus || id == kEconomyStatus || id == kEconomyHistory
+                || id == kTaxStatus || id == kTaxHistory || id == kSaleStatus || id == kSaleHistory
+                || text == L"Gold deposit history" || text == L"Economy Check history"
+                || text == L"Tax collection history" || text.rfind(L"Phase 3 Income", 0) == 0
+                || text == L"Sell valuable item (PDF rule; one check per city district per Income phase)";
+            if (standard_surface) rect.right = rect.left + ruler.width;
         }
         return rect;
     };
@@ -3981,7 +6908,7 @@ void layout_turn_actions_controls(HWND window) {
     for (const auto& item : turn_actions_layout_rects) {
         const int section = section_for(item);
         if (section < 0) continue;
-        const RECT base = compacted_rect(item);
+        const RECT base = canonical_rect(item);
         if (text_of(item.first) == L"Phase 1 - Upkeep" || text_of(item.first) == L"Phase 2 - Improvement"
             || text_of(item.first) == L"Phase 3 - Income" || text_of(item.first) == L"Phase 4 - Event"
             || text_of(item.first) == L"Audit history and reversals") continue;
@@ -3995,11 +6922,22 @@ void layout_turn_actions_controls(HWND window) {
             group.max_bottom = std::max(group.max_bottom, static_cast<int>(base.bottom));
         }
     }
-    const bool use_columns = client_width >= 1100;
-    const int column_gap = 24;
-    const int column_width = use_columns ? std::max(1, (client_width - column_gap) / 2)
+    // Derive breakpoints from the minimum usable column width rather than
+    // unrelated fixed window sizes. This guarantees a real 1 -> 2 -> 3
+    // progression while preserving the ruler content envelope.
+    constexpr int minimum_column_width = 700;
+    const int two_column_threshold = minimum_column_width * 2 + 24 + 20;
+    const int three_column_threshold = minimum_column_width * 3 + 18 * 2 + 20;
+    const int column_count = client_width >= three_column_threshold ? 3
+        : client_width >= two_column_threshold ? 2 : 1;
+    const bool use_three_columns = column_count == 3;
+    const bool use_columns = column_count >= 2;
+    const int column_gap = use_three_columns ? 18 : 24;
+    const int column_width = use_columns ? std::max(1,
+        (client_width - column_gap * (column_count - 1)) / column_count)
         : std::max(1, client_width - 20);
-    std::vector<double> scale(static_cast<size_t>(section_count), 0.0);
+    std::vector<double> scale_x(static_cast<size_t>(section_count), 0.0);
+    std::vector<double> scale_y(static_cast<size_t>(section_count), 1.0);
     std::vector<int> target_x(static_cast<size_t>(section_count), 0);
     std::vector<int> target_y(static_cast<size_t>(section_count), 0);
     std::vector<int> target_height(static_cast<size_t>(section_count), 0);
@@ -4008,9 +6946,36 @@ void layout_turn_actions_controls(HWND window) {
         if (!group.present) continue;
         const int base_width = std::max(1, group.max_right - group.min_left);
         const int base_height = std::max(1, group.max_bottom - group.min_top);
-        scale[static_cast<size_t>(section)] = std::min(1.0,
-            static_cast<double>(std::max(1, column_width - 16)) / base_width);
-        target_height[static_cast<size_t>(section)] = static_cast<int>(std::lround(base_height * scale[static_cast<size_t>(section)])) + 28;
+        scale_x[static_cast<size_t>(section)] = std::clamp(
+            static_cast<double>(std::max(1, column_width - 16)) / base_width,
+            0.78, 1.25);
+        const double window_height_scale = std::clamp(
+            static_cast<double>(std::max(1, client_height - content_top - 24)) / 700.0,
+            0.92, 1.15);
+        // Do not compress vertical bands merely because a narrow column needs
+        // horizontal scaling. Narrow windows scroll; their labels and history
+        // panels remain readable instead of becoming visibly squashed.
+        scale_y[static_cast<size_t>(section)] = std::max(1.0, window_height_scale);
+        target_height[static_cast<size_t>(section)] = static_cast<int>(std::lround(
+            base_height * scale_y[static_cast<size_t>(section)])) + 28;
+    }
+    if (bounds[1].present) {
+        // Phase 2 contains a compact command bar plus auxiliary-window
+        // buttons. Reserve room for their responsive rows rather than
+        // shrinking captions until they become unreadable.
+        target_height[1] = std::max(target_height[1], use_three_columns ? 300 : 340);
+    }
+    if (bounds[0].present) {
+        target_height[0] = std::max(target_height[0], use_three_columns ? 1720 : 1780);
+    }
+    if (bounds[2].present) {
+        target_height[2] = std::max(target_height[2], use_three_columns ? 1650 : 1750);
+    }
+    if (bounds[3].present) {
+        target_height[3] = std::max(target_height[3], use_three_columns ? 650 : 700);
+    }
+    if (bounds[4].present) {
+        target_height[4] = std::max(target_height[4], use_three_columns ? 500 : 540);
     }
     if (!use_columns) {
         int y = content_top;
@@ -4021,6 +6986,24 @@ void layout_turn_actions_controls(HWND window) {
             y += target_height[static_cast<size_t>(section)] + section_gap;
         }
         turn_actions_content_height = y + 24;
+    } else if (use_three_columns) {
+        // The wide layout gets three balanced lanes: the long upkeep and
+        // income phases no longer leave a short, mostly empty opposite side.
+        // Preserve phase order across the wide layout: Phase 1, Phase 2,
+        // Phase 3 from left to right. Phase 4 and audit follow Phase 3 in
+        // the right-hand lane; audit remains visually outside the phases.
+        target_x[0] = 10;
+        target_x[1] = 10 + column_width + column_gap;
+        target_x[2] = 10 + 2 * (column_width + column_gap);
+        target_x[3] = target_x[2];
+        target_x[4] = target_x[2];
+        target_y[0] = target_y[1] = target_y[2] = content_top;
+        target_y[3] = target_y[2] + target_height[2] + section_gap;
+        target_y[4] = target_y[3] + target_height[3] + section_gap;
+        target_height[4] = std::max(target_height[4], 300);
+        turn_actions_content_height = std::max(
+            target_y[0] + target_height[0],
+            std::max(target_y[2] + target_height[2], target_y[4] + target_height[4])) + 24;
     } else {
         target_x[0] = 10; target_x[1] = column_width + column_gap;
         target_x[2] = 10; target_x[3] = column_width + column_gap;
@@ -4038,7 +7021,7 @@ void layout_turn_actions_controls(HWND window) {
             || text == L"Audit history and reversals";
     };
     for (const auto& item : turn_actions_layout_rects) {
-        const RECT base = compacted_rect(item);
+        const RECT base = canonical_rect(item);
         const int section = section_for(item);
         const std::wstring text = text_of(item.first);
         if (section < 0) {
@@ -4050,8 +7033,63 @@ void layout_turn_actions_controls(HWND window) {
                 SWP_NOZORDER | SWP_NOACTIVATE);
             continue;
         }
+        if (section == 1) {
+            const int lane_left = target_x[1] + 8;
+            const int lane_top = target_y[1];
+            const bool wide_lane = column_width >= 650;
+            int x = lane_left;
+            int y = lane_top + 95;
+            int width = 100;
+            int height = 30;
+            const int id = GetDlgCtrlID(item.first);
+            if (text == L"Phase 2 Improvement action") {
+                x = lane_left; y = lane_top + 20; width = 100; height = 22;
+            } else if (text == L"Count") {
+                x = lane_left; y = lane_top + 55; width = 90; height = 22;
+            } else if (id == kActionChoice) {
+                x = lane_left + 105; y = lane_top + 18;
+                width = std::min(270, std::max(180, column_width - 120)); height = 28;
+            } else if (id == kActionCount) {
+                x = lane_left + 100; y = lane_top + 53; width = 100; height = 24;
+            } else if (id == kActionApply) {
+                x = lane_left; width = 115;
+            } else if (id == kActionReverse) {
+                x = lane_left + 123; width = 140;
+            } else if (id == kActionCancel) {
+                x = lane_left + 271; width = 80;
+            } else if (id == kActionClose) {
+                x = lane_left + 359; width = 60;
+            } else if (id == kChecklistOpenConstruction) {
+                x = lane_left; y = lane_top + 135; width = 155;
+            } else if (id == kChecklistOpenCity) {
+                x = wide_lane ? lane_left + 163 : lane_left + 163;
+                y = lane_top + 135; width = 105;
+            } else if (id == kChecklistOpenArmy) {
+                x = wide_lane ? lane_left + 276 : lane_left;
+                y = wide_lane ? lane_top + 135 : lane_top + 170; width = 105;
+            } else if (id == kChecklistOpenInputs) {
+                x = wide_lane ? lane_left + 389 : lane_left + 113;
+                y = wide_lane ? lane_top + 135 : lane_top + 170; width = 130;
+            } else if (id == kChecklistOpenEventResolution) {
+                x = wide_lane ? lane_left + 527 : lane_left + 251;
+                y = wide_lane ? lane_top + 135 : lane_top + 170; width = 130;
+            } else if (id == kActionOpenGreenbelt) {
+                x = lane_left;
+                y = lane_top + (wide_lane ? 170 : 205);
+                width = 160;
+            } else {
+                // The choice, count, and other Phase 2 controls retain their
+                // proportional placement within the section.
+                goto default_turn_actions_layout;
+            }
+            SetWindowPos(item.first, nullptr, x, y - turn_actions_scroll_y, width, height,
+                SWP_NOZORDER | SWP_NOACTIVATE);
+            continue;
+        }
+default_turn_actions_layout:
         const auto& group = bounds[static_cast<size_t>(section)];
-        const double group_scale = scale[static_cast<size_t>(section)];
+        const double group_scale_x = scale_x[static_cast<size_t>(section)];
+        const double group_scale_y = scale_y[static_cast<size_t>(section)];
         if (is_frame_text(text)) {
             SetWindowPos(item.first, HWND_BOTTOM, target_x[static_cast<size_t>(section)],
                 target_y[static_cast<size_t>(section)] - turn_actions_scroll_y,
@@ -4060,12 +7098,16 @@ void layout_turn_actions_controls(HWND window) {
             continue;
         }
         const int x = target_x[static_cast<size_t>(section)] + 8
-            + static_cast<int>(std::lround((base.left - group.min_left) * group_scale));
-        const int y = target_y[static_cast<size_t>(section)] + 18
-            + static_cast<int>(std::lround((base.top - group.min_top) * group_scale))
+            + static_cast<int>(std::lround((base.left - group.min_left) * group_scale_x));
+        const int inner_top_padding = section == 2 ? 32 : 18;
+        const int y = target_y[static_cast<size_t>(section)] + inner_top_padding
+            + static_cast<int>(std::lround((base.top - group.min_top) * group_scale_y))
             - turn_actions_scroll_y;
-        const int width = static_cast<int>(std::lround((base.right - base.left) * group_scale));
-        const int height = static_cast<int>(std::lround((base.bottom - base.top) * group_scale));
+        const int width = static_cast<int>(std::lround((base.right - base.left) * group_scale_x));
+        int height = static_cast<int>(std::lround((base.bottom - base.top) * group_scale_y));
+        const int id = GetDlgCtrlID(item.first);
+        if (id == kMagicItemCategory || id == kSaleCategory)
+            height = std::max(height, kTurnActionsCategoryDropdownHeight);
         SetWindowPos(item.first, nullptr, x, y, std::max(1, width), std::max(1, height),
             SWP_NOZORDER | SWP_NOACTIVATE);
     }
@@ -4106,24 +7148,394 @@ void scroll_turn_actions_to(HWND window, int requested_position) {
     InvalidateRect(window, nullptr, FALSE);
 }
 
+using TurnActionTabDependency = std::pair<HWND, HWND>;
+
+std::vector<HWND> order_tab_dependencies(
+    const std::vector<HWND>& controls,
+    const std::vector<TurnActionTabDependency>& dependencies) {
+    std::unordered_map<HWND, std::size_t> positions;
+    positions.reserve(controls.size());
+    for (std::size_t index = 0; index < controls.size(); ++index) {
+        if (!controls[index] || !positions.emplace(controls[index], index).second) return {};
+    }
+    std::vector<std::vector<std::size_t>> outgoing(controls.size());
+    std::vector<std::size_t> incoming(controls.size(), 0);
+    for (const auto& dependency : dependencies) {
+        const auto before = positions.find(dependency.first);
+        const auto after = positions.find(dependency.second);
+        if (before == positions.end() || after == positions.end()) return {};
+        auto& edges = outgoing[before->second];
+        if (std::find(edges.begin(), edges.end(), after->second) != edges.end()) continue;
+        edges.push_back(after->second);
+        ++incoming[after->second];
+    }
+    std::vector<bool> emitted(controls.size(), false);
+    std::vector<HWND> ordered;
+    ordered.reserve(controls.size());
+    while (ordered.size() < controls.size()) {
+        std::size_t next = controls.size();
+        for (std::size_t index = 0; index < controls.size(); ++index) {
+            if (!emitted[index] && incoming[index] == 0) {
+                next = index;
+                break;
+            }
+        }
+        if (next == controls.size()) return {};
+        emitted[next] = true;
+        ordered.push_back(controls[next]);
+        for (const std::size_t dependent : outgoing[next]) --incoming[dependent];
+    }
+    return ordered;
+}
+
+bool rebuild_turn_actions_tab_order(HWND window) {
+    std::vector<std::pair<HWND, RECT>> positioned;
+    for (HWND child = GetWindow(window, GW_CHILD); child != nullptr;
+         child = GetWindow(child, GW_HWNDNEXT)) {
+        if ((GetWindowLongPtrW(child, GWL_STYLE) & WS_TABSTOP) == 0) continue;
+        RECT screen{};
+        GetWindowRect(child, &screen);
+        POINT corners[2] = {{screen.left, screen.top}, {screen.right, screen.bottom}};
+        MapWindowPoints(nullptr, window, corners, 2);
+        positioned.push_back({child, RECT{corners[0].x, corners[0].y,
+            corners[1].x, corners[1].y}});
+    }
+    std::stable_sort(positioned.begin(), positioned.end(), [](const auto& left, const auto& right) {
+        if (left.second.top != right.second.top) return left.second.top < right.second.top;
+        if (left.second.left != right.second.left) return left.second.left < right.second.left;
+        if (left.second.bottom != right.second.bottom) return left.second.bottom < right.second.bottom;
+        return GetDlgCtrlID(left.first) < GetDlgCtrlID(right.first);
+    });
+    std::vector<HWND> controls;
+    controls.reserve(positioned.size());
+    for (const auto& entry : positioned) controls.push_back(entry.first);
+    const std::vector<TurnActionTabDependency> dependencies{
+        {GetDlgItem(window, kCommissionItem), GetDlgItem(window, kCommissionPicker)},
+        {GetDlgItem(window, kCommissionPicker), GetDlgItem(window, kCommissionRecipient)},
+        {GetDlgItem(window, kCommissionRecipient), GetDlgItem(window, kCommissionMarketPrice)},
+        {GetDlgItem(window, kCommissionMarketPrice), GetDlgItem(window, kCommissionCrafters)},
+        {GetDlgItem(window, kCommissionCrafters), GetDlgItem(window, kCommissionPreview)},
+        {GetDlgItem(window, kCommissionPreview), GetDlgItem(window, kCommissionApply)}};
+    turn_actions_tab_order = order_tab_dependencies(controls, dependencies);
+    return !turn_actions_tab_order.empty();
+}
+
+bool turn_actions_handle_tab(HWND window, const MSG& message) {
+    if (message.message != WM_KEYDOWN || message.wParam != VK_TAB || !IsWindow(window)) return false;
+    const HWND focused = GetFocus();
+    if (!focused || (focused != window && !IsChild(window, focused))) return false;
+    const LRESULT dialog_code = SendMessageW(focused, WM_GETDLGCODE, VK_TAB,
+        reinterpret_cast<LPARAM>(&message));
+    if (dialog_code & DLGC_WANTTAB) return false;
+    const auto current = std::find(turn_actions_tab_order.begin(), turn_actions_tab_order.end(), focused);
+    if (current == turn_actions_tab_order.end() || turn_actions_tab_order.empty()) return false;
+    const std::size_t count = turn_actions_tab_order.size();
+    const std::size_t current_index = static_cast<std::size_t>(current - turn_actions_tab_order.begin());
+    const bool reverse = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+    for (std::size_t step = 1; step < count; ++step) {
+        const std::size_t index = reverse
+            ? (current_index + count - step) % count
+            : (current_index + step) % count;
+        const HWND candidate = turn_actions_tab_order[index];
+        const LONG_PTR style = GetWindowLongPtrW(candidate, GWL_STYLE);
+        if (!IsWindow(candidate) || !IsWindowVisible(candidate) || !IsWindowEnabled(candidate)
+            || (style & WS_TABSTOP) == 0) continue;
+        SetFocus(candidate);
+        if (GetFocus() != candidate) continue;
+        RECT screen{};
+        RECT client{};
+        if (GetWindowRect(candidate, &screen) && GetClientRect(window, &client)) {
+            POINT corners[2] = {{screen.left, screen.top}, {screen.right, screen.bottom}};
+            MapWindowPoints(nullptr, window, corners, 2);
+            constexpr int margin = 8;
+            int requested_position = turn_actions_scroll_y;
+            if (corners[0].y < client.top + margin)
+                requested_position += corners[0].y - client.top - margin;
+            else if (corners[1].y > client.bottom - margin)
+                requested_position += corners[1].y - client.bottom + margin;
+            scroll_turn_actions_to(window, requested_position);
+        }
+        return true;
+    }
+    return false;
+}
+
+bool turn_actions_handle_button_enter(HWND window, const MSG& message) {
+    if (message.message != WM_KEYDOWN || message.wParam != VK_RETURN || !IsWindow(window)) return false;
+    const HWND focused = GetFocus();
+    if (!focused || GetParent(focused) != window || !IsWindowEnabled(focused)
+        || !IsWindowVisible(focused)) return false;
+    wchar_t class_name[32]{};
+    if (!GetClassNameW(focused, class_name, static_cast<int>(std::size(class_name)))
+        || std::wstring(class_name) != L"Button") return false;
+    const LONG_PTR type = GetWindowLongPtrW(focused, GWL_STYLE) & BS_TYPEMASK;
+    if (type != BS_PUSHBUTTON && type != BS_DEFPUSHBUTTON) return false;
+    if ((message.lParam & (1LL << 30)) == 0) SendMessageW(focused, BM_CLICK, 0, 0);
+    return true;
+}
+
+std::wstring city_stock_state_label(const std::string& state) {
+    if (state == "manual_resolution") return L"pending manual resolution";
+    if (state == "generated") return L"generated";
+    if (state == "sold") return L"sold";
+    if (state == "empty") return L"empty";
+    return widen(state);
+}
+
+std::wstring city_stock_district_ranges_text(
+    const std::vector<std::pair<int, int>>& ranges) {
+    std::wostringstream out;
+    for (std::size_t index = 0; index < ranges.size(); ++index) {
+        if (index != 0) out << L", ";
+        out << ranges[index].first;
+        if (ranges[index].second != ranges[index].first)
+            out << L"-" << ranges[index].second;
+    }
+    return out.str();
+}
+
+constexpr wchar_t kCityStockReportLineBreak[] = {13, 10, 0};
+
+std::wstring city_stock_overview_text() {
+    const pkkm::KingdomCityStockReport report =
+        pkkm::preview_city_stock_report(kingdom, building_catalog);
+    std::wostringstream out;
+    out << L"Applied kingdom snapshot - turn " << report.turn << kCityStockReportLineBreak
+        << L"Select Refresh after changes; open drafts are not included."
+        << kCityStockReportLineBreak
+        << L"Capacity is building-derived; stock rows are actual inventory."
+        << kCityStockReportLineBreak
+        << L"Sale eligibility and item transfer remain manual."
+        << kCityStockReportLineBreak << kCityStockReportLineBreak;
+    if (report.cities.empty())
+        out << L"No settlements in the applied snapshot." << kCityStockReportLineBreak;
+
+    for (const auto& city : report.cities) {
+        out << L"City: " << widen(city.city_name);
+        if (city.city_id.empty()) out << L" [no ID]";
+        else out << L" [" << widen(city.city_id) << L"]";
+        if (!city.identity_attributable) out << L" [identity unavailable]";
+        out << kCityStockReportLineBreak
+            << L"Established districts: " << city.districts_total << kCityStockReportLineBreak
+            << L"Capacity: " << city.capacity.minor_slots << L" minor, "
+            << city.capacity.medium_slots << L" medium, "
+            << city.capacity.major_slots << L" major ("
+            << city.capacity.qualifying_buildings << L" qualifying buildings)"
+            << kCityStockReportLineBreak;
+        if (!city.capacity.sources.empty()) {
+            out << L"Capacity sources: ";
+            for (std::size_t index = 0; index < city.capacity.sources.size(); ++index) {
+                if (index != 0) out << L", ";
+                out << widen(city.capacity.sources[index]);
+            }
+            out << kCityStockReportLineBreak;
+        }
+
+        if (!city.identity_attributable) {
+            out << L"Sale checks unknown: city ID missing or not unique." << kCityStockReportLineBreak;
+        } else if (city.sale_checks_unknown) {
+            out << L"WARNING: " << widen(city.attribution_warning) << kCityStockReportLineBreak
+                << L"Sale check counts are unknown; no partial counts are shown."
+                << kCityStockReportLineBreak;
+        } else {
+            if (city.checks_not_recorded)
+                out << L"Sale checks not recorded: " << *city.checks_not_recorded
+                    << kCityStockReportLineBreak;
+            else
+                out << L"Sale checks not recorded: unknown" << kCityStockReportLineBreak;
+            if (!city.unrecorded_district_ranges.empty())
+                out << L"Unrecorded district ranges: "
+                    << city_stock_district_ranges_text(city.unrecorded_district_ranges)
+                    << kCityStockReportLineBreak;
+            int total_checks = 0;
+            int failed_checks = 0;
+            for (const auto& district : city.districts) {
+                if (!district.checks_unknown) {
+                    total_checks += district.checks_used;
+                    failed_checks += district.failed_checks;
+                }
+            }
+            out << L"Recorded sale checks: " << total_checks - failed_checks
+                << L" successful, " << failed_checks << L" failed, " << total_checks << L" total"
+                << kCityStockReportLineBreak;
+            for (const auto& district : city.districts) {
+                if (district.checks_unknown) {
+                    out << L"District " << district.district << L": checks unknown"
+                        << kCityStockReportLineBreak;
+                } else {
+                    out << L"District " << district.district << L": checks used "
+                        << district.checks_used << L", remaining " << district.checks_remaining
+                        << L", failed " << district.failed_checks << kCityStockReportLineBreak;
+                }
+            }
+        }
+
+        out << L"Actual stock:" << kCityStockReportLineBreak;
+        if (city.stock.empty())
+            out << L"  No stock entries recorded." << kCityStockReportLineBreak;
+        for (const auto& item : city.stock) {
+            out << L"  Slot " << item.slot_index << L" (" << widen(item.category) << L", "
+                << city_stock_state_label(item.state) << L"): " << widen(item.name);
+            if (item.price_known && item.price_gp)
+                out << L" - " << *item.price_gp << L" gp";
+            else
+                out << L" - price unknown";
+            if (item.reference_bp_if_sold)
+                out << L"; category reference if sold: " << *item.reference_bp_if_sold
+                    << L" BP (not guaranteed proceeds)";
+            out << L"; sale eligibility remains manual" << kCityStockReportLineBreak;
+        }
+        out << kCityStockReportLineBreak;
+    }
+    return out.str();
+}
+
+void layout_city_stock_overview_controls(HWND window) {
+    RECT client{};
+    if (!GetClientRect(window, &client)) return;
+    const int width = std::max(1, static_cast<int>(client.right - client.left));
+    const int height = std::max(1, static_cast<int>(client.bottom - client.top));
+    constexpr int margin = 12;
+    constexpr int button_height = 28;
+    constexpr int refresh_width = 88;
+    constexpr int close_width = 76;
+    constexpr int button_gap = 8;
+    const int button_top = std::max(margin, height - margin - button_height);
+    const int close_left = std::max(margin, width - margin - close_width);
+    const int refresh_left = std::max(margin, close_left - button_gap - refresh_width);
+    const int text_bottom = std::max(margin + 80, button_top - 12);
+    if (const HWND text = GetDlgItem(window, kCityStockOverviewText))
+        SetWindowPos(text, nullptr, margin, margin, std::max(80, width - margin * 2),
+            std::max(80, text_bottom - margin), SWP_NOZORDER | SWP_NOACTIVATE);
+    if (const HWND refresh = GetDlgItem(window, kCityStockOverviewRefresh))
+        SetWindowPos(refresh, nullptr, refresh_left, button_top, refresh_width, button_height,
+            SWP_NOZORDER | SWP_NOACTIVATE);
+    if (const HWND close = GetDlgItem(window, kCityStockOverviewClose))
+        SetWindowPos(close, nullptr, close_left, button_top, close_width, button_height,
+            SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+void refresh_city_stock_overview(HWND window) {
+    const HWND text_control = GetDlgItem(window, kCityStockOverviewText);
+    if (!text_control) return;
+    std::wstring text;
+    try {
+        text = city_stock_overview_text();
+    } catch (const std::exception& error) {
+        text = L"City Stock Overview could not be refreshed.";
+        text += kCityStockReportLineBreak;
+        text += widen(error.what());
+    }
+    SetWindowTextW(text_control, text.c_str());
+    SendMessageW(text_control, EM_SETSEL, 0, 0);
+    SendMessageW(text_control, EM_SCROLLCARET, 0, 0);
+}
+
+LRESULT CALLBACK city_stock_overview_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
+    if (message == WM_GETMINMAXINFO) {
+        set_minimum_track_size(lparam, 520, 360);
+        return 0;
+    }
+    switch (message) {
+        case WM_CREATE: {
+            const HWND text = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"",
+                WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_MULTILINE | ES_READONLY
+                    | ES_AUTOVSCROLL | WS_VSCROLL,
+                12, 12, 700, 420, window,
+                reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCityStockOverviewText)),
+                app_instance, nullptr);
+            const HWND refresh = CreateWindowExW(0, L"BUTTON", L"Refresh",
+                WS_CHILD | WS_VISIBLE | WS_TABSTOP, 560, 450, 88, 28, window,
+                reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCityStockOverviewRefresh)),
+                app_instance, nullptr);
+            const HWND close = CreateWindowExW(0, L"BUTTON", L"Close",
+                WS_CHILD | WS_VISIBLE | WS_TABSTOP, 656, 450, 76, 28, window,
+                reinterpret_cast<HMENU>(static_cast<INT_PTR>(kCityStockOverviewClose)),
+                app_instance, nullptr);
+            if (!text || !refresh || !close) return -1;
+            SendMessageW(text, EM_SETLIMITTEXT, 1048576, 0);
+            layout_city_stock_overview_controls(window);
+            refresh_city_stock_overview(window);
+            return 0;
+        }
+        case WM_SIZE:
+            layout_city_stock_overview_controls(window);
+            return 0;
+        case WM_COMMAND:
+            if (LOWORD(wparam) == kCityStockOverviewRefresh && HIWORD(wparam) == BN_CLICKED
+                && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kCityStockOverviewRefresh)) {
+                refresh_city_stock_overview(window);
+                return 0;
+            }
+            if (LOWORD(wparam) == kCityStockOverviewClose && HIWORD(wparam) == BN_CLICKED
+                && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kCityStockOverviewClose)) {
+                DestroyWindow(window);
+                return 0;
+            }
+            break;
+        case WM_CLOSE:
+            DestroyWindow(window);
+            return 0;
+        case WM_NCDESTROY:
+            if (city_stock_overview_window == window) city_stock_overview_window = nullptr;
+            break;
+        default:
+            break;
+    }
+    return DefWindowProcW(window, message, wparam, lparam);
+}
+
+void open_city_stock_overview(HWND owner) {
+    if (city_stock_overview_window && IsWindow(city_stock_overview_window)) {
+        if (GetWindow(city_stock_overview_window, GW_OWNER) == owner) {
+            ShowWindow(city_stock_overview_window, SW_SHOW);
+            SetForegroundWindow(city_stock_overview_window);
+            return;
+        }
+        DestroyWindow(city_stock_overview_window);
+        city_stock_overview_window = nullptr;
+    }
+    WNDCLASSW report_class{};
+    report_class.lpfnWndProc = city_stock_overview_proc;
+    report_class.hInstance = app_instance;
+    report_class.lpszClassName = L"PKKMCityStockOverview";
+    report_class.hCursor = LoadCursor(nullptr, IDC_ARROW);
+    report_class.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
+    if (!RegisterClassW(&report_class) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
+        throw std::runtime_error("Could not register the City Stock Overview window class");
+    HWND report = CreateWindowExW(0, report_class.lpszClassName, L"City Stock Overview",
+        WS_OVERLAPPEDWINDOW | WS_VISIBLE, 80, 80, 760, 520, owner, nullptr, app_instance, nullptr);
+    if (!report) throw std::runtime_error("Could not open City Stock Overview");
+    city_stock_overview_window = report;
+    ShowWindow(report, SW_SHOW);
+    UpdateWindow(report);
+}
+
 LRESULT CALLBACK turn_actions_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
     if (message == WM_GETMINMAXINFO) {
         set_minimum_track_size(lparam, 760, 650);
         return 0;
     }
     switch (message) {
-        case WM_CREATE:
+        case WM_CREATE: {
             turn_action_filter = 0;
             turn_actions_scroll_y = 0;
+            action_window = window;
+            commission_selection.clear();
+            commission_preview.reset();
+            commission_picker_text_update = false;
+            ++commission_revision;
                     create_turn_action_controls(window);
                     create_turn_action_phase_frames(window);
                     capture_turn_actions_layout(window);
             layout_turn_actions_controls(window);
             refresh_turn_action_history(window);
             refresh_tax_history(window);
+            refresh_economy_history(window);
             refresh_gold_withdrawal_history(window);
             refresh_gold_deposit_history(window);
             refresh_stability_history(window);
+            refresh_loyalty_history(window);
             refresh_consumption_history(window);
             refresh_unrest_history(window);
             refresh_commission_history(window);
@@ -4132,13 +7544,48 @@ LRESULT CALLBACK turn_actions_proc(HWND window, UINT message, WPARAM wparam, LPA
             refresh_event_details(window);
             refresh_turn_action_workflow_status(window);
             update_turn_actions_scrollbar(window);
+            const bool tab_order_ready = rebuild_turn_actions_tab_order(window);
             SetWindowTextW(window, (L"Turn Actions - Turn " + std::to_wstring(kingdom.turn)).c_str());
+            if (!tab_order_ready)
+                SetWindowTextW(window, L"Turn Actions - Keyboard order unavailable");
             return 0;
+        }
         case WM_SIZE:
             layout_turn_actions_controls(window);
             update_turn_actions_scrollbar(window);
-            layout_turn_actions_controls(window);
+            if (!rebuild_turn_actions_tab_order(window))
+                SetWindowTextW(window, L"Turn Actions - Keyboard order unavailable");
+            PostMessageW(window, kTurnActionsDeferredLayout, 0, 0);
             return 0;
+        case kTurnActionsDeferredLayout:
+            layout_turn_actions_controls(window);
+            update_turn_actions_scrollbar(window);
+            if (!rebuild_turn_actions_tab_order(window))
+                SetWindowTextW(window, L"Turn Actions - Keyboard order unavailable");
+            return 0;
+        case kTurnActionsPositionDropdown: {
+            const int id = static_cast<int>(wparam);
+            if (id != kMagicItemCategory && id != kSaleCategory) return 0;
+            HWND combo = GetDlgItem(window, id);
+            COMBOBOXINFO info{sizeof(info)};
+            RECT popup{};
+            MONITORINFO monitor{sizeof(monitor)};
+            if (combo && SendMessageW(combo, CB_GETDROPPEDSTATE, 0, 0) &&
+                GetComboBoxInfo(combo, &info) && info.hwndList &&
+                GetWindowRect(info.hwndList, &popup) &&
+                GetMonitorInfoW(MonitorFromWindow(combo, MONITOR_DEFAULTTONEAREST), &monitor)) {
+                // Native combo placement can include the taskbar on small displays.
+                // Move the existing list after it opens; retain all selectable rows.
+                const int x = std::max(monitor.rcWork.left,
+                    std::min(popup.left, monitor.rcWork.right - (popup.right - popup.left)));
+                const int y = std::max(monitor.rcWork.top,
+                    std::min(popup.top, monitor.rcWork.bottom - (popup.bottom - popup.top)));
+                if (x != popup.left || y != popup.top)
+                    SetWindowPos(info.hwndList, nullptr, x, y, 0, 0,
+                        SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+            }
+            return 0;
+        }
         case WM_VSCROLL: {
             SCROLLINFO info{sizeof(info), SIF_RANGE | SIF_PAGE | SIF_POS | SIF_TRACKPOS};
             GetScrollInfo(window, SB_VERT, &info);
@@ -4160,9 +7607,35 @@ LRESULT CALLBACK turn_actions_proc(HWND window, UINT message, WPARAM wparam, LPA
             scroll_turn_actions_to(window, turn_actions_scroll_y
                 - static_cast<int>(GET_WHEEL_DELTA_WPARAM(wparam) / WHEEL_DELTA) * 40);
             return 0;
+        case WM_KEYDOWN: {
+            MSG key_message{};
+            key_message.hwnd = GetFocus();
+            key_message.message = message;
+            key_message.wParam = wparam;
+            key_message.lParam = lparam;
+            if (turn_actions_handle_tab(window, key_message)
+                || turn_actions_handle_button_enter(window, key_message)) return 0;
+            break;
+        }
         case WM_COMMAND:
             try {
-                if (LOWORD(wparam) == kRuleProfileChoice && HIWORD(wparam) == CBN_SELCHANGE) {
+                if ((LOWORD(wparam) == kMagicItemCategory || LOWORD(wparam) == kSaleCategory) &&
+                    HIWORD(wparam) == CBN_DROPDOWN &&
+                    reinterpret_cast<HWND>(lparam) == GetDlgItem(window, LOWORD(wparam))) {
+                    PostMessageW(window, kTurnActionsPositionDropdown, LOWORD(wparam), 0);
+                    return 0;
+                }
+                if (handle_commission_input_change(window, wparam, lparam)) return 0;
+                else if (LOWORD(wparam) == kCommissionPicker && HIWORD(wparam) == BN_CLICKED
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kCommissionPicker))
+                    show_commission_reference_picker(window);
+                else if (LOWORD(wparam) == kCommissionPreview && HIWORD(wparam) == BN_CLICKED
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kCommissionPreview))
+                    preview_commission_dialog(window);
+                else if (LOWORD(wparam) == kCommissionApply && HIWORD(wparam) == BN_CLICKED
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kCommissionApply))
+                    apply_commission_dialog(window);
+                else if (LOWORD(wparam) == kRuleProfileChoice && HIWORD(wparam) == CBN_SELCHANGE) {
                     const int selected = static_cast<int>(SendMessageW(
                         GetDlgItem(window, kRuleProfileChoice), CB_GETCURSEL, 0, 0));
                     kingdom.rule_profile = selected == 0 ? pkkm::RuleProfile::Pdf
@@ -4171,7 +7644,14 @@ LRESULT CALLBACK turn_actions_proc(HWND window, UINT message, WPARAM wparam, LPA
                     refresh(GetDlgItem(GetParent(window), kDisplay));
                     SetWindowTextW(window, L"Turn Actions - Rule Profile Updated");
                 } else if (LOWORD(wparam) == kActionSkipOptional) skip_optional_turn_action_step(window);
+                else if (LOWORD(wparam) == kAutoCityStockGenerate && HIWORD(wparam) == BN_CLICKED &&
+                    reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kAutoCityStockGenerate))
+                    generate_auto_city_stock(window);
                 else if (LOWORD(wparam) == kActionOpenGreenbelt) open_greenbelt_from_turn_actions(window);
+                else if (LOWORD(wparam) == kCityStockOverviewButton
+                    && HIWORD(wparam) == BN_CLICKED
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kCityStockOverviewButton))
+                    open_city_stock_overview(window);
                 else if (LOWORD(wparam) == kChecklistOpenConstruction) open_construction_from_checklist(window);
                 else if (LOWORD(wparam) == kChecklistOpenCity) open_city_from_checklist(window);
                 else if (LOWORD(wparam) == kChecklistOpenArmy) open_army_worksheet_from_checklist(window);
@@ -4179,6 +7659,8 @@ LRESULT CALLBACK turn_actions_proc(HWND window, UINT message, WPARAM wparam, LPA
                 else if (LOWORD(wparam) == kChecklistOpenEventResolution) open_event_resolution_from_checklist(window);
                 else if (LOWORD(wparam) == kActionApply) apply_turn_action_dialog(window);
                 else if (LOWORD(wparam) == kActionReverse) reverse_turn_action_dialog(window);
+                else if (LOWORD(wparam) == kEconomyAutoRoll) roll_economy_d20(window);
+                else if (LOWORD(wparam) == kEconomyApply) apply_economy_check_dialog(window);
                 else if (LOWORD(wparam) == kTaxApply) apply_tax_action_dialog(window);
                 else if (LOWORD(wparam) == kWithdrawalApply) apply_gold_withdrawal_dialog(window);
                 else if (LOWORD(wparam) == kDepositApply) apply_gold_deposit_dialog(window);
@@ -4213,8 +7695,9 @@ LRESULT CALLBACK turn_actions_proc(HWND window, UINT message, WPARAM wparam, LPA
                 else if (LOWORD(wparam) == kEventApply) apply_event_dialog(window);
                 else if (LOWORD(wparam) == kEventApplyConsequence) apply_latest_event_consequence_dialog(window);
                 else if (LOWORD(wparam) == kUnrestApply) apply_unrest_dialog(window);
-                else if (LOWORD(wparam) == kCommissionApply) apply_commission_dialog(window);
                 else if (LOWORD(wparam) == kMagicItemApply) apply_magic_item_dialog(window);
+                else if (LOWORD(wparam) == kManualCityOpen && HIWORD(wparam) == BN_CLICKED &&
+                    reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualCityOpen)) open_manual_city_picker(window);
                 else if (LOWORD(wparam) == kSaleApply) apply_valuable_item_sale_dialog(window);
                 else if (LOWORD(wparam) == kChecklistTurnRules)
                     open_turn_rules_window(window);
@@ -4242,6 +7725,11 @@ LRESULT CALLBACK turn_actions_proc(HWND window, UINT message, WPARAM wparam, LPA
             return 0;
         case WM_DESTROY: {
             action_window = nullptr;
+            commission_selection.clear();
+            commission_preview.reset();
+            commission_picker_text_update = false;
+            ++commission_revision;
+            turn_actions_tab_order.clear();
             turn_actions_layout_rects.clear();
             turn_actions_layout_scale_y = 1.0;
             turn_actions_content_height = kTurnActionsContentHeight;
@@ -4414,16 +7902,18 @@ void load_greenbelt_form(HWND window) {
     set_manager_text(window, kGreenbeltClaimTurn, std::to_wstring(hex.claim_turn));
     SendMessageW(GetDlgItem(window, kGreenbeltClaimed), BM_SETCHECK,
         hex.claimed ? BST_CHECKED : BST_UNCHECKED, 0);
-    int settlement_selection = 0;
+    int settlement_selection = hex.settlement_id.empty() ? 0 : -1;
     const HWND settlement_combo = GetDlgItem(window, kGreenbeltSettlement);
     const int settlement_count = static_cast<int>(SendMessageW(
         settlement_combo, CB_GETCOUNT, 0, 0));
-    for (int item = 0; item < settlement_count; ++item) {
-        const LRESULT item_data = SendMessageW(settlement_combo, CB_GETITEMDATA, item, 0);
-        if (item_data > 0 && item_data <= static_cast<LRESULT>(kingdom.settlements.size())
-            && kingdom.settlements[static_cast<size_t>(item_data - 1)].id == hex.settlement_id) {
-            settlement_selection = item;
-            break;
+    if (!hex.settlement_id.empty()) {
+        for (int item = 0; item < settlement_count; ++item) {
+            const LRESULT item_data = SendMessageW(settlement_combo, CB_GETITEMDATA, item, 0);
+            if (item_data > 0 && item_data <= static_cast<LRESULT>(greenbelt_settlement_ids.size())
+                && greenbelt_settlement_ids[static_cast<size_t>(item_data - 1)] == hex.settlement_id) {
+                settlement_selection = item;
+                break;
+            }
         }
     }
     SendMessageW(GetDlgItem(window, kGreenbeltSettlement), CB_SETCURSEL, settlement_selection, 0);
@@ -4456,7 +7946,8 @@ void refresh_greenbelt_hex_list(HWND window) {
 void save_greenbelt_form(HWND window) {
     if (greenbelt_active_index < 0
         || greenbelt_active_index >= static_cast<int>(greenbelt_draft.hexes.size())) return;
-    auto& hex = greenbelt_draft.hexes[static_cast<size_t>(greenbelt_active_index)];
+    auto& target = greenbelt_draft.hexes[static_cast<size_t>(greenbelt_active_index)];
+    auto hex = target;
     hex.terrain = narrow(manager_text(window, kGreenbeltTerrain));
     hex.terrain_notes = narrow(manager_text(window, kGreenbeltTerrainNotes));
     hex.claimed = SendMessageW(GetDlgItem(window, kGreenbeltClaimed), BM_GETCHECK, 0, 0) == BST_CHECKED;
@@ -4467,11 +7958,25 @@ void save_greenbelt_form(HWND window) {
         settlement_combo, CB_GETCURSEL, 0, 0));
     const LRESULT settlement_item = settlement_selection < 0 ? CB_ERR
         : SendMessageW(settlement_combo, CB_GETITEMDATA, settlement_selection, 0);
-    hex.settlement_id = settlement_item <= 0
-        || settlement_item > static_cast<LRESULT>(kingdom.settlements.size())
-        ? std::string{}
-        : kingdom.settlements[static_cast<size_t>(settlement_item - 1)].id;
+    if (settlement_selection >= 0) {
+        if (settlement_item == 0) {
+            hex.settlement_id.clear();
+        } else if (settlement_item < 1
+            || settlement_item > static_cast<LRESULT>(greenbelt_settlement_ids.size())) {
+            throw std::invalid_argument("The selected settlement is no longer available; reopen the Greenbelt map and retry.");
+        } else {
+            const std::string& selected_id = greenbelt_settlement_ids[static_cast<size_t>(settlement_item - 1)];
+            if (selected_id.empty() || std::none_of(kingdom.settlements.begin(), kingdom.settlements.end(),
+                    [&selected_id](const auto& settlement) { return settlement.id == selected_id; }))
+                throw std::invalid_argument("The selected settlement changed; reopen the Greenbelt map and retry.");
+            if (std::count_if(kingdom.settlements.begin(), kingdom.settlements.end(),
+                    [&selected_id](const auto& settlement) { return settlement.id == selected_id; }) != 1)
+                throw std::invalid_argument("The selected settlement ID is no longer unique; reopen the Greenbelt map and retry.");
+            hex.settlement_id = greenbelt_settlement_ids[static_cast<size_t>(settlement_item - 1)];
+        }
+    }
     if (hex.terrain.empty()) throw std::invalid_argument("Greenbelt terrain must not be empty.");
+    target = std::move(hex);
 }
 
 void add_greenbelt_hex(HWND window) {
@@ -4551,11 +8056,32 @@ std::filesystem::path greenbelt_image_path() {
 void seed_greenbelt_calibration_if_empty() {
     const auto& calibration = greenbelt_draft.calibration;
     if (calibration.hex_width > 0.0 && calibration.hex_height > 0.0) return;
-    greenbelt_draft.calibration.origin_x = 132.0;
-    greenbelt_draft.calibration.origin_y = 93.0;
-    greenbelt_draft.calibration.hex_width = 279.0;
-    greenbelt_draft.calibration.hex_height = 322.0;
+    // Calibrated from the 2048x679 reference image and converted to the
+    // bundled 7865x2610 asset's pixel coordinates.
+    greenbelt_draft.calibration.origin_x = 548.783447265625;
+    greenbelt_draft.calibration.origin_y = 327.499263622975;
+    greenbelt_draft.calibration.hex_width = 279.128005126953;
+    greenbelt_draft.calibration.hex_height = 323.450496318115;
     greenbelt_draft.calibration.scale = 1.0;
+}
+
+void migrate_legacy_greenbelt_calibration_if_default() {
+    auto& calibration = greenbelt_draft.calibration;
+    constexpr double epsilon = 1e-9;
+    const auto matches = [epsilon](double actual, double expected) {
+        return std::abs(actual - expected) <= epsilon;
+    };
+    if (!matches(calibration.origin_x, 132.0)
+        || !matches(calibration.origin_y, 93.0)
+        || !matches(calibration.hex_width, 279.0)
+        || !matches(calibration.hex_height, 322.0)
+        || !matches(calibration.scale, 1.0))
+        return;
+    calibration.origin_x = 548.783447265625;
+    calibration.origin_y = 327.499263622975;
+    calibration.hex_width = 279.128005126953;
+    calibration.hex_height = 323.450496318115;
+    calibration.scale = 1.0;
 }
 
 void select_greenbelt_hex_at(HWND window, int q, int r) {
@@ -5010,6 +8536,7 @@ void paint_greenbelt_map(HWND window) {
 
 void create_greenbelt_controls(HWND window) {
     seed_greenbelt_calibration_if_empty();
+    migrate_legacy_greenbelt_calibration_if_default();
     CreateWindowExW(0, L"STATIC",
         L"Greenbelt Map. Claims and improvements are recorded as manual state; Apply never spends BP or changes kingdom totals.",
         WS_CHILD | WS_VISIBLE | SS_LEFT, 18, 10, 1100, 28, window, nullptr, app_instance, nullptr);
@@ -5287,6 +8814,7 @@ void open_greenbelt_popout(HWND owner) {
         && greenbelt_active_index < static_cast<int>(greenbelt_draft.hexes.size()))
         save_greenbelt_form(greenbelt_window);
     seed_greenbelt_calibration_if_empty();
+    migrate_legacy_greenbelt_calibration_if_default();
     greenbelt_alignment_mode = false;
     greenbelt_popout_zoom = 1.0;
     greenbelt_popout_pan_x = 0.0;
@@ -5316,6 +8844,31 @@ void open_greenbelt_popout(HWND owner) {
     UpdateWindow(greenbelt_popout_window);
 }
 
+bool initialize_greenbelt_draft(HWND dashboard) {
+    if (std::any_of(kingdom.settlements.begin(), kingdom.settlements.end(),
+        [](const auto& settlement) { return settlement.id.empty(); })) {
+        MessageBoxW(dashboard,
+            L"Apply Manage Settlements to assign stable IDs before opening the Greenbelt Map Editor.",
+            L"Greenbelt Map", MB_OK | MB_ICONWARNING);
+        return false;
+    }
+
+    auto candidate_draft = kingdom.greenbelt_map;
+    if (candidate_draft.asset_path.empty()) {
+        candidate_draft.asset_path = "Kingmaker-Greenbelt-Map.jpg";
+        candidate_draft.image_width = 7865;
+        candidate_draft.image_height = 2610;
+    }
+    auto candidate_catalog = pkkm::greenbelt_improvement_catalog();
+    greenbelt_draft = std::move(candidate_draft);
+    greenbelt_catalog = std::move(candidate_catalog);
+    greenbelt_active_index = greenbelt_draft.hexes.empty() ? -1 : 0;
+    greenbelt_special_active_index = greenbelt_draft.special_terrain.empty() ? -1 : 0;
+    greenbelt_custom_active_index = greenbelt_draft.custom_improvements.empty() ? -1 : 0;
+    greenbelt_scroll_y = 0;
+    return true;
+}
+
 void open_greenbelt_from_turn_actions(HWND owner) {
     if (!turn_checklist_draft_matches_applied()) {
         MessageBoxW(owner, L"Apply the checklist state before opening the Greenbelt Map Editor.",
@@ -5328,16 +8881,27 @@ void open_greenbelt_from_turn_actions(HWND owner) {
             L"Turn Actions", MB_OK | MB_ICONINFORMATION);
         return;
     }
-    greenbelt_draft = kingdom.greenbelt_map;
-    greenbelt_active_index = greenbelt_draft.hexes.empty() ? -1 : 0;
-    greenbelt_special_active_index = greenbelt_draft.special_terrain.empty() ? -1 : 0;
-    greenbelt_custom_active_index = greenbelt_draft.custom_improvements.empty() ? -1 : 0;
-    greenbelt_scroll_y = 0;
-    open_greenbelt_popout(owner);
+    HWND dashboard = GetAncestor(owner, GA_ROOTOWNER);
+    if (!dashboard || !IsWindow(dashboard) || !GetDlgItem(dashboard, kDisplay)) {
+        MessageBoxW(owner, L"The Greenbelt Map Editor requires the main dashboard owner.",
+            L"Turn Actions", MB_OK | MB_ICONWARNING);
+        return;
+    }
+    if (greenbelt_popout_window && IsWindow(greenbelt_popout_window)) {
+        open_greenbelt_popout(dashboard);
+        return;
+    }
+    if (!initialize_greenbelt_draft(dashboard)) return;
+    open_greenbelt_popout(dashboard);
 }
 
 void update_greenbelt_alignment_status(HWND window) {
     const auto& calibration = greenbelt_draft.calibration;
+    set_manager_text(window, kGreenbeltOriginX, std::to_wstring(calibration.origin_x));
+    set_manager_text(window, kGreenbeltOriginY, std::to_wstring(calibration.origin_y));
+    set_manager_text(window, kGreenbeltHexWidth, std::to_wstring(calibration.hex_width));
+    set_manager_text(window, kGreenbeltHexHeight, std::to_wstring(calibration.hex_height));
+    set_manager_text(window, kGreenbeltScale, std::to_wstring(calibration.scale));
     const std::wstring text = L"Alignment: origin (" + std::to_wstring(calibration.origin_x)
         + L", " + std::to_wstring(calibration.origin_y) + L") | size ("
         + std::to_wstring(calibration.hex_width) + L" x "
@@ -5347,11 +8911,36 @@ void update_greenbelt_alignment_status(HWND window) {
     set_manager_text(window, kGreenbeltAlignmentStatus, text);
 }
 
+void apply_greenbelt_manual_calibration(HWND window) {
+    auto& calibration = greenbelt_draft.calibration;
+    const double origin_x = parse_decimal(manager_text(window, kGreenbeltOriginX));
+    const double origin_y = parse_decimal(manager_text(window, kGreenbeltOriginY));
+    const double hex_width = parse_decimal(manager_text(window, kGreenbeltHexWidth));
+    const double hex_height = parse_decimal(manager_text(window, kGreenbeltHexHeight));
+    const double scale = parse_decimal(manager_text(window, kGreenbeltScale));
+    if (hex_width <= 0.0 || hex_height <= 0.0 || scale <= 0.0)
+        throw std::invalid_argument("Hex width, hex height, and scale must be greater than zero.");
+    calibration.origin_x = origin_x;
+    calibration.origin_y = origin_y;
+    calibration.hex_width = hex_width;
+    calibration.hex_height = hex_height;
+    calibration.scale = scale;
+    update_greenbelt_alignment_status(window);
+    InvalidateRect(window, nullptr, FALSE);
+    if (greenbelt_window && IsWindow(greenbelt_window))
+        InvalidateRect(greenbelt_window, nullptr, FALSE);
+}
+
 void set_greenbelt_alignment_controls_visible(HWND window, bool visible) {
     const int ids[] = {
         kGreenbeltPanLeft, kGreenbeltPanRight, kGreenbeltPanUp, kGreenbeltPanDown,
         kGreenbeltGrowWidth, kGreenbeltShrinkWidth, kGreenbeltGrowHeight,
-        kGreenbeltShrinkHeight, kGreenbeltResetPan, kGreenbeltAlignmentStatus
+        kGreenbeltShrinkHeight, kGreenbeltResetPan, kGreenbeltAlignmentStatus,
+        kGreenbeltOriginX, kGreenbeltOriginY, kGreenbeltHexWidth, kGreenbeltHexHeight,
+        kGreenbeltScale, kGreenbeltApplyCalibration,
+        kGreenbeltCalibrationOriginXLabel, kGreenbeltCalibrationOriginYLabel,
+        kGreenbeltCalibrationWidthLabel, kGreenbeltCalibrationHeightLabel,
+        kGreenbeltCalibrationScaleLabel
     };
     for (const int id : ids)
         ShowWindow(GetDlgItem(window, id), visible ? SW_SHOW : SW_HIDE);
@@ -5404,6 +8993,13 @@ void populate_greenbelt_custom_popup_combo(HWND window, int control_id, bool eff
         if (!value.empty() && std::find(values.begin(), values.end(), value) == values.end())
             values.push_back(value);
     }
+    if (effects) {
+        const std::vector<std::string> signed_examples{
+            "Consumption -1", "Consumption +1", "Economy -1", "Economy +1",
+            "Loyalty -1", "Loyalty +1", "Stability -1", "Stability +1"};
+        for (const auto& value : signed_examples)
+            if (std::find(values.begin(), values.end(), value) == values.end()) values.push_back(value);
+    }
     for (const auto& value : values)
         SendMessageW(combo, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(widen(value).c_str()));
 }
@@ -5440,10 +9036,15 @@ void load_greenbelt_custom_popup_item(HWND window, int index) {
     set_manager_text(window, kGreenbeltCustomPopupName, widen(item.name));
     SendMessageW(GetDlgItem(window, kGreenbeltCustomPopupEffectList), LB_RESETCONTENT, 0, 0);
     SendMessageW(GetDlgItem(window, kGreenbeltCustomPopupCostList), LB_RESETCONTENT, 0, 0);
-    const auto effects = item.effects.empty() && !item.effect_preview.empty()
+    auto effects = item.effects.empty() && !item.effect_preview.empty()
         ? std::vector<std::string>{item.effect_preview} : item.effects;
+    if (effects.empty()) {
+        for (const auto& effect : item.stat_effects)
+            effects.push_back(effect.stat + (effect.delta >= 0 ? " +" : " ") + std::to_string(effect.delta));
+    }
     const auto costs = item.costs.empty() && !item.cost_description.empty()
         ? std::vector<std::string>{item.cost_description} : item.costs;
+    set_manager_text(window, kGreenbeltCustomPopupBpCost, std::to_wstring(item.bp_cost));
     for (const auto& value : effects)
         SendMessageW(GetDlgItem(window, kGreenbeltCustomPopupEffectList), LB_ADDSTRING, 0,
             reinterpret_cast<LPARAM>(widen(value).c_str()));
@@ -5488,6 +9089,25 @@ void remove_greenbelt_custom_popup_value(HWND window, int list_id) {
     if (selected >= 0) SendMessageW(list, LB_DELETESTRING, selected, 0);
 }
 
+bool parse_custom_stat_effect_text(const std::string& value, pkkm::CustomStatEffect& result) {
+    const auto separator = value.rfind(' ');
+    if (separator == std::string::npos || separator == 0 || separator + 1 >= value.size()) return false;
+    const std::string stat = value.substr(0, separator);
+    const auto number = value.substr(separator + 1);
+    static const std::vector<std::string> supported_stats{
+        "Economy", "Loyalty", "Stability", "Defense", "Unrest", "Consumption"};
+    if (std::find(supported_stats.begin(), supported_stats.end(), stat) == supported_stats.end()) return false;
+    try {
+        std::size_t consumed = 0;
+        const int delta = std::stoi(number, &consumed);
+        if (consumed != number.size() || delta == 0) return false;
+        result = {stat, delta};
+        return true;
+    } catch (const std::exception&) {
+        return false;
+    }
+}
+
 void commit_greenbelt_custom_popup(HWND window, bool add_to_selected_hex) {
     const bool editing = greenbelt_custom_popup_edit_index >= 0
         && greenbelt_custom_popup_edit_index < static_cast<int>(greenbelt_draft.custom_improvements.size());
@@ -5501,7 +9121,16 @@ void commit_greenbelt_custom_popup(HWND window, bool add_to_selected_hex) {
         ? greenbelt_draft.custom_improvements[static_cast<size_t>(greenbelt_custom_popup_edit_index)].id
         : greenbelt_custom_id_for_name(item.name);
     item.effects = greenbelt_custom_popup_values(window, kGreenbeltCustomPopupEffectList);
+    for (const auto& effect : item.effects) {
+        pkkm::CustomStatEffect structured;
+        if (parse_custom_stat_effect_text(effect, structured)) item.stat_effects.push_back(structured);
+    }
     item.costs = greenbelt_custom_popup_values(window, kGreenbeltCustomPopupCostList);
+    item.bp_cost = parse_integer(manager_text(window, kGreenbeltCustomPopupBpCost));
+    if (item.effects.size() > 5)
+        throw std::invalid_argument("Custom improvements support at most five effect entries.");
+    if (item.bp_cost < 0)
+        throw std::invalid_argument("BP cost cannot be negative.");
     item.effect_preview = item.effects.empty() ? std::string{} : item.effects.front();
     item.cost_description = item.costs.empty() ? std::string{} : item.costs.front();
     item.manual_only = SendMessageW(GetDlgItem(window, kGreenbeltCustomPopupManual), BM_GETCHECK, 0, 0) == BST_CHECKED;
@@ -5593,7 +9222,7 @@ LRESULT CALLBACK greenbelt_custom_popup_proc(HWND window, UINT message, WPARAM w
             manager_edit(window, kGreenbeltCustomPopupId, L"custom.improvement", 140, 20, 430);
             SendMessageW(GetDlgItem(window, kGreenbeltCustomPopupId), EM_SETREADONLY, TRUE, 0);
             manager_label(window, L"Name", 20, 54, 110); manager_edit(window, kGreenbeltCustomPopupName, L"", 140, 54, 430);
-            manager_label(window, L"Effects", 20, 88, 110);
+            manager_label(window, L"Effects (max 5)", 20, 88, 110);
             CreateWindowExW(WS_EX_CLIENTEDGE, L"COMBOBOX", L"",
                 WS_CHILD | WS_VISIBLE | CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL,
                 140, 88, 360, 180, window,
@@ -5632,6 +9261,8 @@ LRESULT CALLBACK greenbelt_custom_popup_proc(HWND window, UINT message, WPARAM w
             CreateWindowExW(0, L"BUTTON", L"Manual only", WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX,
                 140, 380, 120, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kGreenbeltCustomPopupManual)), app_instance, nullptr);
             CheckDlgButton(window, kGreenbeltCustomPopupManual, BST_CHECKED);
+            manager_label(window, L"BP cost", 280, 380, 60);
+            manager_edit(window, kGreenbeltCustomPopupBpCost, L"0", 345, 378, 75);
             CreateWindowExW(0, L"BUTTON", L"Add/Close", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON,
                 390, 420, 105, 30, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kGreenbeltCustomPopupAdd)), app_instance, nullptr);
             CreateWindowExW(0, L"BUTTON", L"Save + Add to Hex", WS_CHILD | WS_VISIBLE,
@@ -5796,12 +9427,30 @@ LRESULT CALLBACK greenbelt_popout_proc(HWND window, UINT message, WPARAM wparam,
                 535, 44, 80, 26, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kGreenbeltResetPan)), app_instance, nullptr);
             CreateWindowExW(0, L"STATIC", L"Click a map hex to select or create it. Drag the map while zoomed to pan.",
                 WS_CHILD | WS_VISIBLE | SS_LEFT, 435, 14, 450, 22, window, nullptr, app_instance, nullptr);
+            CreateWindowExW(0, L"STATIC", L"X", WS_CHILD | WS_VISIBLE | SS_LEFT,
+                10, 78, 18, 20, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kGreenbeltCalibrationOriginXLabel)), app_instance, nullptr);
+            manager_edit(window, kGreenbeltOriginX, L"0", 30, 76, 82);
+            CreateWindowExW(0, L"STATIC", L"Y", WS_CHILD | WS_VISIBLE | SS_LEFT,
+                120, 78, 18, 20, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kGreenbeltCalibrationOriginYLabel)), app_instance, nullptr);
+            manager_edit(window, kGreenbeltOriginY, L"0", 140, 76, 82);
+            CreateWindowExW(0, L"STATIC", L"W", WS_CHILD | WS_VISIBLE | SS_LEFT,
+                230, 78, 18, 20, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kGreenbeltCalibrationWidthLabel)), app_instance, nullptr);
+            manager_edit(window, kGreenbeltHexWidth, L"0", 250, 76, 82);
+            CreateWindowExW(0, L"STATIC", L"H", WS_CHILD | WS_VISIBLE | SS_LEFT,
+                340, 78, 18, 20, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kGreenbeltCalibrationHeightLabel)), app_instance, nullptr);
+            manager_edit(window, kGreenbeltHexHeight, L"0", 360, 76, 82);
+            CreateWindowExW(0, L"STATIC", L"Scale", WS_CHILD | WS_VISIBLE | SS_LEFT,
+                450, 78, 42, 20, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kGreenbeltCalibrationScaleLabel)), app_instance, nullptr);
+            manager_edit(window, kGreenbeltScale, L"1", 495, 76, 82);
+            CreateWindowExW(0, L"BUTTON", L"Apply Calibration", WS_CHILD | WS_VISIBLE,
+                585, 76, 125, 26, window,
+                reinterpret_cast<HMENU>(static_cast<INT_PTR>(kGreenbeltApplyCalibration)), app_instance, nullptr);
             CreateWindowExW(0, L"BUTTON", L"Apply", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON,
                 930, 10, 90, 28, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kGreenbeltApply)), app_instance, nullptr);
             CreateWindowExW(0, L"BUTTON", L"Close", WS_CHILD | WS_VISIBLE,
                 1030, 10, 90, 28, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kGreenbeltPopoutClose)), app_instance, nullptr);
             CreateWindowExW(0, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_LEFT,
-                10, 78, 830, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kGreenbeltAlignmentStatus)), app_instance, nullptr);
+                10, 110, 830, 24, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kGreenbeltAlignmentStatus)), app_instance, nullptr);
             CreateWindowExW(0, L"STATIC", L"Selected hex", WS_CHILD | WS_VISIBLE | SS_LEFT,
                 860, 112, 330, 22, window, nullptr, app_instance, nullptr);
             manager_label(window, L"Q", 860, 140, 100); manager_value(window, kGreenbeltQ, L"", 970, 140, 220);
@@ -5862,12 +9511,16 @@ LRESULT CALLBACK greenbelt_popout_proc(HWND window, UINT message, WPARAM wparam,
             const int none_index = static_cast<int>(SendMessageW(settlement_combo, CB_ADDSTRING, 0,
                 reinterpret_cast<LPARAM>(L"(none)")));
             SendMessageW(settlement_combo, CB_SETITEMDATA, none_index, 0);
-            for (size_t index = 0; index < kingdom.settlements.size(); ++index) {
-                const auto& settlement = kingdom.settlements[index];
+            greenbelt_settlement_ids.clear();
+            greenbelt_settlement_ids.reserve(kingdom.settlements.size());
+            for (const auto& settlement : kingdom.settlements) {
+                if (settlement.id.empty()) continue;
+                greenbelt_settlement_ids.push_back(settlement.id);
                 const auto label = widen(settlement.name) + L" [" + widen(settlement.id) + L"]";
                 const int item_index = static_cast<int>(SendMessageW(settlement_combo, CB_ADDSTRING, 0,
                     reinterpret_cast<LPARAM>(label.c_str())));
-                SendMessageW(settlement_combo, CB_SETITEMDATA, item_index, static_cast<LPARAM>(index + 1));
+                SendMessageW(settlement_combo, CB_SETITEMDATA, item_index,
+                    static_cast<LPARAM>(greenbelt_settlement_ids.size()));
             }
             SendMessageW(settlement_combo, CB_SETCURSEL, none_index, 0);
             const HWND improvement_combo = GetDlgItem(window, kGreenbeltImprovement);
@@ -6000,6 +9653,12 @@ LRESULT CALLBACK greenbelt_popout_proc(HWND window, UINT message, WPARAM wparam,
                 greenbelt_popout_pan_x = 0.0;
                 greenbelt_popout_pan_y = 0.0;
                 InvalidateRect(window, nullptr, FALSE);
+            } else if (LOWORD(wparam) == kGreenbeltApplyCalibration) {
+                try {
+                    apply_greenbelt_manual_calibration(window);
+                } catch (const std::exception& error) {
+                    MessageBoxW(window, widen(error.what()).c_str(), L"Greenbelt Alignment", MB_OK | MB_ICONWARNING);
+                }
             } else if (LOWORD(wparam) == kGreenbeltApply) {
                 try {
                     apply_greenbelt(window);
@@ -6070,6 +9729,7 @@ LRESULT CALLBACK greenbelt_popout_proc(HWND window, UINT message, WPARAM wparam,
             if (greenbelt_custom_popup_window && IsWindow(greenbelt_custom_popup_window))
                 DestroyWindow(greenbelt_custom_popup_window);
             greenbelt_popout_window = nullptr;
+            greenbelt_settlement_ids.clear();
             greenbelt_popout_layout_width = 1250;
             return 0;
     }
@@ -6390,6 +10050,7 @@ LRESULT CALLBACK turn_checklist_proc(HWND window, UINT message, WPARAM wparam, L
             layout_turn_checklist_controls(window);
             return 0;
         case WM_COMMAND:
+            try {
             if (LOWORD(wparam) >= kChecklistControlBase
                 && LOWORD(wparam) < kChecklistControlBase + static_cast<int>(checklist_controls.size())
                 && HIWORD(wparam) == BN_CLICKED) {
@@ -6413,6 +10074,11 @@ LRESULT CALLBACK turn_checklist_proc(HWND window, UINT message, WPARAM wparam, L
                 open_turn_actions_from_checklist(window);
             else if (LOWORD(wparam) == kChecklistTurnRules)
                 open_turn_rules_window(window);
+            else if (LOWORD(wparam) == kChecklistApplyProgress)
+                apply_turn_checklist(window, false);
+            else if (LOWORD(wparam) == kChecklistEventLastTurn && HIWORD(wparam) == BN_CLICKED &&
+                reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kChecklistEventLastTurn))
+                refresh_turn_transition_preview(window);
             else if (LOWORD(wparam) == kChecklistApply) advance_to_next_turn_from_checklist(window);
             else if (LOWORD(wparam) == kChecklistCancel) {
                 checklist_review_index = -1;
@@ -6421,10 +10087,21 @@ LRESULT CALLBACK turn_checklist_proc(HWND window, UINT message, WPARAM wparam, L
                     [](const auto& progress) { return progress.turn == kingdom.turn; });
                 checklist_skipped_step_ids = record == kingdom.turn_progress.end()
                     ? std::vector<std::string>{} : record->skipped_step_ids;
+                CheckDlgButton(window, kChecklistEventLastTurn, BST_UNCHECKED);
+                refresh_turn_transition_preview(window);
                 refresh_turn_checklist_guidance(window);
                 refresh_turn_checklist_phase_summary(window);
             }
             else if (LOWORD(wparam) == kChecklistClose) DestroyWindow(window);
+            } catch (const std::exception& error) {
+                // A failed repaint must not replace the command failure or
+                // allow an exception to escape the Win32 window procedure.
+                try {
+                    refresh_turn_checklist_guidance(window);
+                    refresh_turn_checklist_phase_summary(window);
+                } catch (...) {}
+                MessageBoxW(window, widen(error.what()).c_str(), L"Turn checklist", MB_OK | MB_ICONWARNING);
+            }
             return 0;
         case WM_CLOSE:
             DestroyWindow(window);
@@ -6509,7 +10186,12 @@ LRESULT CALLBACK main_proc(HWND window, UINT message, WPARAM wparam, LPARAM lpar
         case WM_COMMAND:
             command(window, LOWORD(wparam));
             return 0;
-        case WM_DESTROY:
+        case WM_CLOSE:
+            if (dashboard_confirmation_active) return 0;
+            DestroyWindow(window);
+            return 0;
+        case WM_DESTROY: {
+            if (manual_stock_window && IsWindow(manual_stock_window)) DestroyWindow(manual_stock_window);
             if (editor_window && IsWindow(editor_window)) DestroyWindow(editor_window);
             if (settlement_window && IsWindow(settlement_window)) DestroyWindow(settlement_window);
             if (checklist_window && IsWindow(checklist_window)) DestroyWindow(checklist_window);
@@ -6520,11 +10202,713 @@ LRESULT CALLBACK main_proc(HWND window, UINT message, WPARAM wparam, LPARAM lpar
             if (army_window && IsWindow(army_window)) DestroyWindow(army_window);
             PostQuitMessage(0);
             return 0;
+        }
+    }
+    return DefWindowProcW(window, message, wparam, lparam);
+}
+
+LRESULT CALLBACK manual_stock_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
+    if (message == WM_GETMINMAXINFO && manual_stock_scroll_enabled) {
+        const bool wondrous_reference = manual_stock_target_snapshot.audit
+            && manual_stock_target_snapshot.audit->category == "Wondrous items";
+        set_minimum_track_size(lparam,
+            wondrous_reference ? manual_stock_reference_window_width(window) : 680, 420);
+        return 0;
+    }
+    switch (message) {
+        case WM_CREATE: {
+            const bool eyes_reference = manual_stock_target_snapshot.audit
+                && manual_stock_target_snapshot.audit->category == "Wondrous items";
+            const bool weapon_reference = manual_stock_target_snapshot.state == "manual_resolution"
+                && manual_stock_target_snapshot.audit
+                && manual_stock_target_snapshot.audit->category == "Weapons"
+                && manual_stock_target_snapshot.audit->source_profile == "d20pfsrd-all-captured"
+                && manual_stock_target_snapshot.source_table == "Weapons"
+                && (manual_stock_target_snapshot.tier == "minor" || manual_stock_target_snapshot.tier == "medium"
+                    || manual_stock_target_snapshot.tier == "major")
+                && (manual_stock_target_snapshot.audit->variant == "lesser"
+                    || manual_stock_target_snapshot.audit->variant == "greater");
+            const bool armor_reference = manual_stock_target_snapshot.state == "manual_resolution"
+                && manual_stock_target_snapshot.audit
+                && manual_stock_target_snapshot.audit->category == "Armor and shields"
+                && manual_stock_target_snapshot.audit->source_profile == "d20pfsrd-all-captured"
+                && manual_stock_target_snapshot.source_table == "Armor and shields"
+                && (manual_stock_target_snapshot.tier == "minor" || manual_stock_target_snapshot.tier == "medium"
+                    || manual_stock_target_snapshot.tier == "major")
+                && (manual_stock_target_snapshot.audit->variant == "lesser"
+                    || manual_stock_target_snapshot.audit->variant == "greater");
+            const bool type_reference = eyes_reference
+                && manual_stock_target_snapshot.state == "manual_resolution";
+            const int resolution_top = type_reference ? 6120
+                : (armor_reference ? 365 : (eyes_reference ? 268 : (weapon_reference ? 470 : 169)));
+            const wchar_t* guidance = type_reference
+                ? L"Pending Wondrous references are read-only; resolve stock manually below."
+                : (armor_reference
+                    ? L"Lesser-minor armor and greater-minor, medium, or major specific d100. Shield routing may be unresolved; the saved parent d100 remains fixed. Preview is read-only."
+                    : (weapon_reference
+                    ? L"Specific-weapon tables: all tiers; other branches remain manual. Preview is read-only."
+                    : (eyes_reference
+                    ? L"Pending eyes reference. Select a table and d100; no stock routing occurs."
+                    : L"Preview spell level or rod; stock stays pending.")));
+            CreateWindowExW(0, L"STATIC", guidance,
+                WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 16,
+                armor_reference ? 640 : ((eyes_reference || weapon_reference) ? 680 : 470),
+                armor_reference ? 34 : 24,
+                window, nullptr, app_instance, nullptr);
+            CreateWindowExW(0, L"STATIC", L"Roll", WS_CHILD | WS_VISIBLE | SS_LEFT,
+                20, 52, 45, 22, window,
+                reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockSpellRollLabel)), app_instance, nullptr);
+            CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"1", WS_CHILD | WS_VISIBLE | ES_NUMBER | WS_TABSTOP,
+                70, 49, 70, 24, window,
+                reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockSpellRoll)), app_instance, nullptr);
+            CreateWindowExW(0, L"BUTTON", L"Preview d100", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON,
+                155, 47, 125, 28, window,
+                reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockSpellRun)), app_instance, nullptr);
+            CreateWindowExW(0, L"BUTTON", L"Stage Roll", WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_DISABLED,
+                290, 47, 110, 28, window,
+                reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockStageRoll)), app_instance, nullptr);
+            CreateWindowExW(0, L"STATIC", L"No preview requested.", WS_CHILD | WS_VISIBLE | SS_LEFT,
+                20, 88, 470, 22, window,
+                reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockSpellPreview)), app_instance, nullptr);
+            CreateWindowExW(0, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_LEFT,
+                20, 116, 470, 44, window,
+                reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockSpellStatus)), app_instance, nullptr);
+            if (weapon_reference) {
+                manager_label(window, L"Specific-weapon nested d100 (optional)", 20, 176, 270);
+                CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"",
+                    WS_CHILD | WS_VISIBLE | ES_NUMBER | WS_TABSTOP,
+                    300, 172, 90, 24, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockWeaponRoll)), app_instance, nullptr);
+                CreateWindowExW(0, L"BUTTON", L"Preview weapon", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+                    410, 170, 150, 28, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockWeaponPreview)), app_instance, nullptr);
+                CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"Enter a nested d100, or leave blank for the parent branch.",
+                    WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | WS_VSCROLL | WS_TABSTOP,
+                    20, 208, 640, 240, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockWeaponStatus)), app_instance, nullptr);
+            }
+            if (armor_reference) {
+                CreateWindowExW(0, L"STATIC", L"Armor parent reference - all tiers (read-only)",
+                    WS_CHILD | WS_VISIBLE | SS_LEFT, 20, 54, 640, 22, window,
+                    nullptr, app_instance, nullptr);
+                manager_label(window, L"Choice", 20, 87, 70);
+                const HWND choice = CreateWindowExW(0, L"COMBOBOX", L"",
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST | WS_VSCROLL,
+                    95, 82, 135, 120, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockArmorChoice)), app_instance, nullptr);
+                SendMessageW(choice, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Armor"));
+                SendMessageW(choice, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Shield"));
+                SendMessageW(choice, CB_SETCURSEL, 0, 0);
+                manager_label(window, L"Specific d100 (optional)", 245, 87, 155);
+                CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"",
+                    WS_CHILD | WS_VISIBLE | ES_NUMBER | WS_TABSTOP,
+                    405, 82, 80, 24, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockArmorRoll)), app_instance, nullptr);
+                CreateWindowExW(0, L"BUTTON", L"Preview Armor", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+                    500, 80, 145, 28, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockArmorPreview)), app_instance, nullptr);
+                CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"No preview requested.",
+                    WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | WS_VSCROLL | WS_TABSTOP,
+                    20, 118, 640, 230, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockArmorStatus)), app_instance, nullptr);
+                for (int id : {kManualStockSpellRoll, kManualStockSpellRun, kManualStockStageRoll,
+                        kManualStockSpellPreview, kManualStockSpellStatus, kManualStockSpellRollLabel})
+                    ShowWindow(GetDlgItem(window, id), SW_HIDE);
+            }
+            if (type_reference) {
+                manager_value(window, kManualStockWondrousRollLabel, L"Type d100", 20, 51, 100);
+                CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"1",
+                    WS_CHILD | WS_VISIBLE | ES_NUMBER | WS_TABSTOP,
+                    125, 48, 65, 24, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockWondrousRoll)), app_instance, nullptr);
+                CreateWindowExW(0, L"BUTTON", L"Preview Wondrous Type",
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+                    205, 46, 220, 28, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockWondrousPreview)), app_instance, nullptr);
+                CreateWindowExW(0, L"EDIT", L"Enter a roll from 1 to 100.",
+                    WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL,
+                    20, 84, 620, 220, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockWondrousStatus)), app_instance, nullptr);
+                manager_label(window, L"Belt table", 20, 315, 100);
+                const HWND belt_tier = CreateWindowExW(0, L"COMBOBOX", L"",
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST | WS_VSCROLL,
+                    125, 312, 210, 170, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockBeltTier)), app_instance, nullptr);
+                for (const wchar_t* label : {L"Lesser Minor", L"Greater Minor", L"Lesser Medium",
+                        L"Greater Medium", L"Lesser Major", L"Greater Major"})
+                    SendMessageW(belt_tier, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label));
+                SendMessageW(belt_tier, CB_SETCURSEL, 0, 0);
+                manager_label(window, L"d100", 350, 315, 45);
+                CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"1", WS_CHILD | WS_VISIBLE | ES_NUMBER | WS_TABSTOP,
+                    395, 312, 65, 24, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockBeltRoll)), app_instance, nullptr);
+                CreateWindowExW(0, L"BUTTON", L"Preview Belt table", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+                    470, 310, 155, 28, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockBeltPreview)), app_instance, nullptr);
+                CreateWindowExW(0, L"EDIT", L"Select a Belt table and d100.", WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL,
+                    20, 348, 620, 360, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockBeltStatus)), app_instance, nullptr);
+                manager_label(window, L"Body table", 20, 719, 100);
+                const HWND body_tier = CreateWindowExW(0, L"COMBOBOX", L"",
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST | WS_VSCROLL,
+                    125, 716, 210, 170, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockBodyTier)), app_instance, nullptr);
+                for (const wchar_t* label : {L"Lesser Minor", L"Greater Minor", L"Lesser Medium",
+                        L"Greater Medium", L"Lesser Major", L"Greater Major"})
+                    SendMessageW(body_tier, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label));
+                SendMessageW(body_tier, CB_SETCURSEL, 0, 0);
+                manager_label(window, L"d100", 350, 719, 45);
+                CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"1", WS_CHILD | WS_VISIBLE | ES_NUMBER | WS_TABSTOP,
+                    395, 716, 65, 24, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockBodyRoll)), app_instance, nullptr);
+                CreateWindowExW(0, L"BUTTON", L"Preview Body table", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+                    470, 714, 180, 28, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockBodyPreview)), app_instance, nullptr);
+                CreateWindowExW(0, L"EDIT", L"Select a Body table and d100.", WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL,
+                    20, 752, 620, 360, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockBodyStatus)), app_instance, nullptr);
+                manager_label(window, L"Chest table", 20, 1123, 100);
+                const HWND chest_tier = CreateWindowExW(0, L"COMBOBOX", L"",
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST | WS_VSCROLL,
+                    125, 1120, 210, 170, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockChestTier)), app_instance, nullptr);
+                for (const wchar_t* label : {L"Lesser Minor", L"Greater Minor", L"Lesser Medium",
+                        L"Greater Medium", L"Lesser Major", L"Greater Major"})
+                    SendMessageW(chest_tier, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label));
+                manager_label(window, L"d100", 350, 1123, 45);
+                CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"1", WS_CHILD | WS_VISIBLE | ES_NUMBER | WS_TABSTOP,
+                    395, 1120, 65, 24, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockChestRoll)), app_instance, nullptr);
+                CreateWindowExW(0, L"BUTTON", L"Preview Chest table", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+                    470, 1118, 190, 28, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockChestPreview)), app_instance, nullptr);
+                CreateWindowExW(0, L"EDIT", L"Select a Chest table and d100.", WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL,
+                    20, 1156, 620, 520, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockChestStatus)), app_instance, nullptr);
+                manager_label(window, L"Head table", 20, 1691, 100);
+                const HWND head_tier = CreateWindowExW(0, L"COMBOBOX", L"",
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST | WS_VSCROLL,
+                    125, 1688, 210, 170, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockHeadTier)), app_instance, nullptr);
+                for (const wchar_t* label : {L"Lesser Minor", L"Greater Minor", L"Lesser Medium",
+                        L"Greater Medium", L"Lesser Major", L"Greater Major"})
+                    SendMessageW(head_tier, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label));
+                manager_label(window, L"d100", 350, 1691, 45);
+                CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"1", WS_CHILD | WS_VISIBLE | ES_NUMBER | WS_TABSTOP,
+                    395, 1688, 65, 24, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockHeadRoll)), app_instance, nullptr);
+                CreateWindowExW(0, L"BUTTON", L"Preview Head table", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+                    470, 1686, 190, 28, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockHeadPreview)), app_instance, nullptr);
+                CreateWindowExW(0, L"EDIT", L"Choose a Head table and enter a d100 result.",
+                    WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL,
+                    20, 1724, 620, 560, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockHeadStatus)), app_instance, nullptr);
+                manager_label(window, L"Feet table", 20, 2291, 100);
+                const HWND feet_tier = CreateWindowExW(0, L"COMBOBOX", L"",
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST | WS_VSCROLL,
+                    125, 2288, 210, 170, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockFeetTier)), app_instance, nullptr);
+                for (const wchar_t* label : {L"Lesser Minor", L"Greater Minor", L"Lesser Medium",
+                        L"Greater Medium", L"Lesser Major", L"Greater Major"})
+                    SendMessageW(feet_tier, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label));
+                manager_label(window, L"d100", 350, 2291, 45);
+                CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"1", WS_CHILD | WS_VISIBLE | ES_NUMBER | WS_TABSTOP,
+                    395, 2288, 65, 24, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockFeetRoll)), app_instance, nullptr);
+                CreateWindowExW(0, L"BUTTON", L"Preview Feet table", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+                    470, 2286, 190, 28, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockFeetPreview)), app_instance, nullptr);
+                CreateWindowExW(0, L"EDIT", L"Choose a Feet table and enter a d100 result.",
+                    WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL,
+                    20, 2324, 620, 560, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockFeetStatus)), app_instance, nullptr);
+                manager_label(window, L"Neck table", 20, 2899, 100);
+                const HWND neck_tier = CreateWindowExW(0, L"COMBOBOX", L"",
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST | WS_VSCROLL,
+                    125, 2896, 210, 170, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockNeckTier)), app_instance, nullptr);
+                for (const wchar_t* label : {L"Lesser Minor", L"Greater Minor", L"Lesser Medium",
+                        L"Greater Medium", L"Lesser Major", L"Greater Major"})
+                    SendMessageW(neck_tier, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label));
+                manager_label(window, L"d100", 350, 2899, 45);
+                CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"1", WS_CHILD | WS_VISIBLE | ES_NUMBER | WS_TABSTOP,
+                    395, 2896, 65, 24, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockNeckRoll)), app_instance, nullptr);
+                CreateWindowExW(0, L"BUTTON", L"Preview Neck table", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+                    470, 2894, 190, 28, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockNeckPreview)), app_instance, nullptr);
+                CreateWindowExW(0, L"EDIT", L"Choose a Neck table and enter a d100 result.",
+                    WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL, 20, 2932, 620, 560, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockNeckStatus)), app_instance, nullptr);
+                manager_label(window, L"Shoulders table", 20, 3499, 100);
+                const HWND shoulders_tier = CreateWindowExW(0, L"COMBOBOX", L"",
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST | WS_VSCROLL,
+                    125, 3496, 210, 170, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockShouldersTier)), app_instance, nullptr);
+                for (const wchar_t* label : {L"Lesser Minor", L"Greater Minor", L"Lesser Medium",
+                        L"Greater Medium", L"Lesser Major", L"Greater Major"})
+                    SendMessageW(shoulders_tier, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label));
+                manager_label(window, L"d100", 350, 3499, 45);
+                CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"1", WS_CHILD | WS_VISIBLE | ES_NUMBER | WS_TABSTOP,
+                    395, 3496, 65, 24, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockShouldersRoll)), app_instance, nullptr);
+                CreateWindowExW(0, L"BUTTON", L"Preview Shoulders table", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+                    470, 3494, 190, 28, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockShouldersPreview)), app_instance, nullptr);
+                CreateWindowExW(0, L"EDIT", L"Choose a Shoulders table and enter a d100 result.",
+                    WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL, 20, 3532, 620, 560, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockShouldersStatus)), app_instance, nullptr);
+                manager_label(window, L"Hand table", 20, 4099, 100);
+                const HWND hand_tier = CreateWindowExW(0, L"COMBOBOX", L"",
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST | WS_VSCROLL,
+                    125, 4096, 210, 170, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockHandTier)), app_instance, nullptr);
+                for (const wchar_t* label : {L"Lesser Minor", L"Greater Minor", L"Lesser Medium",
+                        L"Greater Medium", L"Lesser Major", L"Greater Major"})
+                    SendMessageW(hand_tier, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label));
+                manager_label(window, L"d100", 350, 4099, 45);
+                CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"1", WS_CHILD | WS_VISIBLE | ES_NUMBER | WS_TABSTOP,
+                    395, 4096, 65, 24, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockHandRoll)), app_instance, nullptr);
+                CreateWindowExW(0, L"BUTTON", L"Preview Hand table", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+                    470, 4094, 190, 28, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockHandPreview)), app_instance, nullptr);
+                CreateWindowExW(0, L"EDIT", L"Choose a Hand table and enter a d100 result.",
+                    WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL, 20, 4132, 620, 560, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockHandStatus)), app_instance, nullptr);
+                manager_label(window, L"Wrists table", 20, 4699, 100);
+                const HWND wrists_tier = CreateWindowExW(0, L"COMBOBOX", L"",
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST | WS_VSCROLL,
+                    125, 4696, 210, 170, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockWristsTier)), app_instance, nullptr);
+                for (const wchar_t* label : {L"Lesser Minor", L"Greater Minor", L"Lesser Medium",
+                        L"Greater Medium", L"Lesser Major", L"Greater Major"})
+                    SendMessageW(wrists_tier, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label));
+                manager_label(window, L"d100", 350, 4699, 45);
+                CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"1", WS_CHILD | WS_VISIBLE | ES_NUMBER | WS_TABSTOP,
+                    395, 4696, 65, 24, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockWristsRoll)), app_instance, nullptr);
+                CreateWindowExW(0, L"BUTTON", L"Preview Wrists table", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+                    470, 4694, 190, 28, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockWristsPreview)), app_instance, nullptr);
+                CreateWindowExW(0, L"EDIT", L"Choose a Wrists table and enter a d100 result.",
+                    WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL, 20, 4732, 620, 560, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockWristsStatus)), app_instance, nullptr);
+                manager_label(window, L"Slotless table", 20, 5299, 100);
+                const HWND slotless_tier = CreateWindowExW(0, L"COMBOBOX", L"",
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST | WS_VSCROLL,
+                    125, 5296, 210, 170, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockSlotlessTier)), app_instance, nullptr);
+                for (const wchar_t* label : {L"Lesser Minor", L"Greater Minor", L"Lesser Medium",
+                        L"Greater Medium", L"Lesser Major", L"Greater Major"})
+                    SendMessageW(slotless_tier, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label));
+                manager_label(window, L"d100", 350, 5299, 45);
+                CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"1", WS_CHILD | WS_VISIBLE | ES_NUMBER | WS_TABSTOP,
+                    395, 5296, 65, 24, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockSlotlessRoll)), app_instance, nullptr);
+                CreateWindowExW(0, L"BUTTON", L"Preview Slotless table", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+                    470, 5294, 208, 28, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockSlotlessPreview)), app_instance, nullptr);
+                CreateWindowExW(0, L"EDIT", L"Choose a Slotless table and enter a d100 result.",
+                    WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL, 20, 5332, 620, 560, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockSlotlessStatus)), app_instance, nullptr);
+            }
+            if (eyes_reference) {
+                const int eyes_row_top = type_reference ? 5904 : 48;
+                const int eyes_status_top = type_reference ? 5940 : 84;
+                manager_label(window, L"Eyes table", 20, eyes_row_top + 3, 100);
+                const HWND tier = CreateWindowExW(0, L"COMBOBOX", L"",
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST | WS_VSCROLL,
+                    125, eyes_row_top, 210, 170, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockEyesTier)), app_instance, nullptr);
+                for (const wchar_t* label : {L"Lesser Minor", L"Greater Minor", L"Lesser Medium",
+                        L"Greater Medium", L"Lesser Major", L"Greater Major"})
+                    SendMessageW(tier, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(label));
+                SendMessageW(tier, CB_SETCURSEL, 0, 0);
+                manager_label(window, L"d100", 350, eyes_row_top + 3, 45);
+                CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"1", WS_CHILD | WS_VISIBLE | ES_NUMBER | WS_TABSTOP,
+                    395, eyes_row_top, 65, 24, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockEyesRoll)), app_instance, nullptr);
+                CreateWindowExW(0, L"BUTTON", L"Preview reference", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+                    470, eyes_row_top - 2, 155, 28, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockEyesPreview)), app_instance, nullptr);
+                CreateWindowExW(0, L"EDIT", L"Select a tier and roll.", WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL,
+                    20, eyes_status_top, 620, 170, window,
+                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockEyesStatus)), app_instance, nullptr);
+                for (int id : {kManualStockSpellRoll, kManualStockSpellRun, kManualStockStageRoll,
+                        kManualStockSpellPreview, kManualStockSpellStatus, kManualStockSpellRollLabel})
+                    ShowWindow(GetDlgItem(window, id), SW_HIDE);
+                SetWindowPos(window, nullptr, 0, 0, manual_stock_reference_window_width(window), type_reference ? 720 : 475,
+                    SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+            }
+            manager_label(window, L"Item name", 20, resolution_top, 100);
+            manager_edit(window, kManualStockName, L"", 130, resolution_top, 340);
+            manager_label(window, L"Price gp (opt.)", 20, resolution_top + 32, 120);
+            manager_edit(window, kManualStockPrice, L"", 145, resolution_top + 32, 140);
+            manager_label(window, L"Provenance", 20, resolution_top + 64, 100);
+            manager_edit(window, kManualStockProvenance, L"", 130, resolution_top + 64, 340);
+            for (int id : {kManualStockName, kManualStockPrice, kManualStockProvenance}) {
+                const HWND input = GetDlgItem(window, id);
+                SetWindowLongPtrW(input, GWL_STYLE, GetWindowLongPtrW(input, GWL_STYLE) | WS_TABSTOP);
+            }
+            CreateWindowExW(0, L"BUTTON", L"Stage Resolution", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+                225, resolution_top + 100, 150, 28, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockCommit)), app_instance, nullptr);
+            CreateWindowExW(0, L"BUTTON", L"Cancel", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+                385, resolution_top + 100, 85, 28, window, reinterpret_cast<HMENU>(static_cast<INT_PTR>(kManualStockCancel)), app_instance, nullptr);
+            if (type_reference || armor_reference) {
+                const HWND status = GetDlgItem(window, kManualStockSpellStatus);
+                SetWindowPos(status, nullptr, 20, resolution_top + 140, 620, 60,
+                    SWP_NOZORDER | SWP_NOACTIVATE);
+                SetWindowTextW(status, L"");
+                ShowWindow(status, SW_SHOWNA);
+            }
+            if (type_reference || armor_reference) update_manual_stock_scrollbar(window);
+            manual_stock_previewed_rod.reset();
+            if (manual_stock_target_snapshot.audit && manual_stock_target_snapshot.audit->metamagic_rod) {
+                const auto& recorded = *manual_stock_target_snapshot.audit->metamagic_rod;
+                set_manager_text(window, kManualStockSpellRoll, std::to_wstring(recorded.roll));
+                set_manager_text(window, kManualStockSpellPreview,
+                    L"Recorded: " + widen(recorded.outcome) + L" | pending");
+                set_manager_text(window, kManualStockSpellStatus,
+                    widen(recorded.capture.verification_status + " | " + recorded.capture.source_code +
+                        std::string(1, char(13)) + char(10) + recorded.capture.source_url));
+                EnableWindow(GetDlgItem(window, kManualStockSpellRoll), FALSE);
+                EnableWindow(GetDlgItem(window, kManualStockSpellRun), FALSE);
+            }
+            SetTimer(window, 1, 500, nullptr);
+            return 0;
+        }
+        case WM_SIZE:
+            if (manual_stock_scroll_enabled) {
+                update_manual_stock_scrollbar(window);
+                return 0;
+            }
+            break;
+        case WM_VSCROLL:
+            if (manual_stock_scroll_enabled) {
+                SCROLLINFO info{sizeof(info), SIF_ALL};
+                GetScrollInfo(window, SB_VERT, &info);
+                int position = manual_stock_scroll_y;
+                switch (LOWORD(wparam)) {
+                    case SB_LINEUP: position -= 24; break;
+                    case SB_LINEDOWN: position += 24; break;
+                    case SB_PAGEUP: position -= static_cast<int>(info.nPage); break;
+                    case SB_PAGEDOWN: position += static_cast<int>(info.nPage); break;
+                    case SB_THUMBPOSITION:
+                    case SB_THUMBTRACK: position = info.nTrackPos; break;
+                    case SB_TOP: position = 0; break;
+                    case SB_BOTTOM: position = info.nMax; break;
+                    default: return 0;
+                }
+                scroll_manual_stock_to(window, position);
+                return 0;
+            }
+            break;
+        case WM_MOUSEWHEEL:
+            if (manual_stock_scroll_enabled) {
+                const int notches = GET_WHEEL_DELTA_WPARAM(wparam) / WHEEL_DELTA;
+                scroll_manual_stock_to(window, manual_stock_scroll_y - notches * 48);
+                return 0;
+            }
+            break;
+        case WM_TIMER:
+            if (!validate_manual_stock_preview_context()) {
+                manual_stock_previewed_rod.reset();
+                EnableWindow(GetDlgItem(window, kManualStockStageRoll), FALSE);
+                set_manager_text(window, kManualStockSpellPreview, L"Preview invalidated.");
+                set_manager_text(window, kManualStockSpellStatus,
+                    L"Settlement, stock selection, profile, or unsaved form changed. Reopen the preview.");
+                if (GetDlgItem(window, kManualStockEyesStatus))
+                    set_manager_text(window, kManualStockEyesStatus,
+                        L"Preview invalidated. Settlement, stock selection, or unsaved form changed.");
+                if (GetDlgItem(window, kManualStockWondrousStatus))
+                    set_manager_text(window, kManualStockWondrousStatus,
+                        L"Preview invalidated. Settlement, stock selection, or unsaved form changed.");
+                if (GetDlgItem(window, kManualStockBeltStatus))
+                    set_manager_text(window, kManualStockBeltStatus,
+                        L"Preview invalidated. Settlement, stock selection, or unsaved form changed.");
+                if (GetDlgItem(window, kManualStockBodyStatus))
+                    set_manager_text(window, kManualStockBodyStatus,
+                        L"Preview invalidated. Settlement, stock selection, or unsaved form changed.");
+                if (GetDlgItem(window, kManualStockChestStatus))
+                    set_manager_text(window, kManualStockChestStatus,
+                        L"Preview invalidated. Settlement, stock selection, or unsaved form changed.");
+                if (GetDlgItem(window, kManualStockHeadStatus))
+                    set_manager_text(window, kManualStockHeadStatus,
+                        L"Preview invalidated. Settlement, stock selection, or unsaved form changed.");
+                if (GetDlgItem(window, kManualStockFeetStatus))
+                    set_manager_text(window, kManualStockFeetStatus,
+                        L"Preview invalidated. Settlement, stock selection, or unsaved form changed.");
+                if (GetDlgItem(window, kManualStockNeckStatus))
+                    set_manager_text(window, kManualStockNeckStatus,
+                        L"Preview invalidated. Settlement, stock selection, or unsaved form changed.");
+                if (GetDlgItem(window, kManualStockShouldersStatus))
+                    set_manager_text(window, kManualStockShouldersStatus,
+                        L"Preview invalidated. Settlement, stock selection, or unsaved form changed.");
+                if (GetDlgItem(window, kManualStockHandStatus))
+                    set_manager_text(window, kManualStockHandStatus,
+                        L"Preview invalidated. Settlement, stock selection, or unsaved form changed.");
+                if (GetDlgItem(window, kManualStockWristsStatus))
+                    set_manager_text(window, kManualStockWristsStatus,
+                        L"Preview invalidated. Settlement, stock selection, or unsaved form changed.");
+                if (GetDlgItem(window, kManualStockSlotlessStatus))
+                    set_manager_text(window, kManualStockSlotlessStatus,
+                        L"Preview invalidated. Settlement, stock selection, or unsaved form changed.");
+                if (GetDlgItem(window, kManualStockWeaponStatus))
+                    set_manager_text(window, kManualStockWeaponStatus,
+                        L"Preview invalidated. Settlement, stock selection, or unsaved form changed.");
+                if (GetDlgItem(window, kManualStockArmorStatus)) {
+                    set_manager_text(window, kManualStockArmorStatus,
+                        L"Preview unavailable: Settlement, stock selection, or unsaved form changed. Reopen the preview.");
+                    EnableWindow(GetDlgItem(window, kManualStockArmorPreview), FALSE);
+                }
+                KillTimer(window, 1);
+                manual_stock_preview_context_ready = false;
+            }
+            return 0;
+        case WM_COMMAND:
+            if (LOWORD(wparam) == kManualStockSpellRoll && HIWORD(wparam) == EN_CHANGE &&
+                reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockSpellRoll)) {
+                manual_stock_previewed_rod.reset();
+                if (GetDlgItem(window, kManualStockStageRoll))
+                    EnableWindow(GetDlgItem(window, kManualStockStageRoll), FALSE);
+                if (GetDlgItem(window, kManualStockSpellPreview))
+                    set_manager_text(window, kManualStockSpellPreview, L"Roll changed; preview again.");
+                if (GetDlgItem(window, kManualStockSpellStatus))
+                    set_manager_text(window, kManualStockSpellStatus, L"");
+            } else if (LOWORD(wparam) == kManualStockSpellRun && HIWORD(wparam) == BN_CLICKED &&
+                reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockSpellRun))
+                preview_manual_stock_spell(window);
+            else if ((LOWORD(wparam) == kManualStockEyesTier && HIWORD(wparam) == CBN_SELCHANGE &&
+                    reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockEyesTier)) ||
+                (LOWORD(wparam) == kManualStockEyesRoll && HIWORD(wparam) == EN_CHANGE &&
+                    reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockEyesRoll)))
+                set_manager_text(window, kManualStockEyesStatus, L"Inputs changed; preview again.");
+            else if (LOWORD(wparam) == kManualStockEyesPreview && HIWORD(wparam) == BN_CLICKED &&
+                reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockEyesPreview))
+                preview_manual_stock_eyes(window);
+            else if (GetDlgItem(window, kManualStockWondrousRoll)
+                && LOWORD(wparam) == kManualStockWondrousRoll && HIWORD(wparam) == EN_CHANGE
+                && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockWondrousRoll))
+                set_manager_text(window, kManualStockWondrousStatus, L"Inputs changed; preview again.");
+            else if (GetDlgItem(window, kManualStockWondrousPreview)
+                && LOWORD(wparam) == kManualStockWondrousPreview && HIWORD(wparam) == BN_CLICKED
+                && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockWondrousPreview))
+                preview_manual_stock_wondrous(window);
+            else if ((LOWORD(wparam) == kManualStockBeltTier && HIWORD(wparam) == CBN_SELCHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockBeltTier))
+                || (LOWORD(wparam) == kManualStockBeltRoll && HIWORD(wparam) == EN_CHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockBeltRoll)))
+                set_manager_text(window, kManualStockBeltStatus, L"Inputs changed; preview again.");
+            else if (LOWORD(wparam) == kManualStockBeltPreview && HIWORD(wparam) == BN_CLICKED
+                && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockBeltPreview))
+                preview_manual_stock_belt(window);
+            else if ((LOWORD(wparam) == kManualStockBodyTier && HIWORD(wparam) == CBN_SELCHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockBodyTier))
+                || (LOWORD(wparam) == kManualStockBodyRoll && HIWORD(wparam) == EN_CHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockBodyRoll)))
+                set_manager_text(window, kManualStockBodyStatus, L"Inputs changed; preview again.");
+            else if (LOWORD(wparam) == kManualStockBodyPreview && HIWORD(wparam) == BN_CLICKED
+                && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockBodyPreview))
+                preview_manual_stock_body(window);
+            else if ((LOWORD(wparam) == kManualStockChestTier && HIWORD(wparam) == CBN_SELCHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockChestTier))
+                || (LOWORD(wparam) == kManualStockChestRoll && HIWORD(wparam) == EN_CHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockChestRoll)))
+                set_manager_text(window, kManualStockChestStatus, L"Inputs changed; preview again.");
+            else if (LOWORD(wparam) == kManualStockChestPreview && HIWORD(wparam) == BN_CLICKED
+                && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockChestPreview))
+                preview_manual_stock_chest(window);
+            else if ((GetDlgItem(window, kManualStockHeadTier)
+                    && LOWORD(wparam) == kManualStockHeadTier && HIWORD(wparam) == CBN_SELCHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockHeadTier))
+                || (GetDlgItem(window, kManualStockHeadRoll)
+                    && LOWORD(wparam) == kManualStockHeadRoll && HIWORD(wparam) == EN_CHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockHeadRoll)))
+                set_manager_text(window, kManualStockHeadStatus, L"Inputs changed; preview again.");
+            else if (GetDlgItem(window, kManualStockHeadPreview)
+                && LOWORD(wparam) == kManualStockHeadPreview && HIWORD(wparam) == BN_CLICKED
+                && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockHeadPreview))
+                preview_manual_stock_head(window);
+            else if ((GetDlgItem(window, kManualStockFeetTier)
+                    && LOWORD(wparam) == kManualStockFeetTier && HIWORD(wparam) == CBN_SELCHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockFeetTier))
+                || (GetDlgItem(window, kManualStockFeetRoll)
+                    && LOWORD(wparam) == kManualStockFeetRoll && HIWORD(wparam) == EN_CHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockFeetRoll)))
+                set_manager_text(window, kManualStockFeetStatus, L"Inputs changed; preview again.");
+            else if (GetDlgItem(window, kManualStockFeetPreview)
+                && LOWORD(wparam) == kManualStockFeetPreview && HIWORD(wparam) == BN_CLICKED
+                && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockFeetPreview))
+                preview_manual_stock_feet(window);
+            else if ((GetDlgItem(window, kManualStockNeckTier)
+                    && LOWORD(wparam) == kManualStockNeckTier && HIWORD(wparam) == CBN_SELCHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockNeckTier))
+                || (GetDlgItem(window, kManualStockNeckRoll)
+                    && LOWORD(wparam) == kManualStockNeckRoll && HIWORD(wparam) == EN_CHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockNeckRoll)))
+                set_manager_text(window, kManualStockNeckStatus, L"Inputs changed; preview again.");
+            else if (GetDlgItem(window, kManualStockNeckPreview)
+                && LOWORD(wparam) == kManualStockNeckPreview && HIWORD(wparam) == BN_CLICKED
+                && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockNeckPreview))
+                preview_manual_stock_neck(window);
+            else if ((GetDlgItem(window, kManualStockShouldersTier)
+                    && LOWORD(wparam) == kManualStockShouldersTier && HIWORD(wparam) == CBN_SELCHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockShouldersTier))
+                || (GetDlgItem(window, kManualStockShouldersRoll)
+                    && LOWORD(wparam) == kManualStockShouldersRoll && HIWORD(wparam) == EN_CHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockShouldersRoll)))
+                set_manager_text(window, kManualStockShouldersStatus, L"Inputs changed; preview again.");
+            else if (GetDlgItem(window, kManualStockShouldersPreview)
+                && LOWORD(wparam) == kManualStockShouldersPreview && HIWORD(wparam) == BN_CLICKED
+                && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockShouldersPreview))
+                preview_manual_stock_shoulders(window);
+            else if ((GetDlgItem(window, kManualStockHandTier)
+                    && LOWORD(wparam) == kManualStockHandTier && HIWORD(wparam) == CBN_SELCHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockHandTier))
+                || (GetDlgItem(window, kManualStockHandRoll)
+                    && LOWORD(wparam) == kManualStockHandRoll && HIWORD(wparam) == EN_CHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockHandRoll)))
+                set_manager_text(window, kManualStockHandStatus, L"Inputs changed; preview again.");
+            else if (GetDlgItem(window, kManualStockHandPreview)
+                && LOWORD(wparam) == kManualStockHandPreview && HIWORD(wparam) == BN_CLICKED
+                && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockHandPreview))
+                preview_manual_stock_hand(window);
+            else if ((GetDlgItem(window, kManualStockWristsTier)
+                    && LOWORD(wparam) == kManualStockWristsTier && HIWORD(wparam) == CBN_SELCHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockWristsTier))
+                || (GetDlgItem(window, kManualStockWristsRoll)
+                    && LOWORD(wparam) == kManualStockWristsRoll && HIWORD(wparam) == EN_CHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockWristsRoll)))
+                set_manager_text(window, kManualStockWristsStatus, L"Inputs changed; preview again.");
+            else if (GetDlgItem(window, kManualStockWristsPreview)
+                && LOWORD(wparam) == kManualStockWristsPreview && HIWORD(wparam) == BN_CLICKED
+                && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockWristsPreview))
+                preview_manual_stock_wrists(window);
+            else if ((GetDlgItem(window, kManualStockSlotlessTier)
+                    && LOWORD(wparam) == kManualStockSlotlessTier && HIWORD(wparam) == CBN_SELCHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockSlotlessTier))
+                || (GetDlgItem(window, kManualStockSlotlessRoll)
+                    && LOWORD(wparam) == kManualStockSlotlessRoll && HIWORD(wparam) == EN_CHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockSlotlessRoll)))
+                set_manager_text(window, kManualStockSlotlessStatus, L"Inputs changed; preview again.");
+            else if (GetDlgItem(window, kManualStockSlotlessPreview)
+                && LOWORD(wparam) == kManualStockSlotlessPreview && HIWORD(wparam) == BN_CLICKED
+                && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockSlotlessPreview))
+                preview_manual_stock_slotless(window);
+            else if (GetDlgItem(window, kManualStockWeaponRoll)
+                && LOWORD(wparam) == kManualStockWeaponRoll && HIWORD(wparam) == EN_CHANGE
+                && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockWeaponRoll))
+                set_manager_text(window, kManualStockWeaponStatus, L"Inputs changed; preview again.");
+            else if (GetDlgItem(window, kManualStockWeaponPreview)
+                && LOWORD(wparam) == kManualStockWeaponPreview && HIWORD(wparam) == BN_CLICKED
+                && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockWeaponPreview))
+                preview_manual_stock_weapon(window);
+            else if ((GetDlgItem(window, kManualStockArmorChoice)
+                    && LOWORD(wparam) == kManualStockArmorChoice && HIWORD(wparam) == CBN_SELCHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockArmorChoice))
+                || (GetDlgItem(window, kManualStockArmorRoll)
+                    && LOWORD(wparam) == kManualStockArmorRoll && HIWORD(wparam) == EN_CHANGE
+                    && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockArmorRoll)))
+                invalidate_manual_stock_preview(window);
+            else if (GetDlgItem(window, kManualStockArmorPreview)
+                && LOWORD(wparam) == kManualStockArmorPreview && HIWORD(wparam) == BN_CLICKED
+                && reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockArmorPreview))
+                preview_manual_stock_armor(window);
+            else if (LOWORD(wparam) == kManualStockStageRoll && HIWORD(wparam) == BN_CLICKED &&
+                reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockStageRoll)) {
+                try {
+                    if (!validate_manual_stock_preview_context()) {
+                        manual_stock_previewed_rod.reset();
+                        EnableWindow(GetDlgItem(window, kManualStockStageRoll), FALSE);
+                        throw std::invalid_argument("Settlement or stock changed; reopen the window.");
+                    }
+                    if (!manual_stock_previewed_rod || parse_integer(manager_text(window, kManualStockSpellRoll)) != manual_stock_previewed_rod->roll)
+                        throw std::invalid_argument("Preview the current rod roll first.");
+                    if (!manager_text(window, kManualStockName).empty() || !manager_text(window, kManualStockPrice).empty()
+                        || !manager_text(window, kManualStockProvenance).empty())
+                        throw std::invalid_argument("Clear or separately stage the typed item fields first.");
+                    auto candidate = kingdom;
+                    candidate.settlements = settlement_draft;
+                    pkkm::record_metamagic_rod_roll(candidate, manual_stock_settlement_id,
+                        manual_stock_target_snapshot.tier, manual_stock_target_snapshot.slot_index,
+                        pkkm::load_magic_item_tables(), pkkm::load_metamagic_rod_tables(),
+                        manual_stock_previewed_rod->roll, manual_stock_document_snapshot);
+                    const auto& result = candidate.settlements[static_cast<std::size_t>(manual_stock_settlement_index)]
+                        .random_magic_item_stock[static_cast<std::size_t>(manual_stock_stock_index)].audit->metamagic_rod;
+                    if (!result || !(*result == *manual_stock_previewed_rod)) {
+                        manual_stock_previewed_rod.reset();
+                        EnableWindow(GetDlgItem(window, kManualStockStageRoll), FALSE);
+                        set_manager_text(window, kManualStockSpellPreview, L"Preview invalidated.");
+                        throw std::invalid_argument("Captured tables changed since preview; preview again.");
+                    }
+                    settlement_draft[static_cast<std::size_t>(manual_stock_settlement_index)] =
+                        std::move(candidate.settlements[static_cast<std::size_t>(manual_stock_settlement_index)]);
+                } catch (const std::exception& error) {
+                    set_manager_text(window, kManualStockSpellStatus, L"Roll not staged: " + widen(error.what()));
+                    return 0;
+                }
+                const HWND owner = settlement_window;
+                DestroyWindow(window);
+                if (owner && IsWindow(owner)) {
+                    refresh_magic_stock_list(owner);
+                    SetWindowTextW(owner, L"Manage Settlements - Roll staged; Apply, then Save");
+                }
+            }
+            else if (LOWORD(wparam) == IDCANCEL && HIWORD(wparam) == 0 && lparam == 0)
+                DestroyWindow(window);
+            else if (LOWORD(wparam) == kManualStockCancel && HIWORD(wparam) == BN_CLICKED &&
+                reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockCancel)) DestroyWindow(window);
+            else if (LOWORD(wparam) == kManualStockCommit && HIWORD(wparam) == BN_CLICKED &&
+                reinterpret_cast<HWND>(lparam) == GetDlgItem(window, kManualStockCommit)) {
+                try {
+                    if (!validate_manual_stock_preview_context())
+                        throw std::invalid_argument("Settlement or stock changed. Reopen the resolution window.");
+                    const auto name = narrow(manager_text(window, kManualStockName));
+                    const auto provenance = narrow(manager_text(window, kManualStockProvenance));
+                    const auto price_text = manager_text(window, kManualStockPrice);
+                    std::optional<int> price;
+                    if (!price_text.empty()) price = parse_integer(price_text);
+                    auto candidate = kingdom;
+                    pkkm::resolve_manual_magic_item_stock(candidate, manual_stock_settlement_id,
+                        manual_stock_target_snapshot.tier, manual_stock_target_snapshot.slot_index,
+                        name, price, provenance);
+                    settlement_draft[static_cast<std::size_t>(manual_stock_settlement_index)] =
+                        std::move(candidate.settlements[static_cast<std::size_t>(manual_stock_settlement_index)]);
+                } catch (const std::exception& error) {
+                    set_manager_text(window, kManualStockSpellStatus, L"Not staged: " + widen(error.what()));
+                    if (manual_stock_scroll_enabled)
+                        scroll_manual_stock_to(window, manual_stock_content_height);
+                    return 0;
+                }
+                const HWND owner = settlement_window;
+                DestroyWindow(window);
+                if (owner && IsWindow(owner)) refresh_magic_stock_list(owner);
+            }
+            return 0;
+        case WM_CLOSE:
+            DestroyWindow(window);
+            return 0;
+        case WM_DESTROY:
+            KillTimer(window, 1);
+            if (manual_stock_window == window) manual_stock_window = nullptr;
+            manual_stock_owner_snapshot = nullptr;
+            manual_stock_preview_context_ready = false;
+            manual_stock_previewed_rod.reset();
+            manual_stock_settlement_index = -1;
+            manual_stock_stock_index = -1;
+            manual_stock_settlement_id.clear();
+            manual_stock_document_snapshot.clear();
+            manual_stock_document_path.clear();
+            manual_stock_scroll_y = 0;
+            manual_stock_scroll_enabled = false;
+            manual_stock_content_height = kManualStockWondrousContentHeight;
+            return 0;
     }
     return DefWindowProcW(window, message, wparam, lparam);
 }
 }
-
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR command_line, int) {
     // Keep Win32 coordinates, UI Automation bounds, and screenshots in the
     // same coordinate space on scaled displays.
@@ -6587,6 +10971,17 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR command_line, int) {
     settlement_class.hCursor = LoadCursor(nullptr, IDC_ARROW);
     settlement_class.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
     if (!RegisterClassW(&settlement_class)) {
+        Gdiplus::GdiplusShutdown(gdiplus_token);
+        return 1;
+    }
+
+    WNDCLASSW manual_stock_class{};
+    manual_stock_class.lpfnWndProc = manual_stock_proc;
+    manual_stock_class.hInstance = instance;
+    manual_stock_class.lpszClassName = L"PKKMManualStockPreview";
+    manual_stock_class.hCursor = LoadCursor(nullptr, IDC_ARROW);
+    manual_stock_class.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
+    if (!RegisterClassW(&manual_stock_class)) {
         Gdiplus::GdiplusShutdown(gdiplus_token);
         return 1;
     }
@@ -6691,6 +11086,19 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR command_line, int) {
     ShowWindow(window, SW_SHOW);
     MSG message{};
     while (GetMessageW(&message, nullptr, 0, 0) > 0) {
+        if (manual_stock_window && IsWindow(manual_stock_window) &&
+            (message.hwnd == manual_stock_window || IsChild(manual_stock_window, message.hwnd)) &&
+            IsDialogMessageW(manual_stock_window, &message)) {
+            manual_stock_ensure_focus_visible(manual_stock_window);
+            continue;
+        }
+        if (manual_city_picker && IsWindow(manual_city_picker) &&
+            (message.hwnd == manual_city_picker || IsChild(manual_city_picker, message.hwnd)) &&
+            IsDialogMessageW(manual_city_picker, &message)) continue;
+        if (action_window && IsWindow(action_window)
+            && (message.hwnd == action_window || IsChild(action_window, message.hwnd))
+            && (turn_actions_handle_tab(action_window, message)
+                || turn_actions_handle_button_enter(action_window, message))) continue;
         TranslateMessage(&message);
         DispatchMessageW(&message);
     }

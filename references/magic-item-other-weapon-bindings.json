@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "scope": "Review only; no runtime generation, inferred ranges, or routing repair.",
+  "source_url": "https://www.d20pfsrd.com/magic-items/magic-weapons/",
+  "accessed_at_utc": "2026-10-28T18:21:32Z",
+  "access_method": "Live rendered DOM: zero-based document-order tables including nested tables; direct captions, table.rows cell.innerText, immediate wrapper sibling anchors, literal getAttribute hrefs. Captions and parent-to-specific fragment/anchor matches independently identify pairs; order alone is not evidence.",
+  "inventory_path": "references/magic-item-link-inventory.json",
+  "inventory_captured_at_utc": "2026-10-27T18:00:07.333512+00:00",
+  "inventory_file_sha256": "001eb067cb9da1ae982e56be1f43c19a10b2084800de6686856aa490c0b2bc66",
+  "inventory_page_index": 12,
+  "inventory_page_response_sha256": "ec8d85453484ed98e96d7cb3f3b38ef087eaf9df35014f13d6788b1c6e65dd95",
+  "fingerprint_encoding": "SHA-256 of UTF-8 compact JSON array of complete rows of cell text, ensure_ascii=false, separators comma and colon, no newline; includes headers and unrolled rows.",
+  "verification": "All ten live row-text matrices and all cell link text/href sequences matched the captured inventory. Link matching does not verify link targets.",
+  "pairs": [
+    {"tier":"greater minor","parent":{"inventory_table_index":4,"rendered_document_table_index":4,"caption":"Greater Minor Magic Weapons","row_count":5,"row_text_sha256":"8348142120927c1ed263f9bc68c4df5f25fb460c8f2511368b9dc282bd69aa32"},"specific":{"inventory_table_index":20,"rendered_document_table_index":20,"caption":"Greater Minor Specific Magic Weapons","anchor_name":"table-greater-minor-specific-weapons","row_count":7,"row_text_sha256":"f4d5e985ad7f6bd0f78600a2e959a82bf71b58c9ff389aa708d64615e1ee8861"},"parent_specific_href":"#table-greater-minor-specific-weapons"},
+    {"tier":"lesser medium","parent":{"inventory_table_index":5,"rendered_document_table_index":5,"caption":"Lesser Medium Magic Weapons","row_count":9,"row_text_sha256":"3047ed3a61c7f18955cc19f1fe0a515dcc3bd906d4482a543ac099849656ad83"},"specific":{"inventory_table_index":21,"rendered_document_table_index":21,"caption":"Lesser Medium Specific Magic Weapons","anchor_name":"table-lesser-medium-specific-weapons","row_count":18,"row_text_sha256":"e4d56182c84f761b681ac07e51b5321c96f3c2d4356294f9c6b910c84b54fc2c"},"parent_specific_href":"#table-lesser-medium-specific-weapons"},
+    {"tier":"greater medium","parent":{"inventory_table_index":6,"rendered_document_table_index":6,"caption":"Greater Medium Magic Weapons","row_count":9,"row_text_sha256":"5687a9e8d67896e709731b5b4f837682f719b4725d1c045a938e00c800c00d39"},"specific":{"inventory_table_index":22,"rendered_document_table_index":22,"caption":"Greater Medium Specific Magic Weapons","anchor_name":"table-greater-medium-specific-weapons","row_count":19,"row_text_sha256":"2f19cb4497f1f200de6c9f45400501344bfcb7451acdb49a4ed790a2637ec405"},"parent_specific_href":"#table-greater-medium-specific-weapons"},
+    {"tier":"lesser major","parent":{"inventory_table_index":7,"rendered_document_table_index":7,"caption":"Lesser Major Magic Weapons","row_count":9,"row_text_sha256":"5bb3d712d08348e9cb83c9f022b8a65e231648926e4ba3ec3a9cf57c0585aa4d"},"specific":{"inventory_table_index":23,"rendered_document_table_index":23,"caption":"Lesser Major Specific Magic Weapons","anchor_name":"table-lesser-major-specific-weapons","row_count":8,"row_text_sha256":"d55ea9917d3a7c2f2f99ff7215718167ac9cd9950e09cabb9e9ae80d4a30d554"},"parent_specific_href":"#table-lesser-major-specific-weapons"},
+    {"tier":"greater major","parent":{"inventory_table_index":8,"rendered_document_table_index":8,"caption":"Greater Major Magic Weapons","row_count":14,"row_text_sha256":"6d8c4f824d2465d95af5b7629fe01781946b709ed70c6004c093ddf3d7d54f73"},"specific":{"inventory_table_index":24,"rendered_document_table_index":24,"caption":"Greater Major Specific Magic Weapons","anchor_name":"table-greater-major-specific-weapons","row_count":31,"row_text_sha256":"4b528c4c54f83c5de3b6fd1357011362dac1563645e0f992ac5a0b62d748e85c"},"parent_specific_href":"#table-greater-major-specific-weapons"}
+  ],
+  "limitations_and_discrepancies": [
+    "Each specific named anchor is inside the paragraph immediately preceding its table wrapper, not a table ID. No dedicated parent anchor was established: parent tables and wrappers have no IDs and are immediately preceded by other table wrappers.",
+    "Captured inventory headings Magic Weapons and Table: Specific Weapons are not the independently observed live captions.",
+    "Specific table 21 has no rolled entry for 40–44; do not fill or redistribute the gap.",
+    "Specific table 22 has unrolled en-dash rows Shard of Cocytus and Erratic blade, neither with an item link; do not assign ranges.",
+    "Literal hrefs, link statuses and historical response data remain in the inventory without normalization or repair. Matching text and hrefs does not prove target correctness, target availability, source-book parity, or redistribution rights. Base weapons, special-ability routing, properties and complete generation are outside this review."
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "scope": "Review-only live source binding; not a runtime asset, resolver, license grant, or authorization to redistribute source content.",
+  "source_url": "https://www.d20pfsrd.com/magic-items/wondrous-items/",
+  "accessed_at_utc": "2026-10-30T02:48:47Z",
+  "access_method": "Live rendered browser DOM: each of the six chest fragment targets was found as a named anchor; each navigation link was independently matched by order to the corresponding table's direct-child caption and document index. Complete table.rows/cells innerText and per-cell ordered link text/literal href were fingerprinted.",
+  "inventory_path": "references/magic-item-link-inventory.json",
+  "inventory_captured_at_utc": "2026-10-27T18:00:07.333512+00:00",
+  "inventory_file_sha256": "001eb067cb9da1ae982e56be1f43c19a10b2084800de6686856aa490c0b2bc66",
+  "inventory_page_index": 7,
+  "inventory_page_response_sha256": "1f007e0afe93f9f42321936ef9c576beec819ea349988d379380e33473f169c5",
+  "fingerprint_encoding": "SHA-256 of UTF-8 compact JSON, ensure_ascii=false, separators comma and colon, no newline. Row hash uses complete cell-text matrix including headers; links hash uses nested rows, cells, and ordered [link text, literal href] pairs.",
+  "bindings": [
+    {"tier":"lesser-minor","inventory_table_index":15,"rendered_document_table_index":15,"caption":"Lesser Minor Chest","anchor_name":"table-chest-slot-lesser-minor","row_count":6,"row_text_sha256":"ad3be16a532a1b6d17a1cf15db934ebe7c876d5cba2b6fafe1e6c77bdf7c7603","cell_links_sha256":"341751d38c0b58494fb5f9d6908d2760b8bc1d7ee6b01af2f93e504706a4a039"},
+    {"tier":"greater-minor","inventory_table_index":16,"rendered_document_table_index":16,"caption":"Greater Minor Chest","anchor_name":"table-chest-slot-greater-minor","row_count":11,"row_text_sha256":"81873d08f9efd67be345fff8cfd45820ea721276faa750d14f691aa9b7b56144","cell_links_sha256":"926964605d260c6910712bacec73cd97ddaccd76836f61fb7203024f4232856d"},
+    {"tier":"lesser-medium","inventory_table_index":17,"rendered_document_table_index":17,"caption":"Lesser Medium Chest","anchor_name":"table-chest-slot-lesser-medium","row_count":7,"row_text_sha256":"a6466592c9b200dbe133eee9d4ee6ef0de7d41bafec8027822525541e2bec991","cell_links_sha256":"6de585821058aec9aa69ec283d7b715b93f15c673e2d85ec76f035549c89f89a"},
+    {"tier":"greater-medium","inventory_table_index":18,"rendered_document_table_index":18,"caption":"Greater Medium Chest","anchor_name":"table-chest-slot-greater-medium","row_count":3,"row_text_sha256":"6ebceaf8c69460a280bf76e9dd92c2a660f8c0f61fb76223446b66c64c809a99","cell_links_sha256":"dc83dcac8cf744d401b700dde57eed4a6f32e34a77ce98d1fbe3d0ee6986cd69"},
+    {"tier":"lesser-major","inventory_table_index":19,"rendered_document_table_index":19,"caption":"Lesser Major Chest","anchor_name":"table-chest-slot-lesser-major","row_count":3,"row_text_sha256":"810695f392591483c6624c73c1634411f05ad7ab3974df84b87cb6df5bf73568","cell_links_sha256":"e5ea1b438b46451a46c89c4e6bb20e1ef0db8514adf6366e2fd1675794dc8712"},
+    {"tier":"greater-major","inventory_table_index":20,"rendered_document_table_index":20,"caption":"Greater Major Chest Item","anchor_name":"table-chest-slot-greater-major","row_count":4,"row_text_sha256":"8ed50d2bb171b3cc2f44f6c44644c2c32a250f829b430e3d6002df20fb3c39db","cell_links_sha256":"7d372252645ef454208566a1e7db154b0c96f84c048edf8c52738a2bf745c2cd"}
+  ],
+  "limitations": [
+    "The fingerprints compare current live DOM content with the recorded inventory; they do not verify historical response bytes, item-target correctness, source-book parity, surrounding rules, or redistribution rights.",
+    "The literal final caption is 'Greater Major Chest Item' (not 'Greater Major Chest'); it is preserved as observed and is not treated as an error without independent evidence.",
+    "Anchors are named targets in the rendered page, not table IDs. Table binding is supported by the observed navigation-link sequence, caption sequence, document indices, and matching full-table fingerprints."
+  ]
+}

@@ -1,0 +1,1369 @@
+{
+  "schema_version": 1,
+  "capture": {
+    "profile": "d20pfsrd-magic-item-tables-v1",
+    "verification_status": "capture-unverified"
+  },
+  "metamagic_rod_tables": {
+    "+1": [
+      {"low": 1, "high": 4, "name": "Bouncing spell", "source": "PRG:UE"},
+      {"low": 5, "high": 9, "name": "Disruptive spell", "source": "PRG:UE"},
+      {"low": 10, "high": 14, "name": "Ectoplasmic spell", "source": "PRG:UE"},
+      {"low": 15, "high": 19, "name": "Elemental spell", "source": "PRG:UE"},
+      {"low": 20, "high": 31, "name": "Enlarge spell", "source": "PRG:UE"},
+      {"low": 32, "high": 43, "name": "Extend spell", "source": "PRG:UE"},
+      {"low": 44, "high": 48, "name": "Flaring spell", "source": "PRG:UE"},
+      {"low": 49, "high": 53, "name": "Focused spell", "source": "PRG:UE"},
+      {"low": 54, "high": 58, "name": "Intensified spell", "source": "PRG:UE"},
+      {"low": 59, "high": 63, "name": "Lingering spell", "source": "PRG:UE"},
+      {"low": 64, "high": 68, "name": "Piercing spell", "source": "PRG:UE"},
+      {"low": 69, "high": 73, "name": "Reach spell", "source": "PRG:UE"},
+      {"low": 74, "high": 78, "name": "Rime spell", "source": "PRG:UE"},
+      {"low": 79, "high": 83, "name": "Selective spell", "source": "PRG:UE"},
+      {"low": 84, "high": 95, "name": "Silent spell", "source": "PRG:UE"},
+      {"low": 96, "high": 100, "name": "Toppling spell", "source": "PRG:UE"}
+    ],
+    "+2": [
+      {"low": 1, "high": 11, "name": "Burning spell", "source": "PRG:UE"},
+      {"low": 12, "high": 22, "name": "Concussive spell", "source": "PRG:UE"},
+      {"low": 23, "high": 40, "name": "Empower spell", "source": "PRG:UE"},
+      {"low": 41, "high": 51, "name": "Persistent spell", "source": "PRG:UE"},
+      {"low": 52, "high": 62, "name": "Sickening spell", "source": "PRG:UE"},
+      {"low": 63, "high": 75, "name": "Thanatopic spell", "source": "PRG:UE"},
+      {"low": 76, "high": 88, "name": "Threnodic spell", "source": "PRG:UE"},
+      {"low": 89, "high": 100, "name": "Thundering spell", "source": "PRG:UE"}
+    ],
+    "+3": [
+      {"low": 1, "high": 20, "name": "Dazing spell", "source": "PRG:UE"},
+      {"low": 21, "high": 40, "name": "Echoing spell", "source": "PRG:UE"},
+      {"low": 41, "high": 70, "name": "Maximize spell", "source": "PRG:UE"},
+      {"low": 71, "high": 100, "name": "Widen Spell", "source": "PRG:UE"}
+    ]
+  },
+  "tables": {
+    "rods": {
+      "lesser-medium": [
+        {
+          "max_roll": 1,
+          "name": "Metamagic, merciful, minor",
+          "price_gp": "1,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 34,
+          "name": "Metamagic (+1 spell level), minor",
+          "price_gp": "3,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 49,
+          "name": "Immovable rod",
+          "price_gp": "5,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 59,
+          "name": "Rod of Thunderous Force",
+          "price_gp": "5,400",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 60,
+          "name": "Metamagic, merciful, normal",
+          "price_gp": "5,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 61,
+          "name": "Rod of ice",
+          "price_gp": "8,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 71,
+          "name": "Metamagic (+2 spell level), minor",
+          "price_gp": "9,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 81,
+          "name": "Rod of metal and mineral detection",
+          "price_gp": "10,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 86,
+          "name": "Metamagic (+1 spell level), normal",
+          "price_gp": "11,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 100,
+          "name": "Rod of cancellation",
+          "price_gp": "11,000",
+          "source": "PRG:UE"
+        }
+      ],
+      "greater-medium": [
+        {
+          "max_roll": 3,
+          "name": "Conduit rod",
+          "price_gp": "12,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 6,
+          "name": "Grounding rod",
+          "price_gp": "12,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 10,
+          "name": "Rod of the wayang",
+          "price_gp": "12,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 18,
+          "name": "Rod of Wonder",
+          "price_gp": "12,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 19,
+          "name": "Metamagic, merciful, greater",
+          "price_gp": "12,250",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 29,
+          "name": "Rod of the python",
+          "price_gp": "13,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 33,
+          "name": "Trap-stealer’s rod",
+          "price_gp": "13,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 55,
+          "name": "Metamagic (+3 spell level), minor",
+          "price_gp": "14,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 59,
+          "name": "Rod of balance",
+          "price_gp": "15,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 63,
+          "name": "Rod of escape",
+          "price_gp": "15,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 72,
+          "name": "Rod of flame extinguishing",
+          "price_gp": "15,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 76,
+          "name": "Rod of ruin",
+          "price_gp": "16,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 80,
+          "name": "Sapling rod",
+          "price_gp": "16,650",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 86,
+          "name": "Rod of beguiling",
+          "price_gp": "18,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 90,
+          "name": "Rod of nettles",
+          "price_gp": "18,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 100,
+          "name": "Rod of the Viper",
+          "price_gp": "19,000",
+          "source": "PRG:UE"
+        }
+      ],
+      "lesser-major": [
+        {
+          "max_roll": 4,
+          "name": "Suzerain scepter",
+          "price_gp": "20,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 6,
+          "name": "Fiery nimbus rod",
+          "price_gp": "22,305",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 13,
+          "name": "Rod of enemy detection",
+          "price_gp": "23,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 27,
+          "name": "Metamagic (+1 spell level), greater",
+          "price_gp": "24,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 36,
+          "name": "Rod of splendor",
+          "price_gp": "25,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 44,
+          "name": "Rod of withering",
+          "price_gp": "25,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 50,
+          "name": "Earthbind rod",
+          "price_gp": "26,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 56,
+          "name": "Rod of the aboleth",
+          "price_gp": "29,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 63,
+          "name": "Liberator’s rod",
+          "price_gp": "30,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 70,
+          "name": "Metamagic (+2 spell level), normal",
+          "price_gp": "32,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 79,
+          "name": "Rod of thunder and lightning",
+          "price_gp": "33,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 83,
+          "name": "Metamagic, quicken, minor",
+          "price_gp": "35,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 94,
+          "name": "Rod of negation",
+          "price_gp": "37,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 100,
+          "name": "Rod of steadfast resolve",
+          "price_gp": "38,305",
+          "source": "PRG:UE"
+        }
+      ],
+      "greater-major": [
+        {
+          "max_roll": 8,
+          "name": "Rod of absorption",
+          "price_gp": "50,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 11,
+          "name": "Rod of flailing",
+          "price_gp": "50,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 26,
+          "name": "Metamagic (+3 spell level), normal",
+          "price_gp": "54,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 28,
+          "name": "Rod of rulership",
+          "price_gp": "60,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 30,
+          "name": "Rod of security",
+          "price_gp": "61,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 32,
+          "name": "Rod of shadows",
+          "price_gp": "64,305",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 34,
+          "name": "Rod of mind mastery",
+          "price_gp": "67,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 37,
+          "name": "Rod of lordly might",
+          "price_gp": "70,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 57,
+          "name": "Metamagic (+2 spell level), greater",
+          "price_gp": "73,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 58,
+          "name": "Scepter of Heaven",
+          "price_gp": "74,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 68,
+          "name": "Metamagic, quicken, normal",
+          "price_gp": "75,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 70,
+          "name": "Rod of dwarven might",
+          "price_gp": "80,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 75,
+          "name": "Rod of alertness",
+          "price_gp": "85,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 95,
+          "name": "Metamagic (+3 spell level), greater",
+          "price_gp": "121,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 100,
+          "name": "Metamagic, quicken, greater",
+          "price_gp": "170,000",
+          "source": "PRG:UE"
+        }
+      ]
+    },
+    "rings": {
+      "lesser-minor": [
+        {
+          "max_roll": 7,
+          "name": "Dungeon ring, prisoner’s",
+          "price_gp": "250",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 16,
+          "name": "Ring of arcane signets",
+          "price_gp": "1,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 25,
+          "name": "Ring of spell knowledge I",
+          "price_gp": "1,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 40,
+          "name": "Ring of protection +1",
+          "price_gp": "2,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 47,
+          "name": "Ring of the grasping grave",
+          "price_gp": "2,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 57,
+          "name": "Ring of feather falling",
+          "price_gp": "2,200",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 66,
+          "name": "Ring of climbing",
+          "price_gp": "2,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 75,
+          "name": "Ring of jumping",
+          "price_gp": "2,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 84,
+          "name": "Ring of sustenance",
+          "price_gp": "2,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 93,
+          "name": "Ring of swimming",
+          "price_gp": "2,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 100,
+          "name": "Ring of ferocious action",
+          "price_gp": "3,000",
+          "source": "PRG:UE"
+        }
+      ],
+      "greater-minor": [
+        {
+          "max_roll": 15,
+          "name": "Ring of counterspells",
+          "price_gp": "4,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 25,
+          "name": "Ring of maniacal devices",
+          "price_gp": "5,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 35,
+          "name": "Ring of rat fangs",
+          "price_gp": "5,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 52,
+          "name": "Ring of sacred mistletoe",
+          "price_gp": "6,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 69,
+          "name": "Ring of spell knowledge II",
+          "price_gp": "6,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 86,
+          "name": "Ring of swarming stabs",
+          "price_gp": "6,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 100,
+          "name": "Ring of grit mastery",
+          "price_gp": "6,840",
+          "source": "PRG:UE"
+        }
+      ],
+      "lesser-medium": [
+        {
+          "max_roll": 2,
+          "name": "Ring of forcefangs",
+          "price_gp": "8,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 6,
+          "name": "Ring of mind shielding",
+          "price_gp": "8,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 11,
+          "name": "Ring of protection +2",
+          "price_gp": "8,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 13,
+          "name": "Ring of strength sapping",
+          "price_gp": "8,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 17,
+          "name": "Ring of force shield",
+          "price_gp": "8,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 22,
+          "name": "Ring of the ram",
+          "price_gp": "8,600",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 24,
+          "name": "Scholar’s ring",
+          "price_gp": "8,700",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 27,
+          "name": "Ring of climbing, improved",
+          "price_gp": "10,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 29,
+          "name": "Ring of curing",
+          "price_gp": "10,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 31,
+          "name": "Ring of foe focus",
+          "price_gp": "10,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 35,
+          "name": "Ring of jumping, improved",
+          "price_gp": "10,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 37,
+          "name": "Ring of ki mastery",
+          "price_gp": "10,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 40,
+          "name": "Ring of revelation, lesser",
+          "price_gp": "10,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 43,
+          "name": "Ring of swimming, improved",
+          "price_gp": "10,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 46,
+          "name": "Ring of animal friendship",
+          "price_gp": "10,800",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 48,
+          "name": "Ring of transposition",
+          "price_gp": "10,800",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 50,
+          "name": "Ring of tactical precision",
+          "price_gp": "11,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 52,
+          "name": "Ring of the sophisticate",
+          "price_gp": "11,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 55,
+          "name": "Decoy ring",
+          "price_gp": "12,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 58,
+          "name": "Ring of craft magic",
+          "price_gp": "12,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 61,
+          "name": "Ring of ectoplasmic invigoration",
+          "price_gp": "12,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 64,
+          "name": "Ring of energy resistance, minor",
+          "price_gp": "12,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 67,
+          "name": "Ring of the troglodyte",
+          "price_gp": "12,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 70,
+          "name": "Steelhand circle",
+          "price_gp": "12,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 76,
+          "name": "Ring of chameleon power",
+          "price_gp": "12,700",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 79,
+          "name": "Ring of spell knowledge III",
+          "price_gp": "13,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 82,
+          "name": "Ring of the sea strider",
+          "price_gp": "14,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 85,
+          "name": "Ring of retribution",
+          "price_gp": "15,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 89,
+          "name": "Ring of water walking",
+          "price_gp": "15,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 95,
+          "name": "Dungeon ring, jailer’s",
+          "price_gp": "16,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 100,
+          "name": "Ring of revelation, greater",
+          "price_gp": "16,000",
+          "source": "PRG:UE"
+        }
+      ],
+      "greater-medium": [
+        {
+          "max_roll": 4,
+          "name": "Ring of inner fortitude, minor",
+          "price_gp": "18,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 16,
+          "name": "Ring of protection +3",
+          "price_gp": "18,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 26,
+          "name": "Ring of spell storing, minor",
+          "price_gp": "18,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 30,
+          "name": "Ring of energy shroud",
+          "price_gp": "19,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 35,
+          "name": "Ring of arcane mastery",
+          "price_gp": "20,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 46,
+          "name": "Ring of invisibility",
+          "price_gp": "20,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 54,
+          "name": "Ring of wizardry I",
+          "price_gp": "20,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 60,
+          "name": "Ring of revelation, superior",
+          "price_gp": "24,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 68,
+          "name": "Ring of spell knowledge IV",
+          "price_gp": "24,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 80,
+          "name": "Ring of evasion",
+          "price_gp": "25,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 88,
+          "name": "Ring of x-ray vision",
+          "price_gp": "25,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 100,
+          "name": "Ring of blinking",
+          "price_gp": "27,000",
+          "source": "PRG:UE"
+        }
+      ],
+      "lesser-major": [
+        {
+          "max_roll": 9,
+          "name": "Ring of energy resistance, major",
+          "price_gp": "28,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 16,
+          "name": "Ring of the ecclesiarch",
+          "price_gp": "28,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 33,
+          "name": "Ring of protection +4",
+          "price_gp": "32,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 39,
+          "name": "Ring of return",
+          "price_gp": "33,600",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 55,
+          "name": "Ring of freedom of movement",
+          "price_gp": "40,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 70,
+          "name": "Ring of wizardry II",
+          "price_gp": "40,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 75,
+          "name": "Ring of inner fortitude, major",
+          "price_gp": "42,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 92,
+          "name": "Ring of energy resistance, greater",
+          "price_gp": "44,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 100,
+          "name": "Ring of delayed doom",
+          "price_gp": "45,000",
+          "source": "PRG:UE"
+        }
+      ],
+      "greater-major": [
+        {
+          "max_roll": 6,
+          "name": "Ring of friend shield",
+          "price_gp": "50,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 18,
+          "name": "Ring of protection +5",
+          "price_gp": "50,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 27,
+          "name": "Ring of shooting stars",
+          "price_gp": "50,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 37,
+          "name": "Ring of spell storing",
+          "price_gp": "50,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 43,
+          "name": "Ring of continuation",
+          "price_gp": "56,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 48,
+          "name": "Ring of inner fortitude, greater",
+          "price_gp": "66,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 57,
+          "name": "Ring of wizardry III",
+          "price_gp": "70,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 63,
+          "name": "Spiritualist Rings",
+          "price_gp": "70,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 71,
+          "name": "Ring of telekinesis",
+          "price_gp": "75,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 76,
+          "name": "Ring of regeneration",
+          "price_gp": "90,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 82,
+          "name": "Ring of spell turning",
+          "price_gp": "100,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 86,
+          "name": "Ring of wizardry IV",
+          "price_gp": "100,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 90,
+          "name": "Ring of three wishes",
+          "price_gp": "120,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 93,
+          "name": "Ring of djinni calling",
+          "price_gp": "125,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 97,
+          "name": "Ring of elemental command",
+          "price_gp": "200,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 100,
+          "name": "Ring of spell storing, major",
+          "price_gp": "200,000",
+          "source": "PRG:UE"
+        }
+      ]
+    },
+    "staves": {
+      "lesser-medium": [
+        {
+          "max_roll": 10,
+          "name": "Staff of blessed relief",
+          "price_gp": "7,200",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 20,
+          "name": "Staff of minor arcana",
+          "price_gp": "8,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 30,
+          "name": "Staff of tricks",
+          "price_gp": "8,800",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 44,
+          "name": "Staff of the scout",
+          "price_gp": "9,600",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 54,
+          "name": "Staff of eidolons",
+          "price_gp": "14,400",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 67,
+          "name": "Staff of accompaniment",
+          "price_gp": "14,800",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 84,
+          "name": "Staff of understanding",
+          "price_gp": "16,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 100,
+          "name": "Staff of charming",
+          "price_gp": "17,600",
+          "source": "CRB"
+        }
+      ],
+      "greater-medium": [
+        {
+          "max_roll": 11,
+          "name": "Staff of fire",
+          "price_gp": "18,950",
+          "source": "CRB"
+        },
+        {
+          "max_roll": 21,
+          "name": "Staff of courage",
+          "price_gp": "19,200",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 29,
+          "name": "Staff of belittling",
+          "price_gp": "20,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 38,
+          "name": "Staff of feast and famine",
+          "price_gp": "20,800",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 49,
+          "name": "Staff of rigor",
+          "price_gp": "20,800",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 60,
+          "name": "Staff of swarming insects",
+          "price_gp": "22,800",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 68,
+          "name": "Staff of authority",
+          "price_gp": "23,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 81,
+          "name": "Staff of radiance",
+          "price_gp": "23,200",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 92,
+          "name": "Staff of size alteration",
+          "price_gp": "26,150",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 100,
+          "name": "Staff of journeys",
+          "price_gp": "27,200",
+          "source": "PRG:UE"
+        }
+      ],
+      "lesser-major": [
+        {
+          "max_roll": 4,
+          "name": "Staff of acid",
+          "price_gp": "28,600",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 8,
+          "name": "Staff of shrieking",
+          "price_gp": "28,800",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 11,
+          "name": "Chaotic staff",
+          "price_gp": "29,600",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 14,
+          "name": "Holy staff",
+          "price_gp": "29,600",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 17,
+          "name": "Lawful staff",
+          "price_gp": "29,600",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 21,
+          "name": "Staff of healing",
+          "price_gp": "29,600",
+          "source": "CRB"
+        },
+        {
+          "max_roll": 24,
+          "name": "Unholy staff",
+          "price_gp": "29,600",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 28,
+          "name": "Staff of the master (necromancy)",
+          "price_gp": "30,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 32,
+          "name": "Staff of spiders",
+          "price_gp": "30,200",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 36,
+          "name": "Staff of electricity",
+          "price_gp": "31,900",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 39,
+          "name": "Heretic’s bane",
+          "price_gp": "32,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 42,
+          "name": "Musical staff",
+          "price_gp": "32,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 46,
+          "name": "Staff of souls",
+          "price_gp": "32,800",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 50,
+          "name": "Staff of toxins",
+          "price_gp": "34,200",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 54,
+          "name": "Staff of stealth",
+          "price_gp": "36,800",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 58,
+          "name": "Staff of the avenger",
+          "price_gp": "37,310",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 62,
+          "name": "Staff of aspects",
+          "price_gp": "37,600",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 66,
+          "name": "Staff of speaking",
+          "price_gp": "39,600",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 70,
+          "name": "Staff of frost",
+          "price_gp": "41,400",
+          "source": "CRB"
+        },
+        {
+          "max_roll": 74,
+          "name": "Staff of bolstering",
+          "price_gp": "41,600",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 78,
+          "name": "Staff of curses",
+          "price_gp": "43,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 85,
+          "name": "Staff of dark flame",
+          "price_gp": "47,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 89,
+          "name": "Staff of cackling wrath",
+          "price_gp": "47,200",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 93,
+          "name": "Staff of performance",
+          "price_gp": "48,800",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 97,
+          "name": "Animate staff",
+          "price_gp": "49,800",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 100,
+          "name": "Staff of revelations",
+          "price_gp": "51,008",
+          "source": "PRG:UE"
+        }
+      ],
+      "greater-major": [
+        {
+          "max_roll": 4,
+          "name": "Staff of illumination",
+          "price_gp": "51,500",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 7,
+          "name": "Staff of obstacles",
+          "price_gp": "51,600",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 10,
+          "name": "Staff of heaven and earth",
+          "price_gp": "54,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 13,
+          "name": "Staff of travel",
+          "price_gp": "54,400",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 16,
+          "name": "Staff of hoarding",
+          "price_gp": "55,866",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 19,
+          "name": "Staff of traps",
+          "price_gp": "56,925",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 22,
+          "name": "Staff of many rays",
+          "price_gp": "57,200",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 25,
+          "name": "Staff of mithral might",
+          "price_gp": "58,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 29,
+          "name": "Staff of defense",
+          "price_gp": "62,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 32,
+          "name": "Staff of the planes",
+          "price_gp": "63,960",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 35,
+          "name": "Staff of hungry shadows",
+          "price_gp": "69,300",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 38,
+          "name": "Dragon staff",
+          "price_gp": "81,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 41,
+          "name": "Staff of slumber",
+          "price_gp": "81,766",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 46,
+          "name": "Staff of abjuration",
+          "price_gp": "82,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 51,
+          "name": "Staff of conjuration",
+          "price_gp": "82,000",
+          "source": "CRB"
+        },
+        {
+          "max_roll": 56,
+          "name": "Staff of divination",
+          "price_gp": "82,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 61,
+          "name": "Staff of enchantment",
+          "price_gp": "82,000",
+          "source": "CRB"
+        },
+        {
+          "max_roll": 66,
+          "name": "Staff of evocation",
+          "price_gp": "82,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 71,
+          "name": "Staff of illusion",
+          "price_gp": "82,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 76,
+          "name": "Staff of necromancy",
+          "price_gp": "82,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 81,
+          "name": "Staff of transmutation",
+          "price_gp": "82,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 83,
+          "name": "Staff of weather",
+          "price_gp": "84,066",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 86,
+          "name": "Staff of earth and stone",
+          "price_gp": "85,800",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 88,
+          "name": "Staff of vision",
+          "price_gp": "86,666",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 91,
+          "name": "Staff of the woodlands",
+          "price_gp": "100,400",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 94,
+          "name": "Staff of life",
+          "price_gp": "109,400",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 95,
+          "name": "Staff of one hundred hands",
+          "price_gp": "180,200",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 98,
+          "name": "Staff of passage",
+          "price_gp": "206,900",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 99,
+          "name": "Staff of the hierophant",
+          "price_gp": "220,000",
+          "source": "PRG:UE"
+        },
+        {
+          "max_roll": 100,
+          "name": "Staff of power",
+          "price_gp": "235,000",
+          "source": "PRG:UE"
+        }
+      ]
+    }
+  }
+}

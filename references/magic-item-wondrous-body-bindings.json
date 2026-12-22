@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "scope": "Review only; not a runtime asset, resolver, license grant, or authorization to redistribute source content.",
+  "source_url": "https://www.d20pfsrd.com/magic-items/wondrous-items/",
+  "accessed_at_utc": "2026-10-29T03:56:59Z",
+  "access_method": "Live rendered DOM: captions on the six tables and named anchors in the immediately preceding paragraph of each table wrapper were observed independently of table order. Complete table.rows cell.innerText and per-cell link text and literal href sequences were compared to the capture.",
+  "inventory_path": "references/magic-item-link-inventory.json",
+  "inventory_captured_at_utc": "2026-10-27T18:00:07.333512+00:00",
+  "inventory_file_sha256": "001eb067cb9da1ae982e56be1f43c19a10b2084800de6686856aa490c0b2bc66",
+  "inventory_page_index": 7,
+  "inventory_page_response_sha256": "1f007e0afe93f9f42321936ef9c576beec819ea349988d379380e33473f169c5",
+  "fingerprint_encoding": "SHA-256 of UTF-8 compact JSON, ensure_ascii=false, separators comma and colon, no newline. Row hash uses complete cell-text matrix including headers; links hash uses the nested rows, cells and link text/href pairs.",
+  "tables": [
+    {"tier":"lesser-minor","inventory_table_index":9,"rendered_document_table_index":9,"caption":"Lesser Minor Body","anchor_name":"table-body-slot-lesser-minor","row_count":7,"row_text_sha256":"a5473d1990afa505f5520ea75baf8df0c4b3027195bde9e876b4e194738250e5","cell_links_sha256":"67c0b3723c53e3eea7b577eff39756573f402cb89c503548c90c7d9d70742add"},
+    {"tier":"greater-minor","inventory_table_index":10,"rendered_document_table_index":10,"caption":"Greater Minor Body","anchor_name":"table-body-slot-greater-minor","row_count":7,"row_text_sha256":"4d509483b0d4619a5f47a59c570c8e165b2cc8ecec63c7d1daf266eebccefa99","cell_links_sha256":"66c448071b7ff2843263694413d3c569775a0b3ed8f4cca865c13ffbc112748b"},
+    {"tier":"lesser-medium","inventory_table_index":11,"rendered_document_table_index":11,"caption":"Lesser Medium Body","anchor_name":"table-body-slot-lesser-medium","row_count":8,"row_text_sha256":"8d0faae640f955e2e76e48c691d89481e250e2b31891b60b9b0afc42ae06da24","cell_links_sha256":"2c60f8d36be56fa798761aaf1aeefdc7587f597b707abb1eff05fd7e50dd89cc"},
+    {"tier":"greater-medium","inventory_table_index":12,"rendered_document_table_index":12,"caption":"Greater Medium Body","anchor_name":"table-body-slot-greater-medium","row_count":5,"row_text_sha256":"c92dc2d924526b79f63a6af2471c78e256eca2f97610d76fa1a6d8a41f9ee31e","cell_links_sha256":"60407c8c0ccf22b5984d562c89b2bf354c60e1a5016bdd17660e27f7de6af67d"},
+    {"tier":"lesser-major","inventory_table_index":13,"rendered_document_table_index":13,"caption":"Lesser Major Body","anchor_name":"table-body-slot-lesser-major","row_count":4,"row_text_sha256":"dcccdaeacd490a9902120803e04e43802f8b390b8a4969856e63fcaf3d1e21b3","cell_links_sha256":"90b179f00491cf81a0ad20dd3e69b7d2fafed2ad408b12db6390f58f27363193"},
+    {"tier":"greater-major","inventory_table_index":14,"rendered_document_table_index":14,"caption":"Greater Major Body","anchor_name":"table-body-slot-greater-major","row_count":10,"row_text_sha256":"aca70be4e05bd2d88dcdfc0e225bd00efcdb74950b5a1cfb7a43b6585ea9ab83","cell_links_sha256":"fb772c5118a13086aab25995b53d2346dc207942331885fc743fc0aa037c9e4a"}
+  ],
+  "limitations": [
+    "Offline tests validate recorded observations against the captured inventory; they do not re-fetch the live site or independently reproduce the DOM relationships.",
+    "The tier anchors are named anchors in preceding paragraphs, not table IDs; navigation and type links do not establish selection probabilities or a complete generation route.",
+    "Row and href matching does not prove item-target correctness, availability, source-book parity, surrounding rules, or rights to copy or redistribute the content. No redistribution authorization is implied."
+  ]
+}

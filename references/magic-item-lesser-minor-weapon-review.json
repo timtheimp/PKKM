@@ -1,0 +1,1132 @@
+{
+  "schema_version": 1,
+  "inventory_sha256": "001eb067cb9da1ae982e56be1f43c19a10b2084800de6686856aa490c0b2bc66",
+  "captured_at_utc": "2026-10-27T18:00:07.333512+00:00",
+  "scope": "Review only; no automatic generation.",
+  "link_text_href_sha256": [
+    "f804b3c6d22dcda09bf047a9c0660ebd7e5b9dd93550d1ed60474adebb49f3d4",
+    "7560af8185f5bda6ead67f36905842c3d67e32c9a7eff0657cd6ea451e81574b"
+  ],
+  "limitations": [
+    "The parent has a preceding Magic Weapons heading and TOC-Magic-Weapons named anchor, not an independently established dedicated lesser-minor parent anchor.",
+    "The inventory headings Magic Weapons and Table: Specific Weapons are not the live captions.",
+    "The specific table includes the unrolled row [–, Mephit-head arrow, 200 gp, PRG:PA]; its item cell has no link. No roll range is assigned.",
+    "Hushing arrow and Hushing arrow, greater both literally link to the same hushing-arrow target; correctness of this link is not established or repaired.",
+    "Matching full row-text fingerprints do not verify all links, historical response bytes, item descriptions, rules-book parity, or redistribution rights. Captured links and historical statuses remain in the inventory. Other weapon tiers, base weapon choice, item properties and complete generation are outside this review."
+  ],
+  "nodes": [
+    {
+      "id": "lesser-minor-parent-weapons",
+      "source": {
+        "url": "https://www.d20pfsrd.com/magic-items/magic-weapons/",
+        "page_sha256": "ec8d85453484ed98e96d7cb3f3b38ef087eaf9df35014f13d6788b1c6e65dd95",
+        "table_index": 3,
+        "captured_heading": "Magic Weapons",
+        "header": {
+          "cells": [
+            {
+              "kind": "th",
+              "text": "d%",
+              "links": [],
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "kind": "th",
+              "text": "Weapon",
+              "links": [],
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        },
+        "binding": {
+          "role": "parent",
+          "inventory_table_index": 3,
+          "rendered_document_table_index": 3,
+          "caption": "Lesser Minor Magic Weapons",
+          "preceding_heading": "Magic Weapons",
+          "preceding_heading_anchor": "TOC-Magic-Weapons",
+          "row_count": 3,
+          "row_text_sha256": "2a93a41cd7b3a5e2190d0ace572d58a6b386aefa905818b2162cf12b65813de0"
+        }
+      },
+      "rows": [
+        {
+          "row_index": 1,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "1—80",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "+1 weapon",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 1,
+            "max": 80,
+            "literal": "1—80"
+          }
+        },
+        {
+          "row_index": 2,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "81—100",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Lesser minor specific weapon",
+                "links": [
+                  {
+                    "href": "#table-lesser-minor-specific-weapons",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-weapons/#table-lesser-minor-specific-weapons",
+                    "text": "Lesser minor specific weapon",
+                    "status": "verified_fragment",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 81,
+            "max": 100,
+            "literal": "81—100"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lesser-minor-specific-weapons",
+      "source": {
+        "url": "https://www.d20pfsrd.com/magic-items/magic-weapons/",
+        "page_sha256": "ec8d85453484ed98e96d7cb3f3b38ef087eaf9df35014f13d6788b1c6e65dd95",
+        "table_index": 19,
+        "captured_heading": "Table: Specific Weapons",
+        "header": {
+          "cells": [
+            {
+              "kind": "th",
+              "text": "d%",
+              "links": [],
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "kind": "th",
+              "text": "Specific Weapon",
+              "links": [],
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "kind": "th",
+              "text": "Price (gp)",
+              "links": [],
+              "colspan": null,
+              "rowspan": null
+            },
+            {
+              "kind": "th",
+              "text": "Source",
+              "links": [],
+              "colspan": null,
+              "rowspan": null
+            }
+          ]
+        },
+        "binding": {
+          "role": "specific",
+          "inventory_table_index": 19,
+          "rendered_document_table_index": 19,
+          "caption": "Lesser Minor Specific Magic Weapons",
+          "anchor_name": "table-lesser-minor-specific-weapons",
+          "anchor_location": "named anchor inside immediately preceding paragraph sibling of table wrapper",
+          "row_count": 18,
+          "row_text_sha256": "eb2e79b1c66139854fb3838fa9a4c2ab417fbb0691c8746a59a65d0eefef8300"
+        }
+      },
+      "rows": [
+        {
+          "row_index": 1,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "01—02",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Tracer bullet",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/tracer-bullet",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/tracer-bullet",
+                    "text": "Tracer bullet",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "100",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "url": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 1,
+            "max": 2,
+            "literal": "01—02"
+          }
+        },
+        {
+          "row_index": 2,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "03—08",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Sleep arrow",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/sleep-arrow",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/sleep-arrow",
+                    "text": "Sleep arrow",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "132",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "url": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 3,
+            "max": 8,
+            "literal": "03—08"
+          }
+        },
+        {
+          "row_index": 3,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "09—10",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Dustburst bullet",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/dustburst-bullet",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/dustburst-bullet",
+                    "text": "Dustburst bullet",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "196",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "url": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 9,
+            "max": 10,
+            "literal": "09—10"
+          }
+        },
+        {
+          "row_index": 4,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "–",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Mephit-head arrow",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "200 gp",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PRG:PA",
+                "links": [
+                  {
+                    "href": "https://amzn.to/2K0LTdJ",
+                    "url": "https://amzn.to/2K0LTdJ",
+                    "text": "PRG:PA",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "unrolled",
+            "literal": "–"
+          }
+        },
+        {
+          "row_index": 5,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "11—16",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Tangle bolt",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/tangle-bolt",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/tangle-bolt",
+                    "text": "Tangle bolt",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "226",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "url": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 11,
+            "max": 16,
+            "literal": "11—16"
+          }
+        },
+        {
+          "row_index": 6,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "17—22",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Screaming bolt",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/screaming-bolt",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/screaming-bolt",
+                    "text": "Screaming bolt",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "267",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "url": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 17,
+            "max": 22,
+            "literal": "17—22"
+          }
+        },
+        {
+          "row_index": 7,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "23—32",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Masterwork silver dagger",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/silver-dagger-masterwork",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/silver-dagger-masterwork",
+                    "text": "Masterwork silver dagger",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "322",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "url": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 23,
+            "max": 32,
+            "literal": "23—32"
+          }
+        },
+        {
+          "row_index": 8,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "33—34",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Alchemist’s bullet",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/alchemist-s-bullet",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/alchemist-s-bullet",
+                    "text": "Alchemist’s bullet",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "330",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "url": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 33,
+            "max": 34,
+            "literal": "33—34"
+          }
+        },
+        {
+          "row_index": 9,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "35—44",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Cold iron masterwork longsword",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/longsword-cold-iron-masterwork",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/longsword-cold-iron-masterwork",
+                    "text": "Cold iron masterwork longsword",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "330",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "url": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 35,
+            "max": 44,
+            "literal": "35—44"
+          }
+        },
+        {
+          "row_index": 10,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "45—50",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Hushing arrow",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/hushing-arrow",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/hushing-arrow",
+                    "text": "Hushing arrow",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "547",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "url": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 45,
+            "max": 50,
+            "literal": "45—50"
+          }
+        },
+        {
+          "row_index": 11,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "51—56",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Hushing arrow, greater",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/hushing-arrow",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/hushing-arrow",
+                    "text": "Hushing arrow, greater",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "1,047",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "url": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 51,
+            "max": 56,
+            "literal": "51—56"
+          }
+        },
+        {
+          "row_index": 12,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "57—66",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Javelin of lightning",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/javelin-of-lightning",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/javelin-of-lightning",
+                    "text": "Javelin of lightning",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "1,500",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "url": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 57,
+            "max": 66,
+            "literal": "57—66"
+          }
+        },
+        {
+          "row_index": 13,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "67—74",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Searing arrow",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/searing-arrow",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/searing-arrow",
+                    "text": "Searing arrow",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "1,516",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "url": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 67,
+            "max": 74,
+            "literal": "67—74"
+          }
+        },
+        {
+          "row_index": 14,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "75—82",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Sizzling arrow",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/sizzling-arrow",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/sizzling-arrow",
+                    "text": "Sizzling arrow",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "1,516",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "url": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 75,
+            "max": 82,
+            "literal": "75—82"
+          }
+        },
+        {
+          "row_index": 15,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "83—84",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Burrowing bullet, lesser",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/burrowing-bullet",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/burrowing-bullet",
+                    "text": "Burrowing bullet, lesser",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "1,722",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "url": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 83,
+            "max": 84,
+            "literal": "83—84"
+          }
+        },
+        {
+          "row_index": 16,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "85—92",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Dust bolt",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/dust-bolt",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/dust-bolt",
+                    "text": "Dust bolt",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "1,730",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "url": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 85,
+            "max": 92,
+            "literal": "85—92"
+          }
+        },
+        {
+          "row_index": 17,
+          "source_row": {
+            "cells": [
+              {
+                "kind": "td",
+                "text": "93—100",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "Slaying arrow",
+                "links": [
+                  {
+                    "href": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/slaying-arrow",
+                    "url": "https://www.d20pfsrd.com/magic-items/magic-weapons/specific-magic-weapons/slaying-arrow",
+                    "text": "Slaying arrow",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "2,282",
+                "links": [],
+                "colspan": null,
+                "rowspan": null
+              },
+              {
+                "kind": "td",
+                "text": "PZO1123",
+                "links": [
+                  {
+                    "href": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "url": "http://www.amazon.com/gp/product/1601254490/ref=as_li_qf_sp_asin_il_tl?ie=UTF8&camp=1789&creative=9325&creativeASIN=1601254490&linkCode=as2&tag=httpwwwd20pfs-20",
+                    "text": "PZO1123",
+                    "status": "unverified_target",
+                    "role": "unclassified"
+                  }
+                ],
+                "colspan": null,
+                "rowspan": null
+              }
+            ]
+          },
+          "condition": {
+            "type": "d100",
+            "min": 93,
+            "max": 100,
+            "literal": "93—100"
+          }
+        }
+      ]
+    }
+  ]
+}

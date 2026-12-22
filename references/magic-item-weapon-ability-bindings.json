@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "scope": "Review only; no runtime generation, inferred routing, range repairs, or target validation.",
+  "source_url": "https://www.d20pfsrd.com/magic-items/magic-weapons/",
+  "accessed_at": "2026-10-28",
+  "access_method": "Live rendered DOM direct table captions, zero-based document table order, named anchors preceding table wrappers, complete table.rows cell innerText and link text/getAttribute('href'). Table 13 anchor precedes the section heading before its wrapper.",
+  "inventory_path": "references/magic-item-link-inventory.json",
+  "inventory_page_index": 12,
+  "inventory_file_sha256": "001eb067cb9da1ae982e56be1f43c19a10b2084800de6686856aa490c0b2bc66",
+  "inventory_page_response_sha256": "ec8d85453484ed98e96d7cb3f3b38ef087eaf9df35014f13d6788b1c6e65dd95",
+  "fingerprint_encoding": "SHA-256 UTF-8 compact JSON, ensure_ascii=false. Matrices include all rows and cells; link matrices include ordered [text, literal href] pairs per cell. For row text, collapse rendered whitespace to single spaces to match captured parser normalization; headers for tables 15, 17 and 18 render a line break where capture has a space.",
+  "tables": [
+    {"inventory_table_index":9,"rendered_document_table_index":9,"caption":"+1 Weapon Special Abilities","anchor_name":"table-plus1-weapon-abilities","row_count":46,"row_text_sha256":"88f0bb7c02055f87bce1e6fb8aebbf8b086c9b30b8ecab56453357455c1c7bdc","link_text_href_sha256":"dd2ff966cba3de4932424d2e1c0cec983e8c686d559342a2f596eaa0c7c5cd9b"},
+    {"inventory_table_index":10,"rendered_document_table_index":10,"caption":"+2 Weapon Special Abilities","anchor_name":"table-plus2-weapon-abilities","row_count":26,"row_text_sha256":"610d3a68b182038109af70ef2253e4798222246b021294168b9ae0461f3b0785","link_text_href_sha256":"1a6e0d24429475ae3c5b6f6de22fecb511a60043474bb292d4aa11c4eecca051"},
+    {"inventory_table_index":11,"rendered_document_table_index":11,"caption":"+3 Weapon Special Abilities","anchor_name":"table-plus3-weapon-abilities","row_count":5,"row_text_sha256":"e0290b3933a50ea631f1be745ae484b993d354fe88394819dce34aafbd73bcd3","link_text_href_sha256":"5e50d375c9ca3e528f9a17c837917a41c893b007ba9412b13f89118d3ad70906"},
+    {"inventory_table_index":12,"rendered_document_table_index":12,"caption":"+4 or +5 Weapon Special Abilities","anchor_name":"table-plus4-5-weapon-abilities","row_count":6,"row_text_sha256":"0ca8bcec5883de882b6724fa92b4744bb65dcd4d7d252d2607cf7f916aae8bce","link_text_href_sha256":"4e18281a36cbe5accda19d5e37a9ab9951674bfec9659aa6cd3b24012221207e"},
+    {"inventory_table_index":13,"rendered_document_table_index":13,"caption":"+1 Ranged Weapon Special Abilities","anchor_name":"table-plus1-ranged-weapon-abilities","row_count":26,"row_text_sha256":"3aa35806ee4f2b107be9cee4fd9472eb9326f2413f0343b7eb127fc9fe6b3354","link_text_href_sha256":"4e334f752d87dd4f128c7115919a910db2f12bd3e2525cebef2916b5e65f7a38"},
+    {"inventory_table_index":14,"rendered_document_table_index":14,"caption":"+2 Ranged Weapon Special Abilities","anchor_name":"table-plus2-ranged-weapon-abilities","row_count":15,"row_text_sha256":"772ca83591a320988745bd475ad5bcf2c0e02011730d3a3f2b34a52460fd8d30","link_text_href_sha256":"ade81c75de18717c93a8f4b21d4889b0bbef86adb238bcf943e1a6c8eaf38316"},
+    {"inventory_table_index":15,"rendered_document_table_index":15,"caption":"+3 or +4 Ranged Weapon Special Abilities","anchor_name":"table-plus3-4-ranged-weapon-abilities","row_count":8,"row_text_sha256":"3f9e35d1534d3992ae6d57429a2dfc92c22906a1163c71d0f48b76126ff05ca5","link_text_href_sha256":"607a019248b8f8b018f6e10f1bbd6b5a3f16755e71eefdf62f788f18c84b5bf5"},
+    {"inventory_table_index":16,"rendered_document_table_index":16,"caption":"+1 Ammunition Special Abilities","anchor_name":"table-plus1-ammunition-abilities","row_count":16,"row_text_sha256":"bb6e83bdf2a1265d58a7abfd2c76060f824ed77f71751f2e4b463dd4257a3f5b","link_text_href_sha256":"d55f854fbf7e40f4c6d9a16885b687626ede4ffcfeba80b8e26bb4fdb5d96e75"},
+    {"inventory_table_index":17,"rendered_document_table_index":17,"caption":"+2 Ammunition Special Abilities","anchor_name":"table-plus2-ammunition-abilities","row_count":12,"row_text_sha256":"517055f503f2d034839e3c195110274aed25118141f1d435ddb0634abb75bcb5","link_text_href_sha256":"b0c34af13b075485b161506e1802cd0a3891794793af4344bd5890254779efcc"},
+    {"inventory_table_index":18,"rendered_document_table_index":18,"caption":"+4 Ammunition Special Abilities","anchor_name":"table-plus4-ammunition-abilities","row_count":3,"row_text_sha256":"2d8128f32097f8b8ca49b589818a296819531830f9e9957c2aa349871a608cb2","link_text_href_sha256":"9f1cea08fd2e7934a895fbe1ee167847ee36cf4d26826499f4244a965fc0e3c2"}
+  ],
+  "limitations": [
+    "Captions, anchors and normalized row/link matrices were observed in the live DOM; offline tests validate the retained bindings and capture, not continued live availability.",
+    "The anchor for table 13 appears before the ranged section heading rather than immediately before its table wrapper; other listed named anchors are immediately before their wrappers. No individual item link target was validated.",
+    "Table 18 literally contains the range 67—00; a strict 1–100 range parser cannot assign rolls 67–100 without interpreting or correcting it. Tables 9 and 10 each include an unrolled en-dash row. Preserve these as observed; do not fill, assign or redistribute ranges.",
+    "The parent literal fragment #table-plus4-weapon-abilities does not identify any name or id in the observed document; the distinct observed combined-table anchor is #table-plus4-5-weapon-abilities. Do not repair the link or infer routing.",
+    "Row and link matches do not establish source-book parity, rule selection between melee/ranged/ammunition, suitability of item links, or complete generation."
+  ]
+}

@@ -21,6 +21,12 @@ class RandomMagicItemTableTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             resolve({"records": []}, "rings", "minor", "greater", 0)
 
+    def test_overlapping_rows_are_not_silently_resolved(self):
+        source = [{"url": "https://www.d20pfsrd.com/magic-items/rings",
+                   "tables": [{"text": "Greater Minor Rings\nd%\tRing\n01–60\tA\n50–100\tB"}]}]
+        result = resolve_category_result(normalize(source), "Rings", "minor", "greater", 55)
+        self.assertEqual(result["status"], "ambiguous_source_rows")
+
     def test_names_spell_selection_as_manual(self):
         result = resolve_category_result(
             {"records": []}, "Scrolls", "minor", "lesser", 50

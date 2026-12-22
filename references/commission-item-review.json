@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "scope": "Selection reference only; not a crafting eligibility, commission cost, or complete item catalog. No category routing inferred.",
+  "review_notes": "Reviewed four captured staff rows and the Ring of protection +1 row and their linked d20PFSRD item pages on 2026-10-27. The ring definition has a family heading and separately lists the +1 price; the list credits PRG:UE while its definition credits Pathfinder RPG Core Rulebook. Definition pages were reviewed live and are not captured or hashed in the inventory; heading checks validate the review manifest, not live page content. d20PFSRD is a third-party reproduction; original publication and redistribution rights have not been independently verified. The captured inventory stores parsed rows rather than source HTML. Price is the listed item price in gp, not a BP commission cost.",
+  "captured_inventory": "references/magic-item-link-inventory.json",
+  "captured_at_utc": "2026-10-27T18:00:07.333512+00:00",
+  "entries": [
+    {
+      "name": "Staff of illumination",
+      "definition_url": "https://www.d20pfsrd.com/magic-items/staves/staff-of-illumination",
+      "page_url": "https://www.d20pfsrd.com/magic-items/staves/",
+      "page_sha256": "d0874717005e1d8d169bfe4a736026e60748508e7316705048090de685c34849",
+      "table_index": 5,
+      "row_index": 1,
+      "table_heading": "Table: Staffs",
+      "table_column": "Greater Major Staff",
+      "price_text": "51,500",
+      "price_gp": 51500,
+      "book_label": "PRG:UE",
+      "definition_heading": "Staff of Illumination"
+    },
+    {
+      "name": "Staff of blessed relief",
+      "definition_url": "https://www.d20pfsrd.com/magic-items/staves/staff-of-blessed-relief",
+      "definition_heading": "Staff of Blessed Relief",
+      "page_url": "https://www.d20pfsrd.com/magic-items/staves/",
+      "page_sha256": "d0874717005e1d8d169bfe4a736026e60748508e7316705048090de685c34849",
+      "table_index": 2, "row_index": 1, "table_heading": "Table: Staffs",
+      "table_column": "Lesser Medium Staff", "price_text": "7,200", "price_gp": 7200, "book_label": "PRG:UE"
+    },
+    {
+      "name": "Staff of fire",
+      "definition_url": "https://www.d20pfsrd.com/magic-items/staves/staff-of-fire",
+      "definition_heading": "Staff of Fire",
+      "page_url": "https://www.d20pfsrd.com/magic-items/staves/",
+      "page_sha256": "d0874717005e1d8d169bfe4a736026e60748508e7316705048090de685c34849",
+      "table_index": 3, "row_index": 1, "table_heading": "Table: Staffs",
+      "table_column": "Greater Medium Staff", "price_text": "18,950", "price_gp": 18950, "book_label": "CRB"
+    },
+    {
+      "name": "Staff of acid",
+      "definition_url": "https://www.d20pfsrd.com/magic-items/staves/staff-of-acid",
+      "definition_heading": "Staff of Acid",
+      "page_url": "https://www.d20pfsrd.com/magic-items/staves/",
+      "page_sha256": "d0874717005e1d8d169bfe4a736026e60748508e7316705048090de685c34849",
+      "table_index": 4, "row_index": 1, "table_heading": "Table: Staffs",
+      "table_column": "Lesser Major Staff", "price_text": "28,600", "price_gp": 28600, "book_label": "PRG:UE"
+    },
+    {
+      "name": "Ring of protection +1",
+      "definition_url": "https://www.d20pfsrd.com/magic-items/rings/ring-of-protection",
+      "definition_heading": "Ring of Protection",
+      "definition_variant_suffix": " +1",
+      "page_url": "https://www.d20pfsrd.com/magic-items/rings/",
+      "page_sha256": "f1b89997882c9d2d1a9ac39342d61aa8383e4849823063bc769a9fb992f9777f",
+      "table_index": 2, "row_index": 4, "table_heading": "Rings",
+      "table_column": "Ring", "price_text": "2,000", "price_gp": 2000, "book_label": "PRG:UE"
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "scope": "Review-only live d20PFSRD source binding; not a runtime asset, resolver, license grant, or authorization to redistribute source content.",
+  "source_url": "https://www.d20pfsrd.com/magic-items/wondrous-items/",
+  "accessed_at_utc": "2026-10-30",
+  "access_method": "Live HTTP HTML parsed with BeautifulSoup; each unique named anchor is in a paragraph immediately preceding its captioned table, and has a matching tier navigation link. Full rows and ordered literal cell links fingerprinted with the inventory parser and matched uniquely to the inventory independently of document order.",
+  "inventory_path": "references/magic-item-link-inventory.json",
+  "inventory_captured_at_utc": "2026-10-27T18:00:07.333512+00:00",
+  "inventory_file_sha256": "001eb067cb9da1ae982e56be1f43c19a10b2084800de6686856aa490c0b2bc66",
+  "inventory_page_index": 7,
+  "inventory_page_response_sha256": "1f007e0afe93f9f42321936ef9c576beec819ea349988d379380e33473f169c5",
+  "live_response_sha256": "b36974a810905e1ad39a9e262f7f8f19faf76028a2e114efc8c8a3745982141c",
+  "fingerprint_encoding": "SHA-256 of UTF-8 compact JSON, ensure_ascii=false, separators comma and colon, no newline. Row hash uses complete cell-text matrix including headers; links hash uses nested rows, cells, and ordered [link text, literal href] pairs.",
+  "bindings": [
+    {
+      "tier": "lesser-minor",
+      "inventory_table_index": 51,
+      "rendered_document_table_index": 51,
+      "caption": "Lesser Minor Neck",
+      "anchor_name": "table-neck-slot-lesser-minor",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Lesser Minor",
+      "navigation_href": "#table-neck-slot-lesser-minor",
+      "row_count": 12,
+      "row_text_sha256": "cc9c3f560e58b65049bf7eb06ecccb72974cd75f81dee7ec39f935cd98935b7e",
+      "cell_links_sha256": "6c0e05a8eb539f9ff57ccc7d6ae7d85b01fd4b8ff67153203ef9657e77f95cc5"
+    },
+    {
+      "tier": "greater-minor",
+      "inventory_table_index": 52,
+      "rendered_document_table_index": 52,
+      "caption": "Greater Minor Neck",
+      "anchor_name": "table-neck-slot-greater-minor",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Greater Minor",
+      "navigation_href": "#table-neck-slot-greater-minor",
+      "row_count": 12,
+      "row_text_sha256": "9a082fe845698f1118847ddf783bce5ddd9e0fa163c7156cbeccd9b390a6f892",
+      "cell_links_sha256": "b59cadba16a7e5d087870b2e0ce241690b9a2ea19f3288b07d0022541d525c42"
+    },
+    {
+      "tier": "lesser-medium",
+      "inventory_table_index": 53,
+      "rendered_document_table_index": 53,
+      "caption": "Lesser Medium Neck",
+      "anchor_name": "table-neck-slot-lesser-medium",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Lesser Medium",
+      "navigation_href": "#table-neck-slot-lesser-medium",
+      "row_count": 24,
+      "row_text_sha256": "74616cfd2d65dfe205aa9c85bbeb5914f7a9764194717f3c5aa6ab8e3f864fdc",
+      "cell_links_sha256": "46e2a956580ed617ddd4282d554ab2f68a27ec8a88502fd91850faa828afeba8"
+    },
+    {
+      "tier": "greater-medium",
+      "inventory_table_index": 54,
+      "rendered_document_table_index": 54,
+      "caption": "Greater Medium Neck",
+      "anchor_name": "table-neck-slot-greater-medium",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Greater Medium",
+      "navigation_href": "#table-neck-slot-greater-medium",
+      "row_count": 10,
+      "row_text_sha256": "0a1d7ce9929577b5a3ed30a1579df4a7aef8225dc3ad3abbcc8d14e9d6432532",
+      "cell_links_sha256": "73302739015ad7c9e2b002cfda9d8279b0f21c5b60ec38927de3e4fcb54393f1"
+    },
+    {
+      "tier": "lesser-major",
+      "inventory_table_index": 55,
+      "rendered_document_table_index": 55,
+      "caption": "Lesser Major Neck",
+      "anchor_name": "table-neck-slot-lesser-major",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Lesser Major",
+      "navigation_href": "#table-neck-slot-lesser-major",
+      "row_count": 7,
+      "row_text_sha256": "fe201c960376abb4fe0c02b779e92902a9b16f952302314789115b2d7430a17a",
+      "cell_links_sha256": "3aa899a11127eea4326bf081d9e2ba5cf6bacd89f4ea7ea99a1c0e9686d3f88a"
+    },
+    {
+      "tier": "greater-major",
+      "inventory_table_index": 56,
+      "rendered_document_table_index": 56,
+      "caption": "Greater Major Neck",
+      "anchor_name": "table-neck-slot-greater-major",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Greater Major",
+      "navigation_href": "#table-neck-slot-greater-major",
+      "row_count": 5,
+      "row_text_sha256": "09fa9626327a4668e1496bcd0137a67581614febee67ef5d21487d47fb99dccd",
+      "cell_links_sha256": "1b9774edde0942c786ea7358d2019a52f129d05cb387dc179c801095214aeafd"
+    }
+  ],
+  "limitations": [
+    "Live HTML fingerprints match the inventory, not historical response bytes, source-book parity, item-target correctness, surrounding rules, or redistribution rights.",
+    "Literal rows and links are preserved via their complete inventory fingerprints; suspicious links are not corrected or automatically routed.",
+    "Conditional applicability and any missing source rules remain unresolved; no probability redistribution or automatic selection is authorized."
+  ]
+}

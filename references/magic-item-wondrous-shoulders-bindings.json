@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "scope": "Review-only live d20PFSRD source binding; not a runtime asset, resolver, license grant, or authorization to redistribute source content.",
+  "source_url": "https://www.d20pfsrd.com/magic-items/wondrous-items/",
+  "accessed_at_utc": "2026-10-30",
+  "access_method": "Live HTTP HTML parsed with BeautifulSoup; each unique named anchor is in a paragraph immediately preceding its captioned table, and has a matching tier navigation link. Full rows and ordered literal cell links fingerprinted with the inventory parser and matched uniquely to the inventory independently of document order.",
+  "inventory_path": "references/magic-item-link-inventory.json",
+  "inventory_captured_at_utc": "2026-10-27T18:00:07.333512+00:00",
+  "inventory_file_sha256": "001eb067cb9da1ae982e56be1f43c19a10b2084800de6686856aa490c0b2bc66",
+  "inventory_page_index": 7,
+  "inventory_page_response_sha256": "1f007e0afe93f9f42321936ef9c576beec819ea349988d379380e33473f169c5",
+  "live_response_sha256": "b36974a810905e1ad39a9e262f7f8f19faf76028a2e114efc8c8a3745982141c",
+  "fingerprint_encoding": "SHA-256 of UTF-8 compact JSON, ensure_ascii=false, separators comma and colon, no newline. Row hash uses complete cell-text matrix including headers; links hash uses nested rows, cells, and ordered [link text, literal href] pairs.",
+  "bindings": [
+    {
+      "tier": "lesser-minor",
+      "inventory_table_index": 57,
+      "rendered_document_table_index": 57,
+      "caption": "Lesser Minor Shoulders",
+      "anchor_name": "table-shoulders-slot-lesser-minor",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Lesser Minor",
+      "navigation_href": "#table-shoulders-slot-lesser-minor",
+      "row_count": 15,
+      "row_text_sha256": "152cd1bc8bed139bfdb3d359a342be41b6f848b0897e2d398a8a91ba784bbd30",
+      "cell_links_sha256": "393d4e1a3df4fd83091c7c375fca3ece98bf810744c0a1716f167aa788a58c91"
+    },
+    {
+      "tier": "greater-minor",
+      "inventory_table_index": 58,
+      "rendered_document_table_index": 58,
+      "caption": "Greater Minor Shoulders",
+      "anchor_name": "table-shoulders-slot-greater-minor",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Greater Minor",
+      "navigation_href": "#table-shoulders-slot-greater-minor",
+      "row_count": 8,
+      "row_text_sha256": "bd735c0361402d0841f950851e425b37d44c5ff2ef67840cab90210493ed3e99",
+      "cell_links_sha256": "4b4685896583218321d5e8a6fb0b087a8e8e03a3df3b523267810a20f4864e53"
+    },
+    {
+      "tier": "lesser-medium",
+      "inventory_table_index": 59,
+      "rendered_document_table_index": 59,
+      "caption": "Lesser Medium Shoulders",
+      "anchor_name": "table-shoulders-slot-lesser-medium",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Lesser Medium",
+      "navigation_href": "#table-shoulders-slot-lesser-medium",
+      "row_count": 19,
+      "row_text_sha256": "2e72a2c9e09ce4dfcf4366b97f531ff8275d8e123b44daf7b5e3f86766af8aa1",
+      "cell_links_sha256": "9e2b1387dd4cbe10a9d41c0a38375c1e1e9faceeae32715dc54cc207da533cd5"
+    },
+    {
+      "tier": "greater-medium",
+      "inventory_table_index": 60,
+      "rendered_document_table_index": 60,
+      "caption": "Greater Medium Shoulders",
+      "anchor_name": "table-shoulders-slot-greater-medium",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Greater Medium",
+      "navigation_href": "#table-shoulders-slot-greater-medium",
+      "row_count": 9,
+      "row_text_sha256": "be3bbb00dddbb1baf4644d4a87266227bd3e3fbc94c09fb675caa3bd9c7ffc3d",
+      "cell_links_sha256": "f1bb539fd9ed54befbd1988f89386cf2c22204cf3988b5304f29c0df45e62e20"
+    },
+    {
+      "tier": "lesser-major",
+      "inventory_table_index": 61,
+      "rendered_document_table_index": 61,
+      "caption": "Lesser Major Shoulders",
+      "anchor_name": "table-shoulders-slot-lesser-major",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Lesser Major",
+      "navigation_href": "#table-shoulders-slot-lesser-major",
+      "row_count": 4,
+      "row_text_sha256": "9c9a7bc67d4b971b358271e1ccb1867e2f123efbc906520bf03062b28f492c2b",
+      "cell_links_sha256": "fcf55f767ff3937326ffc51d7b350415c1b0c5ddab6463bc5e9fd71b7be5f024"
+    },
+    {
+      "tier": "greater-major",
+      "inventory_table_index": 62,
+      "rendered_document_table_index": 62,
+      "caption": "Greater Major Shoulders",
+      "anchor_name": "table-shoulders-slot-greater-major",
+      "anchor_adjacency": "named anchor in paragraph immediately before table",
+      "navigation_text": "Greater Major",
+      "navigation_href": "#table-shoulders-slot-greater-major",
+      "row_count": 6,
+      "row_text_sha256": "70fabfcd1b11f27dc92473de20e44d952c22c867ce200405474551f3cce10f2c",
+      "cell_links_sha256": "64f7ca599594de7f4c326676cc11acadd3244e2ef942fef721cfc897abe48d6e"
+    }
+  ],
+  "limitations": [
+    "Live HTML fingerprints match the inventory, not historical response bytes, source-book parity, item-target correctness, surrounding rules, or redistribution rights.",
+    "Literal rows and links are preserved via their complete inventory fingerprints; suspicious links are not corrected or automatically routed.",
+    "Greater Minor: Cloak of the scuttling rat links to a cap-of-the-scuttling-rat URL; the target's correctness is unverified.",
+    "Conditional applicability and any missing source rules remain unresolved; no probability redistribution or automatic selection is authorized."
+  ]
+}
